@@ -124,4 +124,40 @@ public class NvidiaTests
             .Where(n => n.StartsWith("nvidia/") && n.EndsWith(".nip", StringComparison.OrdinalIgnoreCase));
         Assert.All(shipped, n => Assert.True(listed.Contains(n), $"{n} is in profiles/nvidia but not listed in collection.json"));
     }
+
+    [Fact]
+    public void Qword_settings_and_find_files_round_trip()
+    {
+        // Same shape as a current Profile Inspector export: UTF-8 bytes with a BOM, declaring utf-16.
+        const string xml = """
+            <?xml version="1.0" encoding="utf-16"?>
+            <ArrayOfProfile>
+              <Profile>
+                <ProfileName>Game</ProfileName>
+                <Executeables><string>cod.exe</string><string>other.exe</string></Executeables>
+                <Settings>
+                  <ProfileSetting><SettingNameInfo /><SettingID>983295</SettingID><SettingValue>1073741824</SettingValue><ValueType>Qword</ValueType></ProfileSetting>
+                </Settings>
+                <ExecutableFindFiles><ExecutableFindFile Executable="cod.exe" FindFile="cod26.txt" /></ExecutableFindFiles>
+              </Profile>
+            </ArrayOfProfile>
+            """;
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(xml)).ToArray();
+        var profile = Assert.Single(NipFile.Parse(bytes));
+        var setting = Assert.Single(profile.Settings);
+        Assert.Equal(NipValueType.Qword, setting.Type);
+        Assert.Equal("cod26.txt", profile.FindFiles["COD.EXE"]);
+        Assert.False(profile.FindFiles.ContainsKey("other.exe"));
+
+        var buffer = NvidiaApplier.Build(setting);
+        Assert.Equal(4u, BitConverter.ToUInt32(buffer, 4104));
+        Assert.Equal(1073741824UL, BitConverter.ToUInt64(buffer, 8220));
+        Assert.Equal((NipValueType.Qword, "1073741824"), NvidiaApplier.Read(buffer));
+
+        var path = Path.Combine(Directory.CreateTempSubdirectory("amethyst-nip-").FullName, "out.nip");
+        NipFile.Save(path, [profile]);
+        var again = Assert.Single(NipFile.Load(path));
+        Assert.Equal("cod26.txt", again.FindFiles["cod.exe"]);
+        Assert.Equal(NipValueType.Qword, again.Settings[0].Type);
+    }
 }

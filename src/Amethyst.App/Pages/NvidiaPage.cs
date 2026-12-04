@@ -93,7 +93,9 @@ public sealed class NvidiaPage : UserControl
         var sp = new StackPanel();
         sp.Children.Add(new TextBlock { Text = i.Title, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis });
         sp.Children.Add(new TextBlock { Text = i.Bundled ? i.FileName : $"Imported {i.Imported:d}", Foreground = Brushes2.Muted, FontSize = 11.5 });
-        return new ListBoxItem { Content = sp, Tag = i };
+        var li = new ListBoxItem { Content = sp, Tag = i };
+        System.Windows.Automation.AutomationProperties.SetName(li, i.Title);
+        return li;
     }
 
     private NipLibraryItem? Current => (_library.SelectedItem as ListBoxItem)?.Tag as NipLibraryItem;

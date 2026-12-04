@@ -1,5 +1,21 @@
 {
-  "version": "0",
-  "notes": "No profiles bundled yet. Add .nip files to this folder and list them below; see docs/NVIDIA_PROFILES.md.",
-  "profiles": []
+  "version": "2026.12",
+  "notes": "Exported from NVIDIA Profile Inspector on driver 617.14. See docs/NVIDIA_PROFILES.md.",
+  "profiles": [
+    {
+      "file": "Call of Duty Modern Warfare 4_617.14_vyruss.nip",
+      "title": "Call of Duty: Modern Warfare 4",
+      "description": "Sets texture LOD bias to 0, plus one driver setting Profile Inspector has no name for. Applies to the game's executables only when cod26.txt is in the same folder, as NVIDIA's own profile does."
+    },
+    {
+      "file": "Fortnite_617.14_vyruss.nip",
+      "title": "Fortnite",
+      "description": "Unlimited shader cache, maximum performance power mode, and low-latency frame rate limiting."
+    },
+    {
+      "file": "Phantom Blade Zero_617.14_vyruss.nip",
+      "title": "Phantom Blade Zero",
+      "description": "Turns on Resizable BAR and the DLSS Super Resolution, Ray Reconstruction and Frame Generation overrides with fixed presets."
+    }
+  ]
 }

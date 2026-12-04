@@ -68,7 +68,9 @@ public sealed class PlaybooksPage : UserControl
                 Text = $"v{e.ActiveVersion}" + (e.Update != null ? $"  ·  {e.Update.Version} available" : ""),
                 Foreground = e.Update != null ? Brushes2.Accent : Brushes2.Muted, FontSize = 11.5,
             });
-            return new ListBoxItem { Content = sp, Tag = e.Id };
+            var li = new ListBoxItem { Content = sp, Tag = e.Id };
+            System.Windows.Automation.AutomationProperties.SetName(li, e.Title);
+            return li;
         }).ToList();
         _list.ItemsSource = items;
         _list.SelectedItem = items.FirstOrDefault(i => (string)i.Tag == select) ?? items.FirstOrDefault();

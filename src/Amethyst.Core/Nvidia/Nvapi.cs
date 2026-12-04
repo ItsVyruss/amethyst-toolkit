@@ -36,7 +36,7 @@ internal static unsafe class Nvapi
     public const int ProfileSize = 4 + UnicodeBytes + 16;
     public static uint ProfileVersion => ProfileSize | (1u << 16);
 
-    public enum SettingType : uint { Dword = 0, Binary = 1, String = 2, WString = 3 }
+    public enum SettingType : uint { Dword = 0, Binary = 1, String = 2, WString = 3, Qword = 4 }
     public enum SettingLocation : uint { CurrentProfile = 0, GlobalProfile = 1, BaseProfile = 2, Default = 3 }
 
     [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
@@ -252,13 +252,15 @@ internal static unsafe class Nvapi
     }
 
     /// <summary>Adds an executable to a profile, trying newer struct versions first.</summary>
-    public static void CreateApplication(IntPtr s, IntPtr profile, string exe)
+    public static void CreateApplication(IntPtr s, IntPtr profile, string exe, string? fileInFolder = null)
     {
         int status = INCOMPATIBLE_STRUCT_VERSION;
-        foreach (var version in new[] { 4, 3, 2, 1 })
+        // fileInFolder only exists from V2 on, so a find-file condition is never silently dropped.
+        foreach (var version in string.IsNullOrEmpty(fileInFolder) ? new[] { 4, 3, 2, 1 } : new[] { 4, 3, 2 })
         {
             var app = NewApplication(version, out _);
             WriteUnicode(app, 8, exe);
+            if (!string.IsNullOrEmpty(fileInFolder)) WriteUnicode(app, 8 + UnicodeBytes * 3, fileInFolder);
             fixed (byte* b = app)
                 status = ((delegate* unmanaged[Cdecl]<IntPtr, IntPtr, byte*, int>)Fn(0x4347A9DE, "DRS_CreateApplication"))(s, profile, b);
             if (status != INCOMPATIBLE_STRUCT_VERSION) break;

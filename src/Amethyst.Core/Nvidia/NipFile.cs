@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace Amethyst.Core.Nvidia;
 
-public enum NipValueType { Dword, String, Binary, AnsiString }
+public enum NipValueType { Dword, String, Binary, AnsiString, Qword }
 
 public sealed class NipSetting
 {
@@ -14,7 +14,12 @@ public sealed class NipSetting
     public string Value { get; set; } = "0";
     public NipValueType Type { get; set; } = NipValueType.Dword;
 
-    public string DisplayValue => Type == NipValueType.Dword && uint.TryParse(Value, out var v) ? $"{v} (0x{v:X8})" : Value;
+    public string DisplayValue => Type switch
+    {
+        NipValueType.Dword when uint.TryParse(Value, out var v) => $"{v} (0x{v:X8})",
+        NipValueType.Qword when ulong.TryParse(Value, out var q) => $"{q} (0x{q:X16})",
+        _ => Value,
+    };
 }
 
 public sealed class NipProfile
@@ -22,6 +27,12 @@ public sealed class NipProfile
     public string Name { get; set; } = "";
     public List<string> Executables { get; set; } = [];
     public List<NipSetting> Settings { get; set; } = [];
+
+    /// <summary>
+    /// Profile Inspector's ExecutableFindFiles: an executable only matches when this file is in the same folder
+    /// (NVAPI's fileInFolder). Lets generic names like cod.exe match one game only. Keyed by executable, case-insensitive.
+    /// </summary>
+    public Dictionary<string, string> FindFiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool IsBaseProfile => string.Equals(Name, "Base Profile", StringComparison.OrdinalIgnoreCase);
 }
@@ -37,8 +48,9 @@ public static class NipFile
     public static List<NipProfile> Parse(byte[] bytes)
     {
         XDocument doc;
-        using (var ms = new MemoryStream(bytes))
-        using (var reader = XmlReader.Create(ms, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+        // Decode the text ourselves and parse from a string, so the XML declaration's encoding is ignored.
+        // Profile Inspector writes encoding="utf-16" even when the file is saved as UTF-8, which XmlReader rejects.
+        using (var reader = XmlReader.Create(new StringReader(DecodeText(bytes)), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
             doc = XDocument.Load(reader);
         if (doc.Root == null) throw new InvalidDataException("The file has no XML root element.");
 
@@ -49,6 +61,14 @@ public static class NipFile
             if (profile.Name.Length == 0) throw new InvalidDataException("A profile in the file has no ProfileName.");
             var exes = Child(p, "Executeables") ?? Child(p, "Executables");
             if (exes != null) profile.Executables = exes.Elements().Select(e => e.Value.Trim()).Where(v => v.Length > 0).ToList();
+            var findFiles = Child(p, "ExecutableFindFiles");
+            if (findFiles != null)
+                foreach (var f in findFiles.Elements().Where(e => e.Name.LocalName == "ExecutableFindFile"))
+                {
+                    var exe = f.Attribute("Executable")?.Value.Trim();
+                    var file = f.Attribute("FindFile")?.Value.Trim();
+                    if (!string.IsNullOrEmpty(exe) && !string.IsNullOrEmpty(file)) profile.FindFiles[exe] = file;
+                }
             var settings = Child(p, "Settings");
             if (settings != null)
             {
@@ -86,10 +106,23 @@ public static class NipFile
                     new XElement("SettingNameInfo", s.Name),
                     new XElement("SettingID", s.Id.ToString(CultureInfo.InvariantCulture)),
                     new XElement("SettingValue", s.Value),
-                    new XElement("ValueType", s.Type.ToString())))))));
+                    new XElement("ValueType", s.Type.ToString())))),
+                new XElement("ExecutableFindFiles", p.FindFiles.Select(f => new XElement("ExecutableFindFile",
+                    new XAttribute("Executable", f.Key), new XAttribute("FindFile", f.Value)))))));
         var settings = new XmlWriterSettings { Encoding = new UnicodeEncoding(false, true), Indent = true };
         using var writer = XmlWriter.Create(path, settings);
         new XDocument(new XDeclaration("1.0", "utf-16", null), root).Save(writer);
+    }
+
+    /// <summary>Picks the encoding from the byte-order mark, else guesses UTF-16 from zero bytes, else UTF-8.</summary>
+    internal static string DecodeText(byte[] bytes)
+    {
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
+        if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
+        if (bytes.Length >= 2 && bytes[1] == 0 && bytes[0] != 0) return Encoding.Unicode.GetString(bytes);
+        if (bytes.Length >= 2 && bytes[0] == 0 && bytes[1] != 0) return Encoding.BigEndianUnicode.GetString(bytes);
+        return Encoding.UTF8.GetString(bytes);
     }
 
     private static XElement? Child(XElement e, string name) => e.Elements().FirstOrDefault(x => x.Name.LocalName == name);

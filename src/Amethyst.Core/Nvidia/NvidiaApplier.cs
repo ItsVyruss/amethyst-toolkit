@@ -71,7 +71,7 @@ public static class NvidiaApplier
                             problems.Add($"{exe} already belongs to another profile ('{Nvapi.GetProfileInfo(session, owner).Name}') and was not moved");
                             continue;
                         }
-                        Nvapi.CreateApplication(session, handle, exe);
+                        Nvapi.CreateApplication(session, handle, exe, profile.FindFiles.GetValueOrDefault(exe));
                         pb.AppsAdded.Add(exe);
                     }
                     foreach (var setting in profile.Settings)
@@ -289,6 +289,10 @@ public static class NvidiaApplier
                 BitConverter.GetBytes((uint)Nvapi.SettingType.Dword).CopyTo(buf, Nvapi.OffType);
                 BitConverter.GetBytes(Registry.RegistryAccess.ParseUInt32(s.Value)).CopyTo(buf, Nvapi.OffCurrent);
                 break;
+            case NipValueType.Qword:
+                BitConverter.GetBytes((uint)Nvapi.SettingType.Qword).CopyTo(buf, Nvapi.OffType);
+                BitConverter.GetBytes(ParseUInt64(s.Value)).CopyTo(buf, Nvapi.OffCurrent);
+                break;
             case NipValueType.String:
                 BitConverter.GetBytes((uint)Nvapi.SettingType.WString).CopyTo(buf, Nvapi.OffType);
                 Nvapi.WriteUnicode(buf, Nvapi.OffCurrent, s.Value);
@@ -312,6 +316,7 @@ public static class NvidiaApplier
         return type switch
         {
             Nvapi.SettingType.Dword => (NipValueType.Dword, BitConverter.ToUInt32(raw, Nvapi.OffCurrent).ToString(CultureInfo.InvariantCulture)),
+            Nvapi.SettingType.Qword => (NipValueType.Qword, BitConverter.ToUInt64(raw, Nvapi.OffCurrent).ToString(CultureInfo.InvariantCulture)),
             Nvapi.SettingType.WString => (NipValueType.String, Nvapi.ReadUnicode(raw, Nvapi.OffCurrent)),
             Nvapi.SettingType.String => (NipValueType.AnsiString, Encoding.ASCII.GetString(raw, Nvapi.OffCurrent, Array.IndexOf(raw, (byte)0, Nvapi.OffCurrent) - Nvapi.OffCurrent)),
             Nvapi.SettingType.Binary => (NipValueType.Binary, "0x" + Convert.ToHexString(raw, Nvapi.OffCurrent + 4, (int)Math.Min(BitConverter.ToUInt32(raw, Nvapi.OffCurrent), Nvapi.BinaryMax))),
@@ -319,8 +324,17 @@ public static class NvidiaApplier
         };
     }
 
+    private static ulong ParseUInt64(string text)
+    {
+        text = text.Trim();
+        return text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            ? ulong.Parse(text[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+            : ulong.Parse(text, CultureInfo.InvariantCulture);
+    }
+
     private static bool SameValue(NipSetting expected, NipValueType actualType, string actual) => expected.Type switch
     {
+        NipValueType.Qword => actualType == NipValueType.Qword && ParseUInt64(expected.Value) == ParseUInt64(actual),
         NipValueType.Dword => actualType == NipValueType.Dword && Registry.RegistryAccess.ParseUInt32(expected.Value) == Registry.RegistryAccess.ParseUInt32(actual),
         NipValueType.Binary => Registry.RegistryAccess.ParseHex(expected.Value.Replace("0x", "", StringComparison.OrdinalIgnoreCase)).AsSpan()
             .SequenceEqual(Registry.RegistryAccess.ParseHex(actual.Replace("0x", "", StringComparison.OrdinalIgnoreCase))),

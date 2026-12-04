@@ -37,6 +37,12 @@ The collection lives in `profiles/nvidia/`. Every file there is embedded in the 
 
 On first launch of a new version, the app unpacks the collection to `nvidia/bundled/<version>/` in the data folder. The previous version's files are kept, so users can compare old and new versions of a profile.
 
+### What's read from a .nip file
+
+- Settings of type `Dword`, `Qword` (64-bit), `String` and `Binary`. `AnsiString` settings are reported as unsupported.
+- `ExecutableFindFiles`: Profile Inspector's "only match this exe when this file is in the same folder" condition (NVAPI's `fileInFolder`). It's applied with the executable, so generic names such as `cod.exe` only match the intended game.
+- Files saved as UTF-8 or UTF-16 both import, whatever encoding the XML declaration claims.
+
 ### Tips
 
 - The version string is shown to users, so use something meaningful like a date.
