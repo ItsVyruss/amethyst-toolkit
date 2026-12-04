@@ -83,12 +83,11 @@ A preset is a list of setting names and values:
 
 ```json
 {
-  "id": "amd-idle-latency",
-  "title": "AMD: Lower idle wake-up latency",
+  "id": "my-idle-latency",
+  "title": "Lower idle wake-up latency",
   "category": "Power Management",
   "platform": "AMD",
   "cpuMatch": null,
-  "verifiedOn": "ASRock X870E Taichi (AMI BIOS 4.43, SCEWIN 5.05.01.0002)",
   "description": "…",
   "settings": [ { "name": "Global C-state Control", "value": "Disabled", "note": "optional" } ]
 }
@@ -113,10 +112,9 @@ The check compares the preset with the settings read from your PC:
 
 ### Built-in and imported presets
 
-Built-in presets are in `profiles/bios/*.json` and compiled into the app.
+Built-in presets are in `profiles/bios/*.json` and compiled into the app. There are three, all by Lawliet and included with permission: **AM5**, **Intel desktop** and **Intel laptop**. They're complete tuning configs, broad and with high-risk entries, so read the compatibility list before applying. Whatever your board doesn't have is listed, not guessed.
 
-- **Amethyst's own presets** never touch security settings or anything rated high risk; a test enforces this. The AMD ones were checked against a real export; the Intel ones follow Intel's reference BIOS names and say they're unverified.
-- **Lawliet's configs** (AM5, Intel desktop, Intel laptop) are complete tuning configs written by Lawliet and included with permission. They're broad and include high-risk entries, so read the compatibility list before applying.
+A built-in preset with no `author` may not touch security settings or anything rated high risk; a test enforces this.
 
 **Security changes are opt-in.** Any preset change that switches off a security protection (named as one, or listed under a "Security" section by its author) starts **unticked** in Review & apply, with a note saying why. It's only written if you tick it.
 

@@ -213,9 +213,7 @@ public class BiosTests
     public void Bundled_presets_are_valid_and_never_switch_off_security_by_default()
     {
         var presets = BiosPresets.Bundled();
-        Assert.NotEmpty(presets);
-        foreach (var category in new[] { "Performance", "Gaming", "Memory", "CPU", "Boot", "Power Management" })
-            Assert.Contains(presets, p => p.Category == category);
+        Assert.Equal(["lawliet-am5", "lawliet-intel-desktop", "lawliet-intel-laptop"], presets.Select(p => p.Id));
         Assert.Equal(presets.Count, presets.Select(p => p.Id).Distinct().Count());
         foreach (var p in presets)
         {
