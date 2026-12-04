@@ -11,6 +11,8 @@ public sealed class PlaybookVersion
     /// <summary>"file" for a manual import, "github" for a downloaded update.</summary>
     public string Source { get; set; } = "file";
     public string? SourceDetail { get; set; }
+    /// <summary>The &lt;Version&gt; in playbook.conf, when the version above came from the release tag or file name instead.</summary>
+    public string? ConfigVersion { get; set; }
 }
 
 public sealed class AvailableUpdate
@@ -19,8 +21,12 @@ public sealed class AvailableUpdate
     public string AssetName { get; set; } = "";
     public string Url { get; set; } = "";
     public string? Digest { get; set; }
+    public long Size { get; set; }
     public string Notes { get; set; } = "";
     public string ReleaseUrl { get; set; } = "";
+    public DateTime? Published { get; set; }
+    /// <summary>"owner/repo" the update comes from.</summary>
+    public string? Repository { get; set; }
 }
 
 public sealed class PlaybookEntry
@@ -90,8 +96,13 @@ public static class PlaybookLibrary
 
     public sealed record ImportResult(PlaybookEntry Entry, string Version, bool NewPlaybook, bool AlreadyHad);
 
-    /// <summary>Imports an .apbx. A new version of a known playbook is added beside the old one, not over it.</summary>
-    public static ImportResult Import(string apbxPath, string source = "file", string? sourceDetail = null)
+    /// <summary>
+    /// Imports an .apbx. A new version of a known playbook is added beside the old one, not over it. The version
+    /// is <paramref name="versionLabel"/> (a release tag) when given, else a version in the file name that refines
+    /// playbook.conf's (e.g. "Amethyst.OS-v1.0.3.apbx" for &lt;Version&gt;1&lt;/Version&gt;), else playbook.conf's.
+    /// With <paramref name="expectedId"/>, a file that turns out to be a different playbook is refused.
+    /// </summary>
+    public static ImportResult Import(string apbxPath, string source = "file", string? sourceDetail = null, string? versionLabel = null, string? expectedId = null)
     {
         var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(apbxPath))).ToLowerInvariant();
         var staging = Path.Combine(AppPaths.Sub("playbooks", "_staging"), Guid.NewGuid().ToString("N"));
@@ -101,35 +112,42 @@ public static class PlaybookLibrary
             var parsed = PlaybookParser.Parse(staging);
             var config = parsed.Config;
             var id = Safe(string.IsNullOrWhiteSpace(config.UniqueId) ? config.Name : config.UniqueId).ToLowerInvariant();
+            if (expectedId != null && id != expectedId)
+                throw new InvalidDataException($"The downloaded file is a different playbook ({config.DisplayName}). Nothing was changed.");
+            var version = versionLabel ?? PlaybookFileName.Version(apbxPath, config.Version) ?? config.Version;
 
             var entry = Get(id);
             var isNew = entry == null;
             entry ??= new PlaybookEntry
             {
                 Id = id,
-                ActiveVersion = config.Version,
+                ActiveVersion = version,
                 SelectedOptions = config.Options.Where(o => o.DefaultOn).Select(o => o.Name).ToList(),
             };
-            var existing = entry.Versions.FirstOrDefault(v => v.Version == config.Version);
-            if (existing != null && existing.Sha256 == hash) return new ImportResult(entry, config.Version, false, true);
-            if (existing != null)
-                throw new InvalidOperationException($"Version {config.Version} of this playbook is already imported but the file is different. Remove that version first if you want to replace it.");
+            // The same file under any version label is already here.
+            if (entry.Versions.FirstOrDefault(v => v.Sha256 == hash) is { } same) return new ImportResult(entry, same.Version, false, true);
+            if (entry.Versions.Any(v => v.Version == version))
+                throw new InvalidOperationException($"Version {version} of this playbook is already imported but the file is different. Remove that version first if you want to replace it.");
 
-            var versionDir = VersionDir(id, config.Version);
+            var versionDir = VersionDir(id, version);
             Directory.CreateDirectory(versionDir);
             File.Copy(apbxPath, Path.Combine(versionDir, "original.apbx"), overwrite: true);
-            var extracted = ExtractedDir(id, config.Version);
+            var extracted = ExtractedDir(id, version);
             if (Directory.Exists(extracted)) Directory.Delete(extracted, true);
             Directory.Move(staging, extracted);
 
             entry.Name = config.Name;
             entry.Title = config.DisplayName;
             entry.Git = config.Git;
-            entry.Versions.Add(new PlaybookVersion { Version = config.Version, Imported = DateTime.Now, Sha256 = hash, Source = source, SourceDetail = sourceDetail });
-            if (entry.Update != null && VersionCompare.Compare(entry.Update.Version, config.Version) <= 0) entry.Update = null;
+            entry.Versions.Add(new PlaybookVersion
+            {
+                Version = version, Imported = DateTime.Now, Sha256 = hash, Source = source, SourceDetail = sourceDetail,
+                ConfigVersion = version != config.Version ? config.Version : null,
+            });
+            if (entry.Update != null && VersionCompare.Compare(entry.Update.Version, version) <= 0) entry.Update = null;
             Save(entry);
-            OperationHistory.Add("Playbooks", $"Imported {entry.Title} {config.Version}", OperationOutcome.Success);
-            return new ImportResult(entry, config.Version, isNew, false);
+            OperationHistory.Add("Playbooks", $"Imported {entry.Title} {version}", OperationOutcome.Success);
+            return new ImportResult(entry, version, isNew, false);
         }
         finally
         {

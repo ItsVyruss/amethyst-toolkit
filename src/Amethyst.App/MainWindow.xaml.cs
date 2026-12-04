@@ -132,7 +132,7 @@ public partial class MainWindow : Window
         if (settings.CheckForUpdatesOnLaunch) await CheckForAppUpdateAsync(quiet: true);
         if (settings.CheckPlaybookUpdatesOnLaunch)
         {
-            foreach (var entry in Amethyst.Core.Playbooks.PlaybookLibrary.All().Where(p => p.Git != null))
+            foreach (var entry in Amethyst.Core.Playbooks.PlaybookLibrary.All().Where(p => Amethyst.Core.Playbooks.PlaybookSources.For(p) != null))
                 await Amethyst.Core.Playbooks.PlaybookUpdates.CheckAsync(entry);
             if (PageHost.Content is DashboardPage d) d.Refresh();
         }

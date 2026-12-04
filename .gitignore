@@ -10,3 +10,6 @@ TestResults/
 # Release signing key: never commit it. Store it as the AMETHYST_SIGNING_KEY repository secret.
 *.pem
 signing-key*
+# Downloaded by the release workflow; never committed.
+playbook-download/
+dist/

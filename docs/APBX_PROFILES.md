@@ -18,8 +18,8 @@ Sources: the AME documentation at <https://docs.amelabs.net/> and the [trusted-u
 |---|---|
 | Import | Copies the original file to `playbooks/<id>/<version>/original.apbx` and extracts it alongside. **Nothing is applied.** Importing a newer version keeps the older one, and the active version doesn't change. |
 | Inspect | Shows metadata, options, and every action with whether it will run on this PC (by option, build and so on), plus how many actions can't be rolled back. Individual actions can be turned off. |
-| Check for updates | At launch (can be turned off in Settings) or on demand. Uses the `Git` field only. |
-| Update | Downloads the new `.apbx` from the GitHub release, checks the digest GitHub publishes for the asset when present, and imports it as a new version. **It doesn't apply it.** |
+| Check for updates | At launch (can be turned off in Settings) or on demand. The Amethyst OS playbook checks [ItsVyruss/Amethyst-OS](https://github.com/ItsVyruss/Amethyst-OS/releases); other playbooks use their `Git` field. Shows the active and available versions and the release notes. |
+| Download and install | Downloads the new `.apbx` from the GitHub release, checks it against the digest GitHub publishes and its size, confirms it's a readable playbook and the same playbook, and imports it as a new version beside the current one. Then it shows what changed and asks before switching. **It never applies anything.** |
 | Compare and switch | Shows added and removed actions and changed metadata between two versions before you switch. Your option choices and turned-off actions carry over; actions are matched by content, so a turned-off action stays off if it still exists. |
 | Apply | Runs the active version with your options, after a restore point. Every run is recorded under *History*. |
 | Check now | Re-reads everything the latest run changed (registry values and keys, service startup types, scheduled task states) and reports how many changes are still in place and which were changed back. Read-only. The result is saved and shown under the run in *History*. |
@@ -60,3 +60,12 @@ Anything else (for example `systemPackage`, `software`, `download`) is listed as
 - **No TrustedInstaller.** Some playbooks change keys or files only TrustedInstaller can touch. Protected registry keys, services and tasks are skipped and listed as protected; other protected changes (files, commands) fail and are reported per action. Use AME Wizard when you need those.
 - Commands, file deletions and app removals can't be rolled back. The action list marks them, and the apply dialog repeats the count.
 - Only GitHub is supported as an update source.
+
+## The Amethyst OS playbook
+
+The official playbook (`<Name>Amethyst</Name>` in playbook.conf) always updates from the latest published release of [ItsVyruss/Amethyst-OS](https://github.com/ItsVyruss/Amethyst-OS/releases), whatever its `Git` field says. Each Toolkit release also carries that playbook as an asset (see [RELEASING.md](RELEASING.md)).
+
+- **Versions come from the release tag.** The playbook's own `<Version>` is just `1`, so a downloaded update is stored as the tag's version (`1.0.3`). A file you import by hand uses a version in its name when that version extends playbook.conf's, so `Amethyst.OS-v1.0.3.apbx` (as attached to Toolkit releases) imports as `1.0.3`. Otherwise it's playbook.conf's version.
+- **Same file, any name.** Importing a file that's already here under another version, or a release whose digest matches one you have, is recognised and not added again.
+- **Nothing is overwritten.** Each version keeps its own folder. Your option choices and turned-off actions carry over. A version with the same name but a different file is refused, not replaced.
+- **Failures change nothing.** No network, GitHub's hourly limit for unauthenticated requests (60), a missing or ambiguous `.apbx`, a checksum mismatch, a damaged archive or a different playbook: each is reported under the playbook, and nothing is added or switched. A failed check keeps any update found earlier.

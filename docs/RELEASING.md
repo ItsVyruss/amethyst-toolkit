@@ -26,6 +26,7 @@ Releases are built by GitHub Actions from a version tag. Installed copies of the
    git push origin v1.2.3
    ```
 5. The **Release** workflow:
+   - fetches the Amethyst OS playbook (see below), and stops if it can't
    - runs the tests
    - publishes a self-contained single-file build
    - zips the portable build (with `portable.txt`)
@@ -38,9 +39,30 @@ Release assets (names must not change, because the app looks for them exactly):
 ```
 AmethystToolkit-1.2.3-portable-win-x64.zip
 AmethystToolkit-1.2.3-setup-win-x64.exe
+Amethyst.OS-v1.0.3.apbx   (the Amethyst OS playbook; name and version come from its own release)
 SHA256SUMS.txt
 SHA256SUMS.txt.sig        (only when signing is set up)
 ```
+
+## The bundled Amethyst OS playbook
+
+Every release carries the latest Amethyst OS playbook from [ItsVyruss/Amethyst-OS releases](https://github.com/ItsVyruss/Amethyst-OS/releases). Nothing is stored in this repository; the workflow fetches it each time:
+
+1. It reads the latest **published** release of `ItsVyruss/Amethyst-OS` through the GitHub API, using the workflow's own token (its limit is far higher than the 60 an hour unauthenticated requests get).
+2. That release must have exactly one `.apbx` asset. It's downloaded with `gh release download`.
+3. `ReleaseTool check-playbook` checks it against the SHA-256 digest GitHub publishes for the asset. It then opens it with the app's own `.apbx` reader and requires the official playbook (`<Name>Amethyst</Name>`) with at least one action.
+4. It's attached as `<original name>-v<release version>.apbx`, for example `Amethyst.OS-v1.0.3.apbx`, and listed in `SHA256SUMS.txt`.
+
+If any step fails (no release, no or several `.apbx` assets, download error, digest mismatch, unreadable archive, wrong playbook), the release fails and nothing is published. To bundle a new playbook, publish its release in Amethyst-OS first, then release the Toolkit.
+
+To run the same check locally:
+
+```powershell
+gh release download -R ItsVyruss/Amethyst-OS -p "*.apbx" -D playbook-download
+dotnet run --project tools/ReleaseTool -- check-playbook playbook-download/Amethyst.OS.apbx sha256:<digest from the release> dist/Amethyst.OS-v1.0.3.apbx
+```
+
+`playbook-download/` and `dist/` are git-ignored.
 
 ## What the app does with a release
 

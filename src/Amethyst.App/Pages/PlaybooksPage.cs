@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -104,7 +104,7 @@ public sealed class PlaybooksPage : UserControl
         // Header
         var head = new StackPanel { Margin = new Thickness(16, 14, 16, 12) };
         head.Children.Add(new TextBlock { Text = conf.DisplayName, Style = (Style)FindResource("SectionTitle") });
-        head.Children.Add(Layout.Muted($"by {conf.Username}  ·  version {conf.Version}{(entry.LastApplied is { } la ? $"  ·  last applied {la:g}" : "  ·  never applied")}", 12));
+        head.Children.Add(Layout.Muted($"by {conf.Username}  ·  version {entry.ActiveVersion}{(conf.Version != entry.ActiveVersion ? $" (playbook.conf says {conf.Version})" : "")}{(entry.LastApplied is { } la ? $"  ·  last applied {la:g}" : "  ·  never applied")}", 12));
         if (!string.IsNullOrWhiteSpace(conf.Description)) head.Children.Add(new TextBlock { Text = conf.Description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         _detail.Children.Add(head);
 
@@ -191,22 +191,36 @@ public sealed class PlaybooksPage : UserControl
         var switchBtn = new Button { Content = "Compare and switch", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6) };
         switchBtn.Click += (_, _) => SwitchVersion(entry, (string)((ComboBoxItem)combo.SelectedItem).Tag);
         row.Children.Add(switchBtn);
-        var check = new Button { Content = "Check for updates", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6), IsEnabled = entry.Git != null };
+        var source = PlaybookSources.For(entry);
+        var check = new Button { Content = "Check for updates", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6), IsEnabled = source != null };
         check.Click += async (_, _) => { SetBusy(true); await PlaybookUpdates.CheckAsync(entry); SetBusy(false); LoadList(entry.Id); };
         row.Children.Add(check);
         sp.Children.Add(row);
 
-        string status = entry.Git == null ? "No update source: the playbook's playbook.conf has no <Git> repository."
-            : entry.LastUpdateError != null ? "Last check failed: " + entry.LastUpdateError
-            : entry.Update != null ? $"Version {entry.Update.Version} is available from {entry.Git}."
-            : entry.LastUpdateCheck is { } t ? $"Up to date as of {t:g}. Source: {entry.Git}" : $"Not checked yet. Source: {entry.Git}";
+        var sourceText = source == null ? "" : PlaybookSources.IsOfficial(entry) ? $"{source} (official)" : source;
+        string status = source == null ? "No update source: the playbook's playbook.conf has no <Git> repository."
+            : entry.LastUpdateError != null ? $"Last check failed: {entry.LastUpdateError}"
+            : entry.Update != null ? $"Update available: v{entry.ActiveVersion} is active here, v{entry.Update.Version} is the latest release{(entry.Update.Published is { } pub ? $" ({pub.ToLocalTime():d})" : "")}. Source: {sourceText}"
+            : entry.LastUpdateCheck is { } t ? $"Up to date: v{entry.ActiveVersion} is active here and no newer release was found ({t:g}). Source: {sourceText}"
+            : $"Not checked yet. Source: {sourceText}";
         sp.Children.Add(new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = entry.LastUpdateError != null ? Brushes2.Warn : entry.Update != null ? Brushes2.Accent : Brushes2.Muted });
-        if (entry.Update != null)
+        if (entry.Update is { } update)
         {
-            var dl = new Button { Content = $"Download {entry.Update.Version}", Style = (Style)FindResource("Primary"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+            if (!string.IsNullOrWhiteSpace(update.Notes))
+                sp.Children.Add(new Border
+                {
+                    BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 8, 0, 0),
+                    Child = new ScrollViewer { MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = NotesView.Render(update.Notes) },
+                });
+            var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var dl = new Button { Content = $"Download and install v{update.Version}", Style = (Style)FindResource("Primary"), Margin = new Thickness(0, 0, 8, 0) };
             dl.Click += async (_, _) => await DownloadUpdateAsync(entry);
-            sp.Children.Add(dl);
-            sp.Children.Add(Layout.Muted("Downloading adds the new version beside the current one. Nothing changes until you switch and apply.", 11.5));
+            buttons.Children.Add(dl);
+            if (update.ReleaseUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                buttons.Children.Add(Layout.Button("Release page", "Ghost", (_, _) => Native.Open(update.ReleaseUrl)));
+            sp.Children.Add(buttons);
+            sp.Children.Add(Layout.Muted($"Downloads {update.AssetName}{(update.Size > 0 ? $" ({update.Size / 1048576.0:0.0} MB)" : "")}, checks it against GitHub's checksum and adds it beside your current version, which is kept. You then see what changed before switching; your option choices and turned-off actions carry over. Nothing is applied until you press Apply.", 11.5));
         }
         return sp;
     }
@@ -361,7 +375,7 @@ public sealed class PlaybooksPage : UserControl
     private async Task CheckAllAsync()
     {
         SetBusy(true);
-        foreach (var e in PlaybookLibrary.All().Where(p => p.Git != null)) await PlaybookUpdates.CheckAsync(e);
+        foreach (var e in PlaybookLibrary.All().Where(p => PlaybookSources.For(p) != null)) await PlaybookUpdates.CheckAsync(e);
         SetBusy(false);
         LoadList((_list.SelectedItem as ListBoxItem)?.Tag as string);
     }
@@ -373,8 +387,9 @@ public sealed class PlaybooksPage : UserControl
         {
             var r = await PlaybookUpdates.DownloadAsync(entry);
             LoadList(entry.Id);
-            if (Dialog.Confirm(_main, $"Downloaded v{r.Version}", "The new version is stored beside the current one and has not been applied. Review what changed now?", "Review changes", DialogKind.Success, cancel: "Later"))
-                SwitchVersion(PlaybookLibrary.Get(entry.Id)!, r.Version);
+            var fresh = PlaybookLibrary.Get(entry.Id)!;
+            // Install = switch to the new version, after showing what changed. Cancelling keeps it downloaded.
+            if (fresh.ActiveVersion != r.Version) SwitchVersion(fresh, r.Version);
         }
         catch (Exception ex) { Dialog.Show(_main, "Download failed", ex.Message, DialogKind.Error); }
         finally { SetBusy(false); }
