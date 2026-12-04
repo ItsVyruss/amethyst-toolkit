@@ -1,0 +1,126 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Amethyst.Core;
+using Amethyst.Core.Elevation;
+using Amethyst.Core.Tweaks;
+
+namespace Amethyst.App;
+
+public abstract class Observable : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected void Raise([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        Raise(name);
+        return true;
+    }
+}
+
+public static class Brushes2
+{
+    public static Brush Get(string key) => (Brush)Application.Current.Resources[key];
+    public static Brush Ok => Get("Status.Ok");
+    public static Brush Warn => Get("Status.Warn");
+    public static Brush Bad => Get("Status.Bad");
+    public static Brush Muted => Get("Text.Muted");
+    public static Brush Accent => Get("Accent.Text");
+}
+
+public static class Native
+{
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    /// <summary>Dark native title bar, coloured to match the sidebar on Windows 11.</summary>
+    public static void DarkTitleBar(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).EnsureHandle();
+        var on = 1;
+        DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));      // DWMWA_USE_IMMERSIVE_DARK_MODE
+        var caption = 0x000B0A0A;                                  // COLORREF for #0A0A0B
+        DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR (Win11; ignored on Win10)
+        var border = 0x00373131;                                   // #313137
+        DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int));  // DWMWA_BORDER_COLOR
+    }
+
+    public static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception ex) { Dialog.Show(null, "Could not open", ex.Message, DialogKind.Error); }
+    }
+
+    public static void OpenFolder(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Open(folder);
+    }
+}
+
+/// <summary>Shared flow for running a job: confirm restore point, elevate if needed, show honest results.</summary>
+public static class Jobs
+{
+    public static async Task<JobResult?> RunAsync(Window? owner, OperationJob job, bool needsAdmin, bool wantsRestorePoint)
+    {
+        job.CreateRestorePoint = wantsRestorePoint && AppSettings.Current.CreateRestorePoints;
+        try
+        {
+            var result = await Elevated.RunAsync(job, needsAdmin || job.CreateRestorePoint);
+            if (result.RestorePointFailed)
+            {
+                var go = Dialog.Confirm(owner, "Restore point not created",
+                    (result.RestorePointMessage ?? "Windows could not create a restore point.") +
+                    "\n\nNothing has been changed yet. Amethyst still keeps its own backup of every value it changes. Continue without a restore point?",
+                    "Continue", DialogKind.Warning);
+                if (!go) return null;
+                job.CreateRestorePoint = false;
+                result = await Elevated.RunAsync(job, needsAdmin);
+            }
+            return result;
+        }
+        catch (ElevationCancelledException ex)
+        {
+            Dialog.Show(owner, "Cancelled", ex.Message, DialogKind.Info);
+            return null;
+        }
+    }
+
+    /// <summary>Shows a results dialog only listing failures in detail; successes are summarised.</summary>
+    public static void ShowResults(Window? owner, string title, JobResult result, string? extra = null)
+    {
+        if (result.Error != null)
+        {
+            Dialog.Show(owner, title, result.Error, DialogKind.Error);
+            return;
+        }
+        var ok = result.Results.Where(r => r.Success).ToList();
+        var failed = result.Results.Where(r => !r.Success).ToList();
+        var lines = new List<string>();
+        if (result.RestorePointMessage != null && !result.RestorePointFailed) lines.Add(result.RestorePointMessage);
+        lines.AddRange(failed.Select(f => $"Failed: {f.Name}. {f.Message}"));
+        lines.AddRange(ok.Select(s => $"{s.Name}: {(string.IsNullOrEmpty(s.Message) ? "done" : s.Message)}"));
+        if (extra != null) lines.Add(extra);
+        var heading = failed.Count == 0 ? $"{ok.Count} change{(ok.Count == 1 ? "" : "s")} completed." : $"{failed.Count} of {result.Results.Count} did not complete.";
+        Dialog.Show(owner, title, heading, failed.Count == 0 ? DialogKind.Success : DialogKind.Warning, lines);
+    }
+
+    public static string RestartNote(IEnumerable<Tweak> tweaks)
+    {
+        var r = tweaks.Select(t => t.Restart).Where(x => x != RestartRequirement.None).Distinct().ToList();
+        if (r.Contains(RestartRequirement.Reboot)) return "Restart your PC for every change to take effect.";
+        if (r.Contains(RestartRequirement.SignOut)) return "Sign out and back in for every change to take effect.";
+        if (r.Contains(RestartRequirement.Explorer)) return "Restart Explorer (button at the top of the page) to see every change.";
+        if (r.Contains(RestartRequirement.App)) return "Restart the app for changes to take effect.";
+        return "";
+    }
+}

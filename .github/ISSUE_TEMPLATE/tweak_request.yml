@@ -1,0 +1,25 @@
+name: Tweak or app module request
+description: Suggest a new tweak, or a new app to debloat.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: What the user gets, and what they give up.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How does it work?
+      description: Registry values, policies or commands involved, with a link to official documentation if you have one.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: It doesn't disable security features (Defender, Firewall, SmartScreen, UAC, browser protections) or block updates.
+          required: true
+        - label: It can be undone, or it's a one-off task whose effect is clear.
+          required: true

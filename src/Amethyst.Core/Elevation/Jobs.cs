@@ -1,0 +1,82 @@
+using System.Text.Json.Serialization;
+using Amethyst.Core.Tweaks;
+
+namespace Amethyst.Core.Elevation;
+
+/// <summary>
+/// Work that may need administrator rights. A job is serialised to a file, run by an elevated copy of the
+/// app ("AmethystToolkit.exe --worker job.json"), and the result is written back as JSON. When the app is
+/// already elevated the same job runs in-process, so there is one code path either way.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$job")]
+[JsonDerivedType(typeof(TweakJob), "tweaks")]
+[JsonDerivedType(typeof(ActionJob), "action")]
+[JsonDerivedType(typeof(NvidiaApplyJob), "nvidiaApply")]
+[JsonDerivedType(typeof(NvidiaRollbackJob), "nvidiaRollback")]
+[JsonDerivedType(typeof(PlaybookApplyJob), "playbookApply")]
+[JsonDerivedType(typeof(PlaybookRollbackJob), "playbookRollback")]
+[JsonDerivedType(typeof(CommandJob), "command")]
+public abstract class OperationJob
+{
+    public string Title { get; set; } = "";
+    /// <summary>The signed-in user's SID, so HKCU changes made while elevated land in their hive.</summary>
+    public string? UserSid { get; set; }
+    public string? DataRoot { get; set; }
+    /// <summary>Create a restore point first; if it fails the job stops before changing anything.</summary>
+    public bool CreateRestorePoint { get; set; }
+}
+
+public sealed class TweakJob : OperationJob
+{
+    public List<string> Apply { get; set; } = [];
+    public List<string> Undo { get; set; } = [];
+}
+
+public sealed class ActionJob : OperationJob
+{
+    public string TweakId { get; set; } = "";
+}
+
+public sealed class NvidiaApplyJob : OperationJob
+{
+    public string NipPath { get; set; } = "";
+    public List<string> ProfileNames { get; set; } = [];
+    public string SourceLabel { get; set; } = "";
+}
+
+public sealed class NvidiaRollbackJob : OperationJob
+{
+    public string BackupId { get; set; } = "";
+}
+
+public sealed class PlaybookApplyJob : OperationJob
+{
+    public string PlaybookId { get; set; } = "";
+    public string Version { get; set; } = "";
+    public List<string> Options { get; set; } = [];
+    public List<string> DisabledActions { get; set; } = [];
+}
+
+public sealed class PlaybookRollbackJob : OperationJob
+{
+    public string RunId { get; set; } = "";
+}
+
+/// <summary>A fixed system command chosen by the app (power plans, DNS). Never built from untrusted input.</summary>
+public sealed class CommandJob : OperationJob
+{
+    public string Kind { get; set; } = "";
+    public Dictionary<string, string> Args { get; set; } = [];
+}
+
+public sealed class JobResult
+{
+    public bool RestorePointFailed { get; set; }
+    public string? RestorePointMessage { get; set; }
+    public List<TweakResult> Results { get; set; } = [];
+    public string? Error { get; set; }
+    /// <summary>Feature-specific payload (e.g. a playbook run id).</summary>
+    public string? Data { get; set; }
+
+    public bool AllSucceeded => Error == null && !RestorePointFailed && Results.All(r => r.Success);
+}

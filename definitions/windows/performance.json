@@ -1,0 +1,125 @@
+{
+  "id": "performance",
+  "title": "Performance",
+  "description": "Reduce visual overhead and background work. Services are set to Manual or Disabled only where that is safe for a typical desktop.",
+  "group": "windows",
+  "order": 2,
+  "tweaks": [
+    {
+      "id": "performance.menu-delay",
+      "name": "Faster menus",
+      "description": "Shortens the delay before submenus open from 400 ms to 100 ms.",
+      "impact": "Menus open sooner when you hover. Applies after signing out.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "signOut",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Desktop", "name": "MenuShowDelay", "type": "string", "value": "100", "default": "400" }
+      ]
+    },
+    {
+      "id": "performance.startup-delay",
+      "name": "Remove startup app delay",
+      "description": "Windows normally waits a few seconds after sign-in before launching startup apps. This removes that wait.",
+      "impact": "Startup apps launch immediately, which can make the first seconds after sign-in busier.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize", "name": "StartupDelayInMSec", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "performance.window-animations",
+      "name": "Turn off window animations",
+      "description": "Windows open, close, minimise and maximise instantly instead of animating.",
+      "impact": "Snappier feel; less visual polish. Applies after signing out.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "signOut",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Desktop\\WindowMetrics", "name": "MinAnimate", "type": "string", "value": "0", "default": "1" }
+      ]
+    },
+    {
+      "id": "performance.taskbar-animations",
+      "name": "Turn off taskbar animations",
+      "description": "Removes the taskbar's slide and fade animations.",
+      "impact": "Purely visual. Takes effect after restarting Explorer.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAnimations", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "performance.transparency",
+      "name": "Turn off transparency effects",
+      "description": "Makes the taskbar, Start and window backgrounds solid instead of translucent.",
+      "impact": "Slightly less GPU work for the desktop compositor. Purely visual otherwise.",
+      "risk": "safe",
+      "recommended": null,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "type": "dword", "value": "0", "default": "1" }
+      ]
+    },
+    {
+      "id": "performance.sysmain",
+      "name": "Disable SysMain (Superfetch)",
+      "description": "Stops Windows preloading frequently used apps into memory.",
+      "impact": "Useful on low-RAM systems or to cut background disk activity. On SSDs with plenty of RAM the difference is small; apps you use often may open slightly slower.",
+      "risk": "moderate",
+      "recommended": false,
+      "restart": "reboot",
+      "services": [
+        { "name": "SysMain", "startup": "disabled", "default": "automatic" }
+      ]
+    },
+    {
+      "id": "performance.search-indexing",
+      "name": "Disable search indexing",
+      "description": "Stops the Windows Search service from indexing your files in the background.",
+      "impact": "Start and File Explorer searches become much slower and Outlook search may stop working. Only worth it if you never search.",
+      "risk": "advanced",
+      "recommended": false,
+      "restart": "reboot",
+      "services": [
+        { "name": "WSearch", "startup": "disabled", "default": "automatic" }
+      ]
+    },
+    {
+      "id": "performance.maps-broker",
+      "name": "Set Downloaded Maps Manager to manual",
+      "description": "Stops the offline maps service from starting with Windows. It still starts when the Maps app needs it.",
+      "impact": "None for most people.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "reboot",
+      "services": [
+        { "name": "MapsBroker", "startup": "manual", "default": "automatic" }
+      ]
+    },
+    {
+      "id": "performance.retail-demo",
+      "name": "Disable Retail Demo service",
+      "description": "Disables the service used only for in-store demo machines.",
+      "impact": "None outside a shop display.",
+      "risk": "safe",
+      "recommended": true,
+      "services": [
+        { "name": "RetailDemo", "startup": "disabled", "default": "manual" }
+      ]
+    },
+    {
+      "id": "performance.fax",
+      "name": "Disable Fax service",
+      "description": "Disables the Windows Fax service.",
+      "impact": "You can no longer send or receive faxes through Windows.",
+      "risk": "safe",
+      "recommended": true,
+      "services": [
+        { "name": "Fax", "startup": "disabled", "default": "manual" }
+      ]
+    }
+  ]
+}

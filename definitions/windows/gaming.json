@@ -1,0 +1,121 @@
+{
+  "id": "gaming",
+  "title": "Gaming",
+  "description": "Windows settings that affect games. Benefits vary by system: change one thing at a time and test.",
+  "group": "windows",
+  "order": 3,
+  "tweaks": [
+    {
+      "id": "gaming.game-mode",
+      "name": "Game Mode on",
+      "description": "Game Mode makes Windows prioritise the game you're playing and holds back Windows Update installs and notifications while you play.",
+      "impact": "On by default in current Windows. Turn it back on here if something turned it off.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "AutoGameModeEnabled", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "gaming.game-dvr",
+      "name": "Turn off background recording",
+      "description": "Disables Xbox Game Bar's background capture (Game DVR), which records gameplay continuously so you can save clips.",
+      "impact": "\"Record what happened\" stops working. Manual screenshots and recordings through Game Bar still work.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "type": "dword", "value": "0", "default": "1" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", "name": "AppCaptureEnabled", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "gaming.game-bar-controller",
+      "name": "Stop the controller button opening Game Bar",
+      "description": "The Xbox button on a controller no longer opens Game Bar.",
+      "impact": "Useful if you use Steam's overlay or the button opens Game Bar by accident.",
+      "risk": "safe",
+      "recommended": null,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "UseNexusForGameBarEnabled", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "gaming.hags",
+      "name": "Hardware-accelerated GPU scheduling",
+      "description": "Lets the GPU manage its own memory scheduling. Required for DLSS Frame Generation on NVIDIA RTX 40 and 50 series.",
+      "impact": "Usually neutral or slightly better latency. Needs a supported GPU and driver. Takes effect after a restart.",
+      "risk": "moderate",
+      "recommended": true,
+      "restart": "reboot",
+      "minBuild": 19041,
+      "registry": [
+        { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "name": "HwSchMode", "type": "dword", "value": "2", "default": "1", "requireKey": true }
+      ]
+    },
+    {
+      "id": "gaming.mouse-acceleration",
+      "name": "Turn off mouse acceleration",
+      "description": "Disables \"Enhance pointer precision\" so the pointer moves the same distance however fast you move the mouse.",
+      "impact": "Consistent aim in games. The desktop pointer may feel slower at first. Applies after signing out.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "signOut",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "type": "string", "value": "0", "default": "1" },
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold1", "type": "string", "value": "0", "default": "6" },
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold2", "type": "string", "value": "0", "default": "10" }
+      ]
+    },
+    {
+      "id": "gaming.sticky-keys",
+      "name": "Stop the Sticky Keys prompt",
+      "description": "Pressing Shift five times no longer pops up the Sticky Keys dialog mid-game.",
+      "impact": "You can still turn Sticky Keys on in Accessibility settings.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Accessibility\\StickyKeys", "name": "Flags", "type": "string", "value": "506", "default": "510" }
+      ]
+    },
+    {
+      "id": "gaming.system-responsiveness",
+      "name": "Reserve less CPU for background tasks",
+      "description": "Lowers the share of CPU time the multimedia scheduler (MMCSS) holds back for low-priority work from 20% to 10%.",
+      "impact": "Can help games and audio software. Background tasks get less CPU while a game runs. Takes effect after a restart.",
+      "risk": "moderate",
+      "recommended": null,
+      "restart": "reboot",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "SystemResponsiveness", "type": "dword", "value": "10", "default": "20" }
+      ]
+    },
+    {
+      "id": "gaming.games-priority",
+      "name": "Raise MMCSS priority for games",
+      "description": "Gives threads registered as \"Games\" with the multimedia scheduler higher CPU and I/O priority.",
+      "impact": "Only affects games that register with MMCSS. Results vary; undo if you notice stutter. Takes effect after a restart.",
+      "risk": "advanced",
+      "recommended": null,
+      "restart": "reboot",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games", "name": "Priority", "type": "dword", "value": "6", "default": "2", "requireKey": true },
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games", "name": "Scheduling Category", "type": "string", "value": "High", "default": "Medium" },
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games", "name": "SFIO Priority", "type": "string", "value": "High", "default": "Normal" }
+      ]
+    },
+    {
+      "id": "gaming.fso",
+      "name": "Disable fullscreen optimizations globally",
+      "description": "Makes exclusive-fullscreen games use true exclusive fullscreen instead of Windows' optimised borderless mode.",
+      "impact": "Can reduce latency in some older DirectX 9-11 games; can break Alt+Tab, overlays and HDR in others. Prefer per-game compatibility settings if unsure.",
+      "risk": "advanced",
+      "recommended": null,
+      "registry": [
+        { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_FSEBehaviorMode", "type": "dword", "value": "2", "default": null },
+        { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_HonorUserFSEBehaviorMode", "type": "dword", "value": "1", "default": null },
+        { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_FSEBehavior", "type": "dword", "value": "2", "default": null },
+        { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_DXGIHonorFSEWindowsCompatible", "type": "dword", "value": "1", "default": null }
+      ]
+    }
+  ]
+}

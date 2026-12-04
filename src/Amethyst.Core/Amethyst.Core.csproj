@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Amethyst.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="System.Management" Version="10.0.15" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Tweak definitions and bundled NVIDIA profiles are data, compiled in as resources. -->
+    <EmbeddedResource Include="..\..\definitions\**\*.json" LogicalName="definitions/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\profiles\nvidia\**\*.*" LogicalName="nvidia/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Amethyst.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,162 @@
+{
+  "id": "privacy",
+  "title": "Privacy",
+  "description": "Limit what Windows collects and shares. None of these touch Windows Security, Defender or the firewall.",
+  "group": "windows",
+  "order": 1,
+  "tweaks": [
+    {
+      "id": "privacy.advertising-id",
+      "name": "Turn off advertising ID",
+      "description": "Stops apps from using your advertising ID to show personalised ads across apps.",
+      "impact": "Ads inside apps are less targeted. Nothing stops working.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "type": "dword", "value": "0", "default": "1" }
+      ]
+    },
+    {
+      "id": "privacy.diagnostic-data",
+      "name": "Send only required diagnostic data",
+      "description": "Sets the diagnostic data policy to its lowest level. Home and Pro editions treat this as \"Required diagnostic data\".",
+      "impact": "Settings will show \"Some settings are managed by your organization\". Windows Update and security updates are not affected.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.tailored-experiences",
+      "name": "Turn off tailored experiences",
+      "description": "Stops Microsoft from using your diagnostic data to show personalised tips, ads and recommendations.",
+      "impact": "Fewer personalised suggestions in Windows.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", "name": "TailoredExperiencesWithDiagnosticDataEnabled", "type": "dword", "value": "0", "default": "1" }
+      ]
+    },
+    {
+      "id": "privacy.feedback-requests",
+      "name": "Stop feedback requests",
+      "description": "Windows will no longer ask you to rate it or give feedback.",
+      "impact": "None.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "NumberOfSIUFInPeriod", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.activity-history",
+      "name": "Turn off activity history",
+      "description": "Stops Windows from collecting and uploading the apps, files and websites you use.",
+      "impact": "Timeline-style \"pick up where you left off\" features stop working.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "PublishUserActivities", "type": "dword", "value": "0", "default": null },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "UploadUserActivities", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.inking-typing",
+      "name": "Turn off inking and typing personalisation",
+      "description": "Stops Windows from collecting your typing and handwriting to build a personal dictionary.",
+      "impact": "Handwriting recognition and text suggestions learn less from you.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitInkCollection", "type": "dword", "value": "1", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitTextCollection", "type": "dword", "value": "1", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore", "name": "HarvestContacts", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Personalization\\Settings", "name": "AcceptedPrivacyPolicy", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.online-speech",
+      "name": "Turn off online speech recognition",
+      "description": "Keeps voice input on your PC instead of sending it to Microsoft's cloud service.",
+      "impact": "Voice typing and some dictation features become less accurate or unavailable.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "name": "HasAccepted", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.language-list",
+      "name": "Hide your language list from websites",
+      "description": "Websites can no longer read your installed languages to customise content.",
+      "impact": "Some sites may not pick your language automatically.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Control Panel\\International\\User Profile", "name": "HttpAcceptLanguageOptOut", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.app-launch-tracking",
+      "name": "Stop tracking app launches",
+      "description": "Windows stops recording which apps you open to rank Start and search results.",
+      "impact": "The \"Most used\" list in Start stops updating.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.suggested-content",
+      "name": "Turn off suggestions and tips",
+      "description": "Removes suggested content in Settings, \"tips and suggestions\" notifications and the \"finish setting up your device\" prompts.",
+      "impact": "You won't see Microsoft's promotional suggestions. Nothing stops working.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338393Enabled", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353694Enabled", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353696Enabled", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338389Enabled", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement", "name": "ScoobeSystemSettingEnabled", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.web-search",
+      "name": "Remove web results from Start search",
+      "description": "Start menu search only searches your PC instead of also sending what you type to Bing.",
+      "impact": "Web results and search highlights disappear from Start. Takes effect after restarting Explorer.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.background-apps",
+      "name": "Stop Store apps running in the background",
+      "description": "Microsoft Store apps can no longer run in the background when you are not using them.",
+      "impact": "Store apps such as Mail, Phone Link or Teams (new) may stop sending notifications until you open them.",
+      "risk": "moderate",
+      "recommended": false,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground", "type": "dword", "value": "2", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.diagtrack-service",
+      "name": "Disable the telemetry service",
+      "description": "Sets \"Connected User Experiences and Telemetry\" (DiagTrack) to Disabled so it no longer sends diagnostic data.",
+      "impact": "Windows Insider builds and some troubleshooters rely on it. Takes effect after a restart.",
+      "risk": "moderate",
+      "recommended": true,
+      "restart": "reboot",
+      "services": [
+        { "name": "DiagTrack", "startup": "disabled", "default": "automatic" }
+      ]
+    }
+  ]
+}

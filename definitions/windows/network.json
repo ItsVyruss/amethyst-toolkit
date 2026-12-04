@@ -1,0 +1,43 @@
+{
+  "id": "network",
+  "title": "Network",
+  "description": "Network settings. DNS servers can be changed per adapter above; the tweaks below are system-wide.",
+  "group": "windows",
+  "order": 4,
+  "tweaks": [
+    {
+      "id": "network.throttling-index",
+      "name": "Turn off multimedia network throttling",
+      "description": "Windows limits non-multimedia network traffic while audio or video plays. This removes that limit.",
+      "impact": "Can help downloads and some games while media is playing. Takes effect after a restart.",
+      "risk": "moderate",
+      "recommended": null,
+      "restart": "reboot",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "NetworkThrottlingIndex", "type": "dword", "value": "0xffffffff", "default": "10" }
+      ]
+    },
+    {
+      "id": "network.llmnr",
+      "name": "Turn off LLMNR",
+      "description": "Disables Link-Local Multicast Name Resolution, an old name-lookup fallback that attackers on the same network can abuse.",
+      "impact": "Improves security on shared networks. Very old devices that rely on LLMNR names may not be found by name.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient", "name": "EnableMulticast", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "network.wifi-sense",
+      "name": "Don't connect to suggested open hotspots",
+      "description": "Stops Windows automatically connecting to open Wi-Fi hotspots it suggests.",
+      "impact": "You choose every Wi-Fi network yourself.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\WcmSvc\\wifinetworkmanager\\config", "name": "AutoConnectAllowedOEM", "type": "dword", "value": "0", "default": null }
+      ]
+    }
+  ]
+}

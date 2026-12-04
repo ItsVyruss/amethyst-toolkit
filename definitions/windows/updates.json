@@ -1,0 +1,54 @@
+{
+  "id": "updates",
+  "title": "Windows Update",
+  "description": "Control how updates arrive. Nothing here blocks Windows Update or stops security updates from installing.",
+  "group": "windows",
+  "order": 6,
+  "tweaks": [
+    {
+      "id": "updates.no-auto-restart",
+      "name": "Don't restart automatically while signed in",
+      "description": "Windows won't restart on its own to finish updates while someone is signed in. It will ask instead.",
+      "impact": "Updates still install; you restart when it suits you. Remember to restart so security fixes take effect.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU", "name": "NoAutoRebootWithLoggedOnUsers", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "updates.exclude-drivers",
+      "name": "Don't install drivers through Windows Update",
+      "description": "Stops Windows Update replacing drivers you installed yourself, such as NVIDIA or chipset drivers.",
+      "impact": "You become responsible for updating drivers. Recommended if you install GPU drivers manually.",
+      "risk": "moderate",
+      "recommended": null,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "ExcludeWUDriversInQualityUpdate", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "updates.defer-feature",
+      "name": "Delay feature updates by one year",
+      "description": "Waits 365 days before offering new Windows versions (e.g. 24H2 to 25H2). Monthly security updates keep installing as normal.",
+      "impact": "Needs Pro, Enterprise or Education; Home ignores it. You get new features later but avoid early bugs.",
+      "risk": "moderate",
+      "recommended": null,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "DeferFeatureUpdates", "type": "dword", "value": "1", "default": null },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "DeferFeatureUpdatesPeriodInDays", "type": "dword", "value": "365", "default": null }
+      ]
+    },
+    {
+      "id": "updates.delivery-optimization",
+      "name": "Download updates from Microsoft only",
+      "description": "Turns off peer-to-peer Delivery Optimization, so your PC doesn't download from or upload to other PCs.",
+      "impact": "Saves upload bandwidth. Updates may download a little slower on networks with many PCs.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", "name": "DODownloadMode", "type": "dword", "value": "0", "default": null }
+      ]
+    }
+  ]
+}

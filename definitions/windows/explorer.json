@@ -1,0 +1,131 @@
+{
+  "id": "explorer",
+  "title": "Explorer and UI",
+  "description": "File Explorer, taskbar and interface preferences. Most take effect after Explorer restarts; use the Restart Explorer button.",
+  "group": "windows",
+  "order": 5,
+  "tweaks": [
+    {
+      "id": "explorer.file-extensions",
+      "name": "Show file extensions",
+      "description": "Shows extensions such as .exe and .pdf on file names.",
+      "impact": "Makes it easier to spot disguised files like invoice.pdf.exe.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "type": "dword", "value": "0", "default": "1" }
+      ]
+    },
+    {
+      "id": "explorer.hidden-files",
+      "name": "Show hidden files",
+      "description": "Shows files and folders marked as hidden. Protected system files stay hidden.",
+      "impact": "Folders look busier.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "type": "dword", "value": "1", "default": "2" }
+      ]
+    },
+    {
+      "id": "explorer.open-this-pc",
+      "name": "Open File Explorer to This PC",
+      "description": "File Explorer opens on This PC (your drives) instead of Home.",
+      "impact": "Preference only.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "LaunchTo", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.recent-files",
+      "name": "Hide recent files and folders in Home",
+      "description": "Stops File Explorer showing recently opened files and frequently used folders.",
+      "impact": "Privacy on shared PCs. Pinned folders stay.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", "name": "ShowRecent", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", "name": "ShowFrequent", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.classic-context-menu",
+      "name": "Classic right-click menu",
+      "description": "Windows 11 shows the full right-click menu straight away instead of \"Show more options\".",
+      "impact": "Preference only. Takes effect after restarting Explorer.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "minBuild": 22000,
+      "registry": [
+        { "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32", "name": "", "type": "string", "value": "", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.taskbar-left",
+      "name": "Align taskbar to the left",
+      "description": "Moves the Windows 11 taskbar icons and Start button to the left like Windows 10.",
+      "impact": "Preference only.",
+      "risk": "safe",
+      "recommended": null,
+      "minBuild": 22000,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.task-view",
+      "name": "Hide the Task View button",
+      "description": "Removes the Task View button from the taskbar. Win+Tab still works.",
+      "impact": "Preference only.",
+      "risk": "safe",
+      "recommended": null,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.widgets",
+      "name": "Turn off Widgets",
+      "description": "Removes the Widgets board and its taskbar button (News and Interests on Windows 10).",
+      "impact": "No weather or news on the taskbar.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "type": "dword", "value": "0", "default": null },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Feeds", "name": "EnableFeeds", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.lock-screen-tips",
+      "name": "Turn off lock screen tips and ads",
+      "description": "Removes fun facts, tips and promotions from the lock screen.",
+      "impact": "Your lock screen picture stays.",
+      "risk": "safe",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "type": "dword", "value": "0", "default": null },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "type": "dword", "value": "0", "default": null }
+      ]
+    },
+    {
+      "id": "explorer.dark-mode",
+      "name": "Dark mode",
+      "description": "Uses the dark theme for Windows and apps.",
+      "impact": "Preference only.",
+      "risk": "safe",
+      "recommended": null,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "type": "dword", "value": "0", "default": "1" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "type": "dword", "value": "0", "default": "1" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "id": "brave",
+  "title": "Brave Browser",
+  "group": "app",
+  "order": 1,
+  "description": "Turn off optional Brave features and data collection using Brave's official enterprise policies. Shields, Safe Browsing, HTTPS upgrades and automatic updates are never touched.",
+  "app": {
+    "name": "Brave",
+    "publisher": "Brave Software",
+    "detectPaths": [
+      "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+      "%ProgramFiles(x86)%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+      "%LocalAppData%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+    ],
+    "restartHint": "Restart Brave for changes to take effect. You can confirm them at brave://policy.",
+    "policyNote": "These are browser policies, so Brave's settings page will say \"Your browser is managed by your organization\". That is expected and only means policies are set."
+  },
+  "presets": [
+    {
+      "id": "privacy",
+      "name": "Privacy",
+      "description": "Turn off analytics, pings and crash reports.",
+      "tweaks": [
+        "brave.p3a",
+        "brave.stats-ping",
+        "brave.web-discovery",
+        "brave.metrics"
+      ]
+    },
+    {
+      "id": "recommended",
+      "name": "Recommended",
+      "description": "Privacy, plus no background running and none of the crypto, VPN, AI or news extras.",
+      "tweaks": [
+        "brave.p3a",
+        "brave.stats-ping",
+        "brave.web-discovery",
+        "brave.metrics",
+        "brave.background",
+        "brave.rewards",
+        "brave.wallet",
+        "brave.vpn",
+        "brave.leo",
+        "brave.news",
+        "brave.talk"
+      ]
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "brave.p3a",
+      "name": "Turn off Brave product analytics (P3A)",
+      "description": "Stops Brave sending its privacy-preserving product analytics.",
+      "impact": "None for browsing.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveP3AEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.stats-ping",
+      "name": "Turn off the daily usage ping",
+      "description": "Stops the anonymous daily ping Brave uses to count active installs.",
+      "impact": "None for browsing.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveStatsPingEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.web-discovery",
+      "name": "Turn off Web Discovery Project",
+      "description": "Stops Brave contributing anonymised browsing data to improve Brave Search.",
+      "impact": "None for browsing.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveWebDiscoveryEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.metrics",
+      "name": "Turn off usage and crash reports",
+      "description": "Stops Chromium-level usage statistics and crash reports being sent.",
+      "impact": "Brave's developers get no crash reports from you.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "MetricsReportingEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.background",
+      "name": "Don't keep running after closing",
+      "description": "Brave stops running in the background (and in the tray) after you close the last window.",
+      "impact": "Extensions that work in the background and push notifications from closed sites stop until you open Brave.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BackgroundModeEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.rewards",
+      "name": "Disable Brave Rewards",
+      "description": "Removes Brave Rewards and its ads (BAT earning).",
+      "impact": "You won't earn BAT or see Brave Ads.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveRewardsDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.wallet",
+      "name": "Disable Brave Wallet",
+      "description": "Removes the built-in crypto wallet.",
+      "impact": "Wallet and Web3 sites that need it won't work. Other wallet extensions still can.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveWalletDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.vpn",
+      "name": "Disable Brave VPN",
+      "description": "Removes the Brave VPN button and its paid service prompts.",
+      "impact": "You can't use Brave VPN from the browser.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveVPNDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.leo",
+      "name": "Disable Leo AI assistant",
+      "description": "Removes the Leo AI chat from the sidebar and address bar.",
+      "impact": "No built-in AI chat.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveAIChatEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.news",
+      "name": "Disable Brave News",
+      "description": "Removes the news feed from the new tab page.",
+      "impact": "New tab page shows no news.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveNewsDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.talk",
+      "name": "Disable Brave Talk",
+      "description": "Removes the Brave Talk video calling shortcut.",
+      "impact": "You can still use Brave Talk at talk.brave.com.",
+      "risk": "safe",
+      "recommended": true,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveTalkDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.playlist",
+      "name": "Disable Playlist",
+      "description": "Removes the Playlist feature for saving media to watch later.",
+      "impact": "No Playlist button.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BravePlaylistEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.wayback",
+      "name": "Disable Wayback Machine prompts",
+      "description": "Stops Brave offering archived copies of pages that return 404 errors.",
+      "impact": "No automatic archive suggestions.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveWaybackMachineEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.speedreader",
+      "name": "Disable Speedreader",
+      "description": "Removes the reader-mode Speedreader feature.",
+      "impact": "No reader view.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveSpeedreaderEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.tor",
+      "name": "Disable private windows with Tor",
+      "description": "Removes the \"New private window with Tor\" option.",
+      "impact": "This is a privacy feature: only disable it if you never use Tor windows.",
+      "risk": "moderate",
+      "recommended": false,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "TorDisabled",
+          "type": "dword",
+          "value": "1",
+          "default": null
+        }
+      ]
+    },
+    {
+      "id": "brave.search-suggest",
+      "name": "Turn off search suggestions",
+      "description": "The address bar stops sending what you type to your search engine for suggestions.",
+      "impact": "No search suggestions while typing.",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "app",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "SearchSuggestEnabled",
+          "type": "dword",
+          "value": "0",
+          "default": null
+        }
+      ]
+    }
+  ]
+}

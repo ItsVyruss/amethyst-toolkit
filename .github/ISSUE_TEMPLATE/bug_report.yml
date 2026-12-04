@@ -1,0 +1,46 @@
+name: Bug report
+description: Something didn't work, or reported the wrong result.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Amethyst Toolkit version
+      description: Shown at the bottom of the sidebar.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      description: Shown on the Dashboard, e.g. "Windows 11 Pro 24H2 (build 26100.2605)".
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build type
+      options: [Installer, Portable, Built from source]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Windows tweaks, App debloating (Brave etc.), NVIDIA profiles, Playbooks (.apbx), Startup apps, Power plans, App updates, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Include the exact tweak, profile or playbook name.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Settings → Open logs. Paste the relevant lines (check them for anything you don't want to share).
+      render: text

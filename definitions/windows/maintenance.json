@@ -1,0 +1,92 @@
+{
+  "id": "maintenance",
+  "title": "Windows Maintenance",
+  "description": "One-off cleanup and repair tasks. They don't change settings, so there is nothing to undo.",
+  "group": "maintenance",
+  "order": 7,
+  "tweaks": [
+    {
+      "id": "maintenance.user-temp",
+      "name": "Clear your temporary files",
+      "description": "Deletes files in your user Temp folder. Files that are in use are skipped.",
+      "impact": "Safe. Apps recreate what they need.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "builtin": "cleanUserTemp" } ]
+    },
+    {
+      "id": "maintenance.windows-temp",
+      "name": "Clear Windows temporary files",
+      "description": "Deletes files in C:\\Windows\\Temp. Files that are in use are skipped.",
+      "impact": "Safe.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "builtin": "cleanWindowsTemp", "admin": true } ]
+    },
+    {
+      "id": "maintenance.recycle-bin",
+      "name": "Empty the Recycle Bin",
+      "description": "Permanently deletes everything in the Recycle Bin on all drives.",
+      "impact": "Deleted files cannot be recovered afterwards.",
+      "kind": "action",
+      "risk": "moderate",
+      "confirm": "Everything in the Recycle Bin will be permanently deleted. Continue?",
+      "steps": [ { "builtin": "emptyRecycleBin" } ]
+    },
+    {
+      "id": "maintenance.update-cache",
+      "name": "Clear the Windows Update download cache",
+      "description": "Stops Windows Update, deletes downloaded update files, and starts it again. Fixes stuck or corrupted downloads.",
+      "impact": "Pending updates are downloaded again.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "builtin": "clearUpdateDownloads", "admin": true } ]
+    },
+    {
+      "id": "maintenance.delivery-optimization-cache",
+      "name": "Clear the Delivery Optimization cache",
+      "description": "Deletes cached update files kept for sharing with other PCs.",
+      "impact": "Safe.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "powerShell": "Delete-DeliveryOptimizationCache -Force", "admin": true } ]
+    },
+    {
+      "id": "maintenance.component-cleanup",
+      "name": "Clean up the Windows component store",
+      "description": "Runs DISM /StartComponentCleanup to remove superseded update files from WinSxS. Can take several minutes.",
+      "impact": "Installed updates can no longer be uninstalled once their old versions are removed.",
+      "kind": "action",
+      "risk": "moderate",
+      "confirm": "After cleanup you won't be able to uninstall updates that are already installed. Continue?",
+      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /StartComponentCleanup", "admin": true, "timeoutMinutes": 60 } ]
+    },
+    {
+      "id": "maintenance.flush-dns",
+      "name": "Flush the DNS cache",
+      "description": "Clears cached website addresses. Fixes sites that moved servers and won't load.",
+      "impact": "Safe.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "exe": "ipconfig.exe", "args": "/flushdns" } ]
+    },
+    {
+      "id": "maintenance.sfc",
+      "name": "Check system files",
+      "description": "Runs System File Checker (sfc /scannow) to find and repair damaged Windows files. Takes 5 to 15 minutes.",
+      "impact": "Safe. Results are written to the log.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "exe": "sfc.exe", "args": "/scannow", "admin": true, "timeoutMinutes": 60 } ]
+    },
+    {
+      "id": "maintenance.dism-restore",
+      "name": "Repair the Windows image",
+      "description": "Runs DISM /RestoreHealth to repair the component store using Windows Update. Run this if \"Check system files\" can't fix something.",
+      "impact": "Needs internet access. Can take 10 to 30 minutes.",
+      "kind": "action",
+      "risk": "safe",
+      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /RestoreHealth", "admin": true, "timeoutMinutes": 90 } ]
+    }
+  ]
+}

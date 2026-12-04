@@ -1,0 +1,44 @@
+# NVIDIA profiles
+
+## For users
+
+The NVIDIA Profiles page lists:
+
+- **Bundled** profiles, which ship with each Amethyst release. The collection version is shown in the list.
+- **Imported** profiles: `.nip` files you've dropped onto the window or added with **Import .nip**. These are stored in your data folder and are never touched by app updates.
+
+For a selected file you can inspect every setting, choose which profiles inside it to apply, export it, compare it with another file, or export the values currently in your driver.
+
+**Apply** needs admin rights. Before writing, Amethyst records the current driver value of every setting it will change. Each apply appears under *Applied profiles and backups* with a **Roll back** button, which puts the driver back exactly as it was, including removing profiles that Amethyst created.
+
+Amethyst never downloads NVIDIA profiles. They come only from app releases and your own imports.
+
+## For maintainers: updating the bundled collection
+
+The collection lives in `profiles/nvidia/`. Every file there is embedded in the build.
+
+1. Export your profiles from NVIDIA Profile Inspector (**Export user defined profiles** or **Export current profile**). This gives `.nip` files.
+2. Put them in `profiles/nvidia/`. Use plain file names without spaces if you can.
+3. List them in `profiles/nvidia/collection.json` and bump `version`:
+
+```json
+{
+  "version": "2026.12",
+  "notes": "Free-form notes, not shown in the app.",
+  "profiles": [
+    { "file": "competitive.nip", "title": "Competitive", "description": "Low latency, frame cap off. For esports titles." },
+    { "file": "base-profile.nip", "title": "Base profile", "description": "Global defaults: shader cache size, power mode." }
+  ]
+}
+```
+
+4. Run `dotnet test`. Every bundled file is parsed, and a broken or missing file fails the build.
+5. Release as normal (see [RELEASING.md](RELEASING.md)).
+
+On first launch of a new version, the app unpacks the collection to `nvidia/bundled/<version>/` in the data folder. The previous version's files are kept, so users can compare old and new versions of a profile.
+
+### Tips
+
+- The version string is shown to users, so use something meaningful like a date.
+- A profile named `Base Profile` applies globally. Mention that in its description.
+- Settings are identified by numeric ID. A setting removed by a newer driver will show as failed for that setting only, so check after major driver releases.

@@ -1,0 +1,166 @@
+using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Registry;
+
+namespace Amethyst.Core.Tweaks;
+
+/// <summary>
+/// Reads, applies and undoes tweaks. Every apply is verified by reading the registry back: a tweak is only
+/// reported as applied when its values are actually in place.
+/// </summary>
+public sealed class TweakEngine
+{
+    private readonly RegistryAccess _registry;
+
+    public TweakEngine(RegistryAccess? registry = null) => _registry = registry ?? new RegistryAccess();
+
+    public TweakState Evaluate(Tweak tweak)
+    {
+        if (tweak.Kind == TweakKind.Action) return TweakState.NotApplied;
+        if (tweak.MinBuild > 0 && WindowsVersion.Build < tweak.MinBuild)
+            return new TweakState(TweakStatus.Unavailable, $"Needs Windows build {tweak.MinBuild} or newer");
+        if (tweak.MaxBuild > 0 && WindowsVersion.Build > tweak.MaxBuild)
+            return new TweakState(TweakStatus.Unavailable, $"Not available after Windows build {tweak.MaxBuild}");
+        try
+        {
+            int matched = 0, total = 0;
+            foreach (var change in tweak.AllRegistryChanges())
+            {
+                if (change.RequireKey && !_registry.KeyExists(change.Path))
+                    return new TweakState(TweakStatus.Unavailable, $"Not present on this PC ({change.Path})");
+                total++;
+                if (Matches(change)) matched++;
+            }
+            if (total == 0) return TweakState.NotApplied;
+            return matched == total ? TweakState.Applied
+                : matched == 0 ? TweakState.NotApplied
+                : new TweakState(TweakStatus.Partial, $"{matched} of {total} values set");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Evaluate {tweak.Id}", ex);
+            return new TweakState(TweakStatus.Error, ex.Message);
+        }
+    }
+
+    private bool Matches(RegistryChange change)
+    {
+        var current = _registry.Read(change.Path, change.Name);
+        if (change.Delete) return !current.Existed;
+        if (!current.Existed) return false;
+        // A value of the wrong type does not count as applied.
+        if (!string.Equals(current.Kind, RegistryAccess.KindToText(RegistryAccess.TextToKind(change.Type)), StringComparison.OrdinalIgnoreCase))
+            return false;
+        return RegistryAccess.SameData(change.Type, current.Data, change.Value);
+    }
+
+    public TweakResult Apply(Tweak tweak)
+    {
+        var before = Evaluate(tweak);
+        if (before.Status == TweakStatus.Unavailable) return new(tweak.Id, tweak.Name, false, before.Reason ?? "Unavailable");
+        var captured = new List<RegistrySnapshot>();
+        try
+        {
+            foreach (var change in tweak.AllRegistryChanges())
+            {
+                var snap = change.Delete
+                    ? _registry.Delete(change.Path, change.Name)
+                    : _registry.Write(change.Path, change.Name, change.Type, change.Value!);
+                captured.Add(snap);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Apply {tweak.Id} failed, rolling back {captured.Count} value(s)", ex);
+            foreach (var snap in Enumerable.Reverse(captured))
+            {
+                try { _registry.Restore(snap); } catch (Exception rex) { Log.Error("Rollback failed", rex); }
+            }
+            return new(tweak.Id, tweak.Name, false, Friendly(ex));
+        }
+        if (captured.Count > 0)
+            BackupStore.AddIfMissing(tweak.Id, new TweakBackup { Captured = DateTime.Now, Values = captured });
+
+        var after = Evaluate(tweak);
+        return after.Status == TweakStatus.Applied
+            ? new(tweak.Id, tweak.Name, true, "Applied")
+            : new(tweak.Id, tweak.Name, false, $"Values did not stick ({after.Status}{(after.Reason == null ? "" : ": " + after.Reason)})");
+    }
+
+    /// <summary>Restores the captured original values; without a backup, falls back to the Windows defaults.</summary>
+    public TweakResult Undo(Tweak tweak)
+    {
+        try
+        {
+            var backup = BackupStore.Get(tweak.Id);
+            string how;
+            if (backup != null)
+            {
+                foreach (var snap in Enumerable.Reverse(backup.Values)) _registry.Restore(snap);
+                BackupStore.Remove(tweak.Id);
+                how = "Restored the values captured on " + backup.Captured.ToString("g");
+            }
+            else
+            {
+                foreach (var change in tweak.AllRegistryChanges())
+                {
+                    if (change.RequireKey && !_registry.KeyExists(change.Path)) continue;
+                    if (change.Default == null) _registry.Delete(change.Path, change.Name);
+                    else _registry.Write(change.Path, change.Name, change.Type, change.Default);
+                }
+                how = "Restored Windows defaults (no backup was captured)";
+            }
+            var after = Evaluate(tweak);
+            return after.Status is TweakStatus.NotApplied or TweakStatus.Partial
+                ? new(tweak.Id, tweak.Name, true, how)
+                : new(tweak.Id, tweak.Name, false, $"Still {after.Status} after undo");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Undo {tweak.Id}", ex);
+            return new(tweak.Id, tweak.Name, false, Friendly(ex));
+        }
+    }
+
+    public async Task<TweakResult> RunActionAsync(Tweak tweak, CancellationToken ct = default)
+    {
+        var messages = new List<string>();
+        foreach (var step in tweak.Steps)
+        {
+            try
+            {
+                if (step.Builtin != null)
+                {
+                    messages.Add(await Maintenance.RunBuiltinAsync(step.Builtin, ct));
+                    continue;
+                }
+                var timeout = TimeSpan.FromMinutes(step.TimeoutMinutes);
+                var result = step.Exe != null
+                    ? await ProcessRunner.RunAsync(Environment.ExpandEnvironmentVariables(step.Exe), step.Args ?? "", timeout, ct: ct)
+                    : await ProcessRunner.PowerShellAsync(step.PowerShell!, timeout, ct);
+                if (result.TimedOut) return new(tweak.Id, tweak.Name, false, $"Timed out: {step.Describe()}");
+                if (!step.SuccessCodes.Contains(result.ExitCode))
+                    return new(tweak.Id, tweak.Name, false, $"{step.Describe()} exited with code {result.ExitCode}. {Tail(result.Combined)}");
+                messages.Add(Tail(result.Output));
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Action {tweak.Id}", ex);
+                return new(tweak.Id, tweak.Name, false, Friendly(ex));
+            }
+        }
+        var summary = string.Join(" ", messages.Where(m => !string.IsNullOrWhiteSpace(m)));
+        return new(tweak.Id, tweak.Name, true, string.IsNullOrWhiteSpace(summary) ? "Completed" : summary);
+    }
+
+    private static string Tail(string text)
+    {
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Join(" ", lines.TakeLast(2));
+    }
+
+    public static string Friendly(Exception ex) => ex switch
+    {
+        UnauthorizedAccessException or System.Security.SecurityException => "Access denied. This change needs administrator rights, or Windows protects this value.",
+        _ => ex.Message,
+    };
+}

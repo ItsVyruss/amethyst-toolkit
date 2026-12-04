@@ -1,0 +1,367 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using Amethyst.Core.Elevation;
+using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Playbooks;
+using Microsoft.Win32;
+
+namespace Amethyst.App.Pages;
+
+/// <summary>
+/// Imported AME playbooks (.apbx). Importing, checking for updates, downloading an update, switching versions
+/// and applying are all separate actions. Applying runs Amethyst's native runner, not AME Wizard.
+/// </summary>
+public sealed class PlaybooksPage : UserControl
+{
+    private readonly MainWindow _main;
+    private readonly ListBox _list = new();
+    private FrameworkElement _listPanel = null!;
+    private FrameworkElement _right = null!;
+    private readonly StackPanel _detail = new();
+    private readonly ProgressBar _busy = new() { IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
+
+    public PlaybooksPage(MainWindow main)
+    {
+        _main = main;
+        var (root, body, actions) = Layout.Page("Playbooks",
+            "Import AME playbooks (.apbx), keep them up to date from their GitHub source, and reapply them whenever you like. Importing never changes your system. Drag .apbx files onto this window.");
+        actions.Children.Add(Layout.Button("Check all for updates", "Secondary", async (_, _) => await CheckAllAsync()));
+        actions.Children.Add(Layout.Button("Import .apbx", "Primary", (_, _) => PickAndImport()));
+        Content = root;
+        AllowDrop = true;
+        Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { ImportFiles(f); e.Handled = true; } };
+
+        body.Children.Add(_busy);
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        _list.Style = (Style)FindResource("SelectList");
+        _list.SelectionChanged += (_, _) => ShowDetail();
+        _listPanel = Layout.Panel(_list, new Thickness(4));
+        grid.Children.Add(_listPanel);
+        var right = Layout.Panel(_detail);
+        Grid.SetColumn(right, 2);
+        _right = right;
+        grid.Children.Add(right);
+        body.Children.Add(grid);
+        body.Children.Add(new TextBlock
+        {
+            Text = "How applying works: Amethyst runs registry, service, scheduled task, process, file and app-removal actions itself with administrator rights. "
+                   + "It cannot run as TrustedInstaller like AME Wizard, and actions it doesn't support are listed, never faked. Registry, service and task changes can be rolled back; commands, file deletions and app removals cannot.",
+            Style = (Style)FindResource("Muted"), FontSize = 11.5, Margin = new Thickness(0, 12, 0, 0),
+        });
+        Loaded += (_, _) => LoadList();
+    }
+
+    private void LoadList(string? select = null)
+    {
+        var entries = PlaybookLibrary.All();
+        var items = entries.Select(e =>
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = e.Title, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis });
+            sp.Children.Add(new TextBlock
+            {
+                Text = $"v{e.ActiveVersion}" + (e.Update != null ? $"  ·  {e.Update.Version} available" : ""),
+                Foreground = e.Update != null ? Brushes2.Accent : Brushes2.Muted, FontSize = 11.5,
+            });
+            return new ListBoxItem { Content = sp, Tag = e.Id };
+        }).ToList();
+        _list.ItemsSource = items;
+        _list.SelectedItem = items.FirstOrDefault(i => (string)i.Tag == select) ?? items.FirstOrDefault();
+        var empty = items.Count == 0;
+        _listPanel.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumn(_right, empty ? 0 : 2);
+        Grid.SetColumnSpan(_right, empty ? 3 : 1);
+        if (empty) ShowDetail();
+    }
+
+    private PlaybookEntry? Current => _list.SelectedItem is ListBoxItem { Tag: string id } ? PlaybookLibrary.Get(id) : null;
+
+    private void ShowDetail()
+    {
+        _detail.Children.Clear();
+        var entry = Current;
+        if (entry == null)
+        {
+            _detail.Children.Add(new TextBlock { Text = "No playbooks yet. Import an .apbx file to get started.", Style = (Style)FindResource("Muted"), Margin = new Thickness(16) });
+            return;
+        }
+        ParsedPlaybook parsed;
+        try { parsed = PlaybookLibrary.Load(entry.Id, entry.ActiveVersion); }
+        catch (Exception ex)
+        {
+            _detail.Children.Add(new TextBlock { Text = "This version can't be read: " + ex.Message, Foreground = Brushes2.Bad, Margin = new Thickness(16), TextWrapping = TextWrapping.Wrap });
+            return;
+        }
+        var conf = parsed.Config;
+
+        // Header
+        var head = new StackPanel { Margin = new Thickness(16, 14, 16, 12) };
+        head.Children.Add(new TextBlock { Text = conf.DisplayName, Style = (Style)FindResource("SectionTitle") });
+        head.Children.Add(Layout.Muted($"by {conf.Username}  ·  version {conf.Version}{(entry.LastApplied is { } la ? $"  ·  last applied {la:g}" : "  ·  never applied")}", 12));
+        if (!string.IsNullOrWhiteSpace(conf.Description)) head.Children.Add(new TextBlock { Text = conf.Description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        _detail.Children.Add(head);
+
+        // Versions and updates
+        _detail.Children.Add(Block("VERSIONS AND UPDATES", VersionsBlock(entry)));
+
+        // Options
+        var options = conf.Options.ToList();
+        foreach (var name in parsed.ReferencedOptions.Where(n => options.All(o => !o.Name.Equals(n, StringComparison.OrdinalIgnoreCase))))
+            options.Add(new PlaybookOption { Name = name, Text = name, Page = "Other" });
+        if (options.Count > 0)
+        {
+            var wrap = new StackPanel();
+            foreach (var o in options)
+            {
+                var cb = new CheckBox { IsChecked = entry.SelectedOptions.Contains(o.Name, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 0, 3),
+                    Content = new TextBlock { Text = o.Text + (o.Text != o.Name ? $"  ({o.Name})" : ""), TextWrapping = TextWrapping.Wrap } };
+                cb.Click += (_, _) =>
+                {
+                    var e = PlaybookLibrary.Get(entry.Id)!;
+                    e.SelectedOptions.RemoveAll(x => x.Equals(o.Name, StringComparison.OrdinalIgnoreCase));
+                    if (cb.IsChecked == true) e.SelectedOptions.Add(o.Name);
+                    e.OptionsCustomized = true;
+                    PlaybookLibrary.Save(e);
+                    ShowDetail();
+                };
+                wrap.Children.Add(cb);
+            }
+            _detail.Children.Add(Block("OPTIONS", wrap));
+        }
+
+        // Actions preview
+        var selected = new HashSet<string>(entry.SelectedOptions, StringComparer.OrdinalIgnoreCase);
+        var disabled = new HashSet<string>(entry.DisabledActions);
+        var willRun = parsed.Actions.Where(a => !disabled.Contains(a.Key) && PlaybookParser.Applies(a, selected, WindowsVersion.Build, out _)).ToList();
+        var unsupported = willRun.Count(a => !PlaybookExecutor.Supported.Contains(a.Type));
+        var irreversible = willRun.Count(a => PlaybookExecutor.Irreversible.Contains(a.Type));
+        var summary = new StackPanel();
+        summary.Children.Add(new TextBlock
+        {
+            Text = $"{willRun.Count} of {parsed.Actions.Count} actions will run with your options on build {WindowsVersion.Build}." +
+                   (unsupported > 0 ? $" {unsupported} are not supported and will be reported." : "") +
+                   (irreversible > 0 ? $" {irreversible} cannot be rolled back." : ""),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        foreach (var w in parsed.Warnings) summary.Children.Add(new TextBlock { Text = w, Foreground = Brushes2.Warn, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        var toggle = new ToggleButton { Style = (Style)FindResource("DetailsToggle"), Content = "Review and turn off individual actions", Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        var actionList = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
+        toggle.Click += (_, _) =>
+        {
+            actionList.Visibility = toggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            if (actionList.Children.Count == 0) FillActions(actionList, entry, parsed, selected, disabled);
+        };
+        summary.Children.Add(toggle);
+        summary.Children.Add(actionList);
+        _detail.Children.Add(Block("ACTIONS", summary));
+
+        var buttons = new WrapPanel { Margin = new Thickness(8, 4, 16, 14) };
+        buttons.Children.Add(Layout.Button($"Apply v{entry.ActiveVersion}", "Primary", async (_, _) => await ApplyAsync(entry, willRun.Count, unsupported, irreversible)));
+        buttons.Children.Add(Layout.Button("Open folder", "Ghost", (_, _) => Native.OpenFolder(PlaybookLibrary.VersionDir(entry.Id, entry.ActiveVersion))));
+        buttons.Children.Add(Layout.Button("Remove playbook", "Ghost", (_, _) => Remove(entry)));
+        _detail.Children.Add(buttons);
+
+        _detail.Children.Add(Block("HISTORY", HistoryBlock(entry)));
+    }
+
+    private Border Block(string title, UIElement content)
+    {
+        var sp = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
+        sp.Children.Add(new TextBlock { Text = title, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 0, 0, 8) });
+        sp.Children.Add(content);
+        return new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 1, 0, 0), Child = sp };
+    }
+
+    private UIElement VersionsBlock(PlaybookEntry entry)
+    {
+        var sp = new StackPanel();
+        var row = new WrapPanel();
+        var combo = new ComboBox { Width = 200, Height = 28, Margin = new Thickness(0, 0, 8, 6) };
+        foreach (var v in entry.Versions.OrderByDescending(v => v.Version, Comparer<string>.Create(VersionCompare.Compare)))
+            combo.Items.Add(new ComboBoxItem { Content = $"v{v.Version}{(v.Version == entry.ActiveVersion ? "  (active)" : "")}  ·  {v.Imported:d}", Tag = v.Version });
+        combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == entry.ActiveVersion);
+        row.Children.Add(combo);
+        var switchBtn = new Button { Content = "Compare and switch", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6) };
+        switchBtn.Click += (_, _) => SwitchVersion(entry, (string)((ComboBoxItem)combo.SelectedItem).Tag);
+        row.Children.Add(switchBtn);
+        var check = new Button { Content = "Check for updates", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6), IsEnabled = entry.Git != null };
+        check.Click += async (_, _) => { SetBusy(true); await PlaybookUpdates.CheckAsync(entry); SetBusy(false); LoadList(entry.Id); };
+        row.Children.Add(check);
+        sp.Children.Add(row);
+
+        string status = entry.Git == null ? "No update source: the playbook's playbook.conf has no <Git> repository."
+            : entry.LastUpdateError != null ? "Last check failed: " + entry.LastUpdateError
+            : entry.Update != null ? $"Version {entry.Update.Version} is available from {entry.Git}."
+            : entry.LastUpdateCheck is { } t ? $"Up to date as of {t:g}. Source: {entry.Git}" : $"Not checked yet. Source: {entry.Git}";
+        sp.Children.Add(new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = entry.LastUpdateError != null ? Brushes2.Warn : entry.Update != null ? Brushes2.Accent : Brushes2.Muted });
+        if (entry.Update != null)
+        {
+            var dl = new Button { Content = $"Download {entry.Update.Version}", Style = (Style)FindResource("Primary"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+            dl.Click += async (_, _) => await DownloadUpdateAsync(entry);
+            sp.Children.Add(dl);
+            sp.Children.Add(Layout.Muted("Downloading adds the new version beside the current one. Nothing changes until you switch and apply.", 11.5));
+        }
+        return sp;
+    }
+
+    private void FillActions(StackPanel into, PlaybookEntry entry, ParsedPlaybook parsed, HashSet<string> selected, HashSet<string> disabled)
+    {
+        foreach (var group in parsed.Actions.GroupBy(a => a.SourceFile))
+        {
+            into.Children.Add(new TextBlock { Text = group.Key, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 8, 0, 4) });
+            foreach (var a in group)
+            {
+                var applies = PlaybookParser.Applies(a, selected, WindowsVersion.Build, out var reason);
+                var supported = PlaybookExecutor.Supported.Contains(a.Type);
+                var note = !applies ? reason : !supported ? "Not supported" : PlaybookExecutor.Irreversible.Contains(a.Type) ? "Cannot be rolled back" : null;
+                var text = new StackPanel();
+                text.Children.Add(new TextBlock { Text = a.Summary, FontFamily = (System.Windows.Media.FontFamily)FindResource("Font.Mono"), FontSize = 11, TextWrapping = TextWrapping.Wrap,
+                    Foreground = applies && supported ? Brushes2.Get("Text") : Brushes2.Muted });
+                if (note != null) text.Children.Add(new TextBlock { Text = note, FontSize = 11, Foreground = !supported && applies ? Brushes2.Warn : Brushes2.Muted });
+                var cb = new CheckBox { IsChecked = !disabled.Contains(a.Key), Content = text, Margin = new Thickness(0, 2, 0, 4), IsEnabled = applies };
+                var key = a.Key;
+                cb.Click += (_, _) =>
+                {
+                    var e = PlaybookLibrary.Get(entry.Id)!;
+                    e.DisabledActions.Remove(key);
+                    if (cb.IsChecked != true) e.DisabledActions.Add(key);
+                    PlaybookLibrary.Save(e);
+                };
+                into.Children.Add(cb);
+            }
+        }
+    }
+
+    private UIElement HistoryBlock(PlaybookEntry entry)
+    {
+        var sp = new StackPanel();
+        var runs = PlaybookExecutor.Runs(entry.Id).Take(10).ToList();
+        if (runs.Count == 0) { sp.Children.Add(Layout.Muted("Not applied yet.", 12)); return sp; }
+        foreach (var run in runs)
+        {
+            var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var failed = run.Count(ActionOutcome.Failed);
+            g.Children.Add(new TextBlock
+            {
+                Text = $"{run.Started:g}  ·  v{run.Version}  ·  {run.Count(ActionOutcome.Applied)} applied, {failed} failed, {run.Count(ActionOutcome.Unsupported)} unsupported" + (run.RolledBack ? "  ·  rolled back" : ""),
+                Foreground = run.Error != null || failed > 0 ? Brushes2.Warn : Brushes2.Get("Text"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+            });
+            var btns = new StackPanel { Orientation = Orientation.Horizontal };
+            btns.Children.Add(Layout.Button("Details", "Ghost", (_, _) => Dialog.Show(_main, $"Run on {run.Started:g}", run.Error ?? "Per-action results:", DialogKind.Info,
+                run.Actions.Where(a => a.Outcome != ActionOutcome.Skipped).Select(a => $"{(a.Outcome == ActionOutcome.Failed ? "Failed" : a.Outcome.ToString())}: {a.Summary}{(string.IsNullOrEmpty(a.Message) ? "" : " (" + a.Message + ")")}"))));
+            if (!run.RolledBack && run.Rollback.Count > 0)
+                btns.Children.Add(Layout.Button("Roll back", "Secondary", async (_, _) =>
+                {
+                    if (!Dialog.Confirm(_main, "Roll back this run?", $"{run.Rollback.Count} registry, service and task change(s) will be restored to their earlier values. Commands, deleted files and removed apps can't be restored.", "Roll back", DialogKind.Warning)) return;
+                    var result = await Jobs.RunAsync(_main, new PlaybookRollbackJob { Title = $"Roll back {run.Title}", RunId = run.RunId }, needsAdmin: true, wantsRestorePoint: false);
+                    if (result != null) Jobs.ShowResults(_main, "Playbook rollback", result);
+                    ShowDetail();
+                }));
+            Grid.SetColumn(btns, 1);
+            g.Children.Add(btns);
+            sp.Children.Add(g);
+        }
+        return sp;
+    }
+
+    public void ImportFiles(IEnumerable<string> files)
+    {
+        var messages = new List<string>();
+        string? last = null;
+        foreach (var f in files.Where(f => f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                var r = PlaybookLibrary.Import(f);
+                last = r.Entry.Id;
+                messages.Add(r.AlreadyHad ? $"{r.Entry.Title} v{r.Version} was already imported."
+                    : r.NewPlaybook ? $"Imported {r.Entry.Title} v{r.Version}."
+                    : $"Added v{r.Version} of {r.Entry.Title} beside v{r.Entry.ActiveVersion}. Use Compare and switch to start using it.");
+            }
+            catch (Exception ex) { messages.Add($"Failed: {Path.GetFileName(f)}. {ex.Message}"); }
+        }
+        LoadList(last);
+        if (messages.Count > 0)
+            Dialog.Show(_main, "Import", "Nothing has been applied.", messages.Any(m => m.StartsWith("Failed")) ? DialogKind.Warning : DialogKind.Success, messages);
+    }
+
+    private void PickAndImport()
+    {
+        var dlg = new OpenFileDialog { Filter = "AME playbooks (*.apbx)|*.apbx", Multiselect = true, Title = "Import playbooks" };
+        if (dlg.ShowDialog(_main) == true) ImportFiles(dlg.FileNames);
+    }
+
+    private async Task CheckAllAsync()
+    {
+        SetBusy(true);
+        foreach (var e in PlaybookLibrary.All().Where(p => p.Git != null)) await PlaybookUpdates.CheckAsync(e);
+        SetBusy(false);
+        LoadList((_list.SelectedItem as ListBoxItem)?.Tag as string);
+    }
+
+    private async Task DownloadUpdateAsync(PlaybookEntry entry)
+    {
+        SetBusy(true);
+        try
+        {
+            var r = await PlaybookUpdates.DownloadAsync(entry);
+            LoadList(entry.Id);
+            if (Dialog.Confirm(_main, $"Downloaded v{r.Version}", "The new version is stored beside the current one and has not been applied. Review what changed now?", "Review changes", DialogKind.Success, cancel: "Later"))
+                SwitchVersion(PlaybookLibrary.Get(entry.Id)!, r.Version);
+        }
+        catch (Exception ex) { Dialog.Show(_main, "Download failed", ex.Message, DialogKind.Error); }
+        finally { SetBusy(false); }
+    }
+
+    private void SwitchVersion(PlaybookEntry entry, string target)
+    {
+        if (target == entry.ActiveVersion) { Dialog.Show(_main, "Already active", $"v{target} is the active version."); return; }
+        try
+        {
+            var (changes, conf) = PlaybookDiff.Compare(PlaybookLibrary.Load(entry.Id, entry.ActiveVersion), PlaybookLibrary.Load(entry.Id, target));
+            var lines = conf.Concat(changes.Select(c => $"{(c.Kind == DiffKindText.Added ? "+" : "-")} {c.File}: {c.Summary}")).ToList();
+            if (lines.Count == 0) lines.Add("No action changes.");
+            var keep = entry.DisabledActions.Count > 0 || entry.OptionsCustomized ? " Your option choices and turned-off actions are kept." : "";
+            if (!Dialog.Confirm(_main, $"Switch from v{entry.ActiveVersion} to v{target}?", $"{changes.Count} action change(s). Switching does not apply anything.{keep}", "Switch", DialogKind.Question, lines)) return;
+            entry.ActiveVersion = target;
+            PlaybookLibrary.Save(entry);
+            OperationHistory.Add("Playbooks", $"Switched {entry.Title} to v{target}", OperationOutcome.Success);
+            LoadList(entry.Id);
+        }
+        catch (Exception ex) { Dialog.Show(_main, "Can't compare versions", ex.Message, DialogKind.Error); }
+    }
+
+    private async Task ApplyAsync(PlaybookEntry entry, int count, int unsupported, int irreversible)
+    {
+        var notes = new List<string> { $"{count} action(s) will run with administrator rights." };
+        if (irreversible > 0) notes.Add($"{irreversible} action(s) run commands, delete files or remove apps. These cannot be rolled back.");
+        if (unsupported > 0) notes.Add($"{unsupported} action(s) are not supported by Amethyst and will be skipped and reported.");
+        notes.Add("Registry, service and scheduled task changes are backed up for rollback.");
+        if (!Dialog.Confirm(_main, $"Apply {entry.Title} v{entry.ActiveVersion}?", "Only apply playbooks you trust.", "Apply", irreversible > 0 ? DialogKind.Warning : DialogKind.Question, notes)) return;
+        SetBusy(true);
+        try
+        {
+            var job = new PlaybookApplyJob { Title = $"{entry.Title} v{entry.ActiveVersion}", PlaybookId = entry.Id, Version = entry.ActiveVersion, Options = entry.SelectedOptions, DisabledActions = entry.DisabledActions };
+            var result = await Jobs.RunAsync(_main, job, needsAdmin: true, wantsRestorePoint: true);
+            if (result != null) Jobs.ShowResults(_main, "Playbook applied", result, "See History below for per-action results. Restart your PC to finish.");
+        }
+        finally { SetBusy(false); ShowDetail(); }
+    }
+
+    private void Remove(PlaybookEntry entry)
+    {
+        if (!Dialog.Confirm(_main, $"Remove {entry.Title}?", "All imported versions and the run history are deleted from Amethyst. Changes already applied to Windows stay, and you lose the ability to roll them back here.", "Remove", DialogKind.Warning)) return;
+        PlaybookLibrary.Remove(entry.Id);
+        OperationHistory.Add("Playbooks", $"Removed {entry.Title}", OperationOutcome.Success);
+        LoadList();
+    }
+
+    private void SetBusy(bool b) => _busy.Visibility = b ? Visibility.Visible : Visibility.Collapsed;
+}

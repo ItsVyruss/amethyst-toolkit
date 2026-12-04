@@ -1,0 +1,77 @@
+name: Release
+
+# Push a tag like v1.2.3 to build, test and publish a release.
+# Optional secret AMETHYST_SIGNING_KEY (PEM from `ReleaseTool keygen`) signs SHA256SUMS.txt.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Read version from tag
+        id: ver
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Tag must look like v1.2.3 (got ${{ github.ref_name }})" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test tests/Amethyst.Core.Tests -c Release
+
+      - name: Publish
+        run: dotnet publish src/Amethyst.App -c Release -p:Version=${{ steps.ver.outputs.version }} -o publish/app
+
+      - name: Package portable zip
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force dist, publish/portable | Out-Null
+          Copy-Item publish/app/* publish/portable -Recurse
+          Get-ChildItem publish/portable -Filter *.pdb | Remove-Item
+          Set-Content publish/portable/portable.txt "This file makes Amethyst Toolkit keep its settings and backups in the Data folder next to it. Delete it to use %LOCALAPPDATA%\AmethystToolkit instead."
+          Compress-Archive -Path publish/portable/* -DestinationPath "dist/AmethystToolkit-$v-portable-win-x64.zip"
+
+      - name: Build installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; }
+          Get-ChildItem publish/app -Filter *.pdb | Remove-Item
+          & $iscc /DAppVersion=${{ steps.ver.outputs.version }} /DSourceDir="$PWD\publish\app" /DOutputDir="$PWD\dist" installer\AmethystToolkit.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - name: Checksums and signature
+        env:
+          AMETHYST_SIGNING_KEY: ${{ secrets.AMETHYST_SIGNING_KEY }}
+        run: |
+          $files = Get-ChildItem dist -File | ForEach-Object FullName
+          dotnet run --project tools/ReleaseTool -c Release -- checksums dist/SHA256SUMS.txt @files
+          if ($LASTEXITCODE -ne 0) { throw "checksums failed" }
+          if ($env:AMETHYST_SIGNING_KEY) {
+            dotnet run --project tools/ReleaseTool -c Release -- sign dist/SHA256SUMS.txt - dist/SHA256SUMS.txt.sig
+            if ($LASTEXITCODE -ne 0) { throw "signing failed" }
+          } else {
+            Write-Host "AMETHYST_SIGNING_KEY not set: release is checksummed but not signed."
+          }
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "RELEASE_NOTES.md"
+          if (-not (Test-Path $notes)) { $notes = $null }
+          $ghArgs = @("${{ github.ref_name }}", "--title", "Amethyst Toolkit ${{ steps.ver.outputs.version }}")
+          if ($notes) { $ghArgs += @("--notes-file", $notes) } else { $ghArgs += "--generate-notes" }
+          gh release create @ghArgs (Get-ChildItem dist -File | ForEach-Object FullName)
