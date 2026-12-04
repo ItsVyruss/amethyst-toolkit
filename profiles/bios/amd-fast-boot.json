@@ -1,0 +1,11 @@
+{
+  "id": "amd-fast-boot",
+  "title": "AMD: Faster boot (Memory Context Restore)",
+  "category": "Boot",
+  "platform": "AMD",
+  "verifiedOn": "ASRock X870E Taichi (AMI BIOS 4.43, SCEWIN 5.05.01.0002)",
+  "description": "Lets the BIOS reuse the last memory training results, so DDR5 systems don't retrain at every start. If your memory is overclocked and becomes unstable, set this back to Disabled.",
+  "settings": [
+    { "name": "Memory Context Restore", "value": "Enabled" }
+  ]
+}

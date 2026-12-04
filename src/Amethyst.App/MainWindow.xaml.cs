@@ -46,6 +46,12 @@ public partial class MainWindow : Window
         var apbx = files.Where(f => f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (nip.Length > 0) { Navigate("nvidia"); (PageHost.Content as NvidiaPage)?.ImportFiles(nip); }
         if (apbx.Length > 0) { Navigate("playbooks"); (PageHost.Content as PlaybooksPage)?.ImportFiles(apbx); }
+        // .txt and .json are too generic to claim globally; the BIOS page takes them when it's open.
+        if (PageHost.Content is ScewinPage bios)
+        {
+            var mine = files.Where(f => f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (mine.Length > 0) bios.ImportFiles(mine);
+        }
     }
 
     private void BuildNavigation()
@@ -76,6 +82,7 @@ public partial class MainWindow : Window
         AddHeader("SYSTEM");
         AddItem("startup", "Startup Apps", "\uE7E8", () => new StartupPage(this));
         AddItem("power", "Power Plans", "\uE945", () => new PowerPage(this));
+        AddItem("bios", "BIOS (SCEWIN)", "\uE950", () => new ScewinPage(this));
         AddItem("sysinfo", "System Info", "\uE946", () => new SystemInfoPage());
 
         _pages["settings"] = () => new SettingsPage(this);

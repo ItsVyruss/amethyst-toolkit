@@ -207,6 +207,32 @@
         </Setter>
     </Style>
 
+    <!-- Tabs inside a page (underline marker), e.g. the BIOS page's sections -->
+    <Style x:Key="PageTab" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent" Margin="0,0,22,0">
+                        <ContentPresenter Margin="0,6,0,9" VerticalAlignment="Center" />
+                        <Border x:Name="Marker" Height="2" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="1" Visibility="Hidden" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Toggle switch (CheckBox) -->
     <Style x:Key="Switch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />

@@ -7,6 +7,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **App debloating**: Brave first. It uses Brave's official enterprise policies, so Shields, Safe Browsing and updates are never touched. More apps can be added as definition files.
 - **NVIDIA profiles**: applies NVIDIA Profile Inspector `.nip` files directly through the driver's own API (NVAPI), with a backup taken first and a one-click rollback. A curated collection ships with every release, and you can import your own.
 - **Playbooks (.apbx)**: imports AME Wizard playbooks, shows what they will do, checks their GitHub source for new versions, shows the differences before you switch, and lets you reapply or roll back.
+- **BIOS settings (SCEWIN)**: reads, backs up and changes motherboard BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Presets are checked against your BIOS before use, every change is previewed with its risk, and results are read back and confirmed after a restart.
 - **Startup apps, power plans and system information**.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
 
@@ -17,6 +18,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - Administrator rights are requested only for the change that needs them, through a short-lived elevated copy of the app.
 - Results are checked after each change. Partial results and failures are reported as such, never as success.
 - Windows Defender, the Firewall, and security updates are never disabled, and Windows Update is never blocked.
+- BIOS changes are only made through an AMI-signed SCEWIN you provide, after a backup and an explicit confirmation, and are reported as written only when SCEWIN's read-back shows them.
 - No telemetry and no accounts. The only network traffic is the update checks, which you can turn off.
 
 ## Install
@@ -51,7 +53,8 @@ To try it without touching your real settings folder, set `AMETHYST_DATA_DIR` to
 ```
 definitions/        Tweak and app-module definitions (JSON). No code needed to add a tweak.
 profiles/nvidia/    The bundled .nip collection and its collection.json.
-src/Amethyst.Core/  Engine: registry, tweaks, elevation, NVIDIA, playbooks, updates.
+profiles/bios/      Built-in BIOS (SCEWIN) presets.
+src/Amethyst.Core/  Engine: registry, tweaks, elevation, NVIDIA, playbooks, BIOS, updates.
 src/Amethyst.App/   WPF interface.
 tests/              xUnit tests for the engine.
 installer/          Inno Setup script for the installer build.
@@ -66,6 +69,7 @@ docs/               Architecture and contributor guides.
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection
 - [Playbooks (.apbx)](docs/APBX_PROFILES.md)
+- [BIOS settings (SCEWIN)](docs/SCEWIN.md): file format, apply and verify steps, presets
 - [Releasing](docs/RELEASING.md)
 - [Design](docs/DESIGN.md)
 - [Contributing](CONTRIBUTING.md)

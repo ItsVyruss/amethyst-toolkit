@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
+using Amethyst.Core.Bios;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Nvidia;
 using Amethyst.Core.Playbooks;
@@ -59,6 +60,21 @@ public static class JobRunner
                 case PlaybookRollbackJob pr:
                     result.Results.AddRange(new PlaybookExecutor(registry).Rollback(pr.RunId));
                     break;
+                case BiosReadJob br:
+                {
+                    var r = await BiosOperations.ReadAsync(br, ct);
+                    result.Results.AddRange(r.Results);
+                    result.Data = r.Data;
+                    break;
+                }
+                case BiosApplyJob ba:
+                {
+                    var r = await BiosOperations.ApplyAsync(ba, ct);
+                    result.Results.AddRange(r.Results);
+                    result.Data = r.Data;
+                    result.Error = r.Error;
+                    break;
+                }
                 case CommandJob c:
                     result.Results.Add(await SystemCommands.RunAsync(c.Kind, c.Args, ct));
                     break;

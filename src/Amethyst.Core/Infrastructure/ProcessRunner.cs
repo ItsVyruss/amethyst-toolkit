@@ -37,6 +37,8 @@ public static class ProcessRunner
         process.Start();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
+        // Tools that may wait for a key get end-of-input instead of hanging.
+        if (psi.RedirectStandardInput) process.StandardInput.Close();
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         if (timeout != null) cts.CancelAfter(timeout.Value);

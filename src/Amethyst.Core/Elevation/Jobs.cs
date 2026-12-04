@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Amethyst.Core.Bios;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.Core.Elevation;
@@ -16,6 +17,8 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(PlaybookApplyJob), "playbookApply")]
 [JsonDerivedType(typeof(PlaybookRollbackJob), "playbookRollback")]
 [JsonDerivedType(typeof(CommandJob), "command")]
+[JsonDerivedType(typeof(BiosReadJob), "biosRead")]
+[JsonDerivedType(typeof(BiosApplyJob), "biosApply")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";

@@ -11,6 +11,8 @@ public sealed class AppSettings
     public string? SkippedVersion { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     public string? LastUpdateError { get; set; }
+    /// <summary>Full path of the user's own SCEWIN_64.exe (never bundled).</summary>
+    public string? ScewinPath { get; set; }
 
     private static AppSettings? _current;
     public static AppSettings Current => _current ??= Json.Load<AppSettings>(AppPaths.SettingsFile) ?? new AppSettings();

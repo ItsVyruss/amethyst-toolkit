@@ -10,8 +10,10 @@ public enum DialogKind { Info, Success, Warning, Error, Question }
 public sealed class Dialog : Window
 {
     private bool _result;
+    private TextBox? _input;
 
-    private Dialog(Window? owner, string title, string message, DialogKind kind, IEnumerable<string>? details, string? primary, string? secondary)
+    private Dialog(Window? owner, string title, string message, DialogKind kind, IEnumerable<string>? details, string? primary, string? secondary,
+        string? acknowledge = null, string? input = null)
     {
         Title = title;
         Owner = owner is { IsVisible: true } ? owner : null;
@@ -64,6 +66,19 @@ public sealed class Dialog : Window
             });
         }
 
+        if (input != null)
+        {
+            _input = new TextBox { Text = input, Margin = new Thickness(26, 12, 0, 0) };
+            root.Children.Add(_input);
+            Loaded += (_, _) => { _input.Focus(); _input.SelectAll(); };
+        }
+        CheckBox? ack = null;
+        if (acknowledge != null)
+        {
+            ack = new CheckBox { Content = new TextBlock { Text = acknowledge, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(26, 14, 0, 0) };
+            root.Children.Add(ack);
+        }
+
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         if (secondary != null)
         {
@@ -74,6 +89,13 @@ public sealed class Dialog : Window
         var ok = new Button { Content = primary ?? "OK", Style = (Style)Application.Current.Resources["Primary"], IsDefault = true, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0) };
         if (secondary == null) ok.IsCancel = true;
         ok.Click += (_, _) => { _result = true; Close(); };
+        if (ack != null)
+        {
+            // An explicit tick is required; Enter alone can't confirm.
+            ok.IsEnabled = false;
+            ok.IsDefault = false;
+            ack.Click += (_, _) => ok.IsEnabled = ack.IsChecked == true;
+        }
         buttons.Children.Add(ok);
         root.Children.Add(buttons);
         Content = root;
@@ -84,10 +106,20 @@ public sealed class Dialog : Window
         new Dialog(owner ?? Application.Current?.MainWindow, title, message, kind, details, "OK", null).ShowDialog();
     }
 
-    public static bool Confirm(Window? owner, string title, string message, string confirm = "Continue", DialogKind kind = DialogKind.Question, IEnumerable<string>? details = null, string cancel = "Cancel")
+    public static bool Confirm(Window? owner, string title, string message, string confirm = "Continue", DialogKind kind = DialogKind.Question, IEnumerable<string>? details = null, string cancel = "Cancel",
+        string? acknowledge = null)
     {
-        var d = new Dialog(owner ?? Application.Current?.MainWindow, title, message, kind, details, confirm, cancel);
+        var d = new Dialog(owner ?? Application.Current?.MainWindow, title, message, kind, details, confirm, cancel, acknowledge);
         d.ShowDialog();
         return d._result;
+    }
+
+    /// <summary>Asks for a line of text. Returns null when cancelled or left empty.</summary>
+    public static string? Prompt(Window? owner, string title, string message, string initial = "", string confirm = "Save")
+    {
+        var d = new Dialog(owner ?? Application.Current?.MainWindow, title, message, DialogKind.Question, null, confirm, "Cancel", input: initial);
+        d.ShowDialog();
+        var text = d._input?.Text.Trim();
+        return d._result && !string.IsNullOrEmpty(text) ? text : null;
     }
 }

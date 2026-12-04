@@ -14,6 +14,7 @@
     <!-- Tweak definitions and bundled NVIDIA profiles are data, compiled in as resources. -->
     <EmbeddedResource Include="..\..\definitions\**\*.json" LogicalName="definitions/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\profiles\nvidia\**\*.*" LogicalName="nvidia/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\profiles\bios\*.json" LogicalName="bios/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Amethyst.Core.Tests" />

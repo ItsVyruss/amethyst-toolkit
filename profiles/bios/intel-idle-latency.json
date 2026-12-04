@@ -1,0 +1,12 @@
+{
+  "id": "intel-idle-latency",
+  "title": "Intel: Lower idle wake-up latency",
+  "category": "Power Management",
+  "platform": "Intel",
+  "description": "Turns off CPU C-states so cores don't enter deep sleep, which lowers wake-up latency. Uses more power and runs warmer at idle. Names follow Intel's reference BIOS and haven't been checked on a real board yet; only settings your BIOS has, with these values, are used.",
+  "settings": [
+    { "name": "C states", "value": "Disabled" },
+    { "name": "Enhanced C-states", "value": "Disabled" },
+    { "name": "Package C State Limit", "value": "C0/C1" }
+  ]
+}
