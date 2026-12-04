@@ -1,10 +1,9 @@
 {
-  "id": "lawliet-am5",
-  "title": "Lawliet: AM5 latency config",
+  "id": "amd",
+  "title": "AMD (AM5) latency config",
   "category": "Performance",
   "platform": "AMD",
-  "author": "Lawliet",
-  "description": "Lawliet's AM5 config: turns off power gating, D3 states, ASPM and other PCIe and ACPI power saving, keeps prefetchers on and trims unused devices, for lower latency. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
+  "description": "AM5 config: turns off power gating, D3 states, ASPM and other PCIe and ACPI power saving, keeps prefetchers on and trims unused devices, for lower latency. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
   "settings": [
     { "name": "PM L1 SS", "value": "Disabled", "section": "Power Gating / D3" },
     { "name": "ACP Power Gating", "value": "Disabled", "section": "Power Gating / D3" },

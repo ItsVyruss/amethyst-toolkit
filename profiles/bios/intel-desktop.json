@@ -1,10 +1,9 @@
 {
-  "id": "lawliet-intel-desktop",
-  "title": "Lawliet: Intel desktop latency config",
+  "id": "intel-desktop",
+  "title": "Intel desktop latency config",
   "category": "Performance",
   "platform": "Intel",
-  "author": "Lawliet",
-  "description": "Lawliet's Intel desktop config: turns off SpeedStep, energy-saving P-states, PCH and memory power saving, and unused boot, network and recovery features. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
+  "description": "Intel desktop config: turns off SpeedStep, energy-saving P-states, PCH and memory power saving, and unused boot, network and recovery features. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
   "settings": [
     { "name": "C6DRAM", "value": "Disabled", "section": "CPU / Power Management" },
     { "name": "Intel(R) SpeedStep(tm)", "value": "Disabled", "section": "CPU / Power Management" },

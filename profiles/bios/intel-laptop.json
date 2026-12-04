@@ -1,10 +1,9 @@
 {
-  "id": "lawliet-intel-laptop",
-  "title": "Lawliet: Intel laptop latency config",
+  "id": "intel-laptop",
+  "title": "Intel laptop latency config",
   "category": "Performance",
   "platform": "Intel",
-  "author": "Lawliet",
-  "description": "Lawliet's Intel laptop config: a lighter version of the desktop config that leaves laptop power management alone and trims unused boot, network and recovery features. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
+  "description": "Intel laptop config: a lighter version of the desktop config that leaves laptop power management alone and trims unused boot, network and recovery features. Advanced users only: apply at your own risk and test stability afterwards. Security and virtualization entries start unticked; tick them in the review only if you mean to turn those protections off.",
   "settings": [
     { "name": "BME DMA Mitigation", "value": "Disabled", "section": "Security / Virtualization" },
     { "name": "SW Guard Extensions (SGX)", "value": "Disabled", "section": "Security / Virtualization" },

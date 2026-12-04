@@ -272,7 +272,7 @@ public sealed class ScewinPage : UserControl
         var sp = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
         sp.Children.Add(new TextBlock { Text = p.Title, Style = (Style)FindResource("SectionTitle"), TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(Text($"{p.Category}  ·  {(p.Platform == "Any" ? "any platform" : p.Platform + " only")}{(p.CpuMatchText != null ? "  ·  " + p.CpuMatchText : "")}"
-                             + (p.Author != null ? $"  ·  by {p.Author}" : p.Bundled ? p.VerifiedOn != null ? $"  ·  names checked on {p.VerifiedOn}" : "  ·  names not yet checked on a real board" : "  ·  your preset"), Brushes2.Muted, 12));
+                             + (p.Author != null ? $"  ·  by {p.Author}" : p.Bundled ? p.VerifiedOn != null ? $"  ·  names checked on {p.VerifiedOn}" : "  ·  built in" : "  ·  your preset"), Brushes2.Muted, 12));
         if (p.Description.Length > 0) sp.Children.Add(Text(p.Description, Brushes2.Get("Text"), margin: new Thickness(0, 8, 0, 0)));
 
         sp.Children.Add(Eyebrow("COMPATIBILITY"));

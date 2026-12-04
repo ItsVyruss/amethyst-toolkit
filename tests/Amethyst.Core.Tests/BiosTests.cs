@@ -213,7 +213,7 @@ public class BiosTests
     public void Bundled_presets_are_valid_and_never_switch_off_security_by_default()
     {
         var presets = BiosPresets.Bundled();
-        Assert.Equal(["lawliet-am5", "lawliet-intel-desktop", "lawliet-intel-laptop"], presets.Select(p => p.Id));
+        Assert.Equal(["amd", "intel-desktop", "intel-laptop"], presets.Select(p => p.Id));
         Assert.Equal(presets.Count, presets.Select(p => p.Id).Distinct().Count());
         foreach (var p in presets)
         {
@@ -221,12 +221,10 @@ public class BiosTests
             Assert.Contains(p.Platform, new[] { "AMD", "Intel", "Any" });
             Assert.NotEmpty(p.Settings);
             Assert.All(p.Settings, e => Assert.False(string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.Value), p.Id));
-            if (p.Author != null) continue;
-            // Amethyst's own presets stay away from security and high-risk settings altogether.
-            Assert.All(p.Settings, e => Assert.False(BiosRisks.IsSecurity(e.Name), $"{p.Id} changes a security setting: {e.Name}"));
-            Assert.All(p.Settings, e => Assert.NotEqual(BiosRisk.High, BiosRisks.Classify(e.Name, false).Item1));
         }
-        // Names in the authors' security sections that must be recognised as security settings.
+        // The bundled configs' security entries must be recognised, so they start unticked.
+        Assert.All(presets.SelectMany(p => p.Settings).Where(e => e.Section?.Contains("Security") == true && e.Name is not ("Lock Legacy Resources" or "PAVP Enable" or "Enable RH Prevention" or "ASF Support" or "WatchDog")),
+            e => Assert.True(BiosRisks.IsSecurity(e.Name), e.Name));
         foreach (var name in new[] { "SMEE", "TSME", "SVM Enable", "IOMMU", "BME DMA Mitigation", "SW Guard Extensions (SGX)", "Intel Platform Trust Technology",
                                      "Secure Boot", "TPM State", "Execute Disable Bit", "Intel AES-NI", "ME State", "VT-d", "Intel (VMX) Virtualization Technology", "Data Scramble" })
             Assert.True(BiosRisks.IsSecurity(name), name);

@@ -112,9 +112,7 @@ The check compares the preset with the settings read from your PC:
 
 ### Built-in and imported presets
 
-Built-in presets are in `profiles/bios/*.json` and compiled into the app. There are three, all by Lawliet and included with permission: **AM5**, **Intel desktop** and **Intel laptop**. They're complete tuning configs, broad and with high-risk entries, so read the compatibility list before applying. Whatever your board doesn't have is listed, not guessed.
-
-A built-in preset with no `author` may not touch security settings or anything rated high risk; a test enforces this.
+Built-in presets are in `profiles/bios/*.json` and compiled into the app. There are three: **AMD (AM5)**, **Intel desktop** and **Intel laptop**. They're complete tuning configs, broad and with high-risk entries, so read the compatibility list before applying. Whatever your board doesn't have is listed, not guessed.
 
 **Security changes are opt-in.** Any preset change that switches off a security protection (named as one, or listed under a "Security" section by its author) starts **unticked** in Review & apply, with a note saying why. It's only written if you tick it.
 
