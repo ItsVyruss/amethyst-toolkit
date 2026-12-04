@@ -100,7 +100,7 @@ public sealed class SettingsPage : UserControl
             _updateBox.Children.Add(new Border
             {
                 Background = Brushes2.Get("Bg.Input"), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 8, 10, 8),
-                Child = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new TextBlock { Text = update.Notes.Trim(), TextWrapping = TextWrapping.Wrap, FontSize = 12 } },
+                Child = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = NotesView.Render(update.Notes) },
             });
             _updateBox.Children.Add(new Button { Content = "View release on GitHub", Style = (Style)FindResource("Link"), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left });
             ((Button)_updateBox.Children[^1]).Click += (_, _) => Native.Open(update.ReleaseUrl);
