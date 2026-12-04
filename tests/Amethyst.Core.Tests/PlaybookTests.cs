@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using Amethyst.Core.Elevation;
+using Amethyst.Core.Infrastructure;
+using System.Security.AccessControl;
+using Microsoft.Win32;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Registry;
 
@@ -9,7 +12,7 @@ namespace Amethyst.Core.Tests;
 public class PlaybookTests
 {
     /// <summary>Writes a small playbook in AME's documented layout.</summary>
-    internal static string MakePlaybook(string dir, string version, string regKey, bool extraAction = false)
+    internal static string MakePlaybook(string dir, string version, string regKey, bool extraAction = false, string moreActions = "")
     {
         Directory.CreateDirectory(Path.Combine(dir, "Configuration", "Tasks"));
         Directory.CreateDirectory(Path.Combine(dir, "Executables"));
@@ -52,6 +55,7 @@ public class PlaybookTests
               - !registryKey: {path: '{{regKey}}\ToDelete', operation: delete}
               - !registryValue: {path: '{{regKey}}', value: 'OldBuild', type: REG_DWORD, data: '1', builds: ['<10000']}
             {{extra}}
+            {{moreActions}}
             """);
         File.WriteAllText(Path.Combine(dir, "Configuration", "Tasks", "options.yml"), $$"""
             title: Options
@@ -165,7 +169,10 @@ public class PlaybookTests
         Assert.Equal(1, run.Count(ActionOutcome.Unsupported));     // systemPackage
         Assert.Equal(1, run.Count(ActionOutcome.Skipped));         // build-restricted action
         Assert.Equal(0, run.Count(ActionOutcome.Failed));
-        Assert.True(outcome.Results.Single().Success, outcome.Results.Single().Message);
+        // The unsupported systemPackage action means the PC didn't get the whole playbook.
+        Assert.False(outcome.Results.Single().Success);
+        Assert.Equal(OperationOutcome.Partial, PlaybookExecutor.ResultOf(run));
+        Assert.Contains("1 unsupported", outcome.Results.Single().Message);
 
         var rollback = new PlaybookExecutor(reg).Rollback(run.RunId).Single();
         Assert.True(rollback.Success, rollback.Message);
@@ -184,6 +191,85 @@ public class PlaybookTests
         Assert.Single(changes);
         Assert.Contains("Gamma", changes[0].Summary);
         Assert.Contains(conf, c => c.StartsWith("Version"));
+    }
+
+    [Fact]
+    public async Task Missing_and_protected_registry_entries_are_skipped_and_checks_track_changes()
+    {
+        if (SevenZip() == null) return;
+        using var env = new TestEnv();
+        var reg = new RegistryAccess();
+        reg.Write(env.RegKey + @"\ToDelete", "Keep", "string", "me");
+        var locked = env.RegKey + @"\Locked";
+        reg.Write(locked, "Seed", "dword", "1");
+        // A key the current user may read but not write, like the keys Windows protects with TrustedInstaller.
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var deny = new RegistryAccessRule(user, RegistryRights.SetValue | RegistryRights.CreateSubKey, AccessControlType.Deny);
+        RegistryKey OpenForAcl() => Microsoft.Win32.Registry.CurrentUser.OpenSubKey(locked[5..], RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions | RegistryRights.ReadKey)!;
+        using (var k = OpenForAcl())
+        {
+            var acl = k.GetAccessControl();
+            acl.AddAccessRule(deny);
+            k.SetAccessControl(acl);
+        }
+        try
+        {
+            var more = $$"""
+                  - !registryValue: {path: '{{env.RegKey}}', value: 'Ghost', operation: delete}
+                  - !registryKey: {path: '{{env.RegKey}}\NoSuchKey', operation: delete}
+                  - !registryValue: {path: '{{locked}}', value: 'Blocked', type: REG_DWORD, data: '1'}
+                  - !registryValue: {path: '{{env.RegKey}}', value: 'Bad', type: REG_DWORD, data: 'not a number'}
+                """;
+            var apbx = Pack(MakePlaybook(Path.Combine(env.DataDir, "src"), "1.0", env.RegKey, moreActions: more), Path.Combine(env.DataDir, "skip.apbx"), encryptHeaders: false);
+            var entry = PlaybookLibrary.Import(apbx).Entry;
+            await new PlaybookExecutor(reg).ApplyAsync(new PlaybookApplyJob { PlaybookId = entry.Id, Version = "1.0", Options = entry.SelectedOptions });
+            var run = PlaybookExecutor.Runs(entry.Id).Single();
+
+            var ghost = run.Actions.Single(a => a.Summary.Contains("Ghost"));
+            Assert.Equal((ActionOutcome.Skipped, "missing"), (ghost.Outcome, ghost.SkipKind));
+            var noKey = run.Actions.Single(a => a.Summary.Contains("NoSuchKey"));
+            Assert.Equal((ActionOutcome.Skipped, "missing"), (noKey.Outcome, noKey.SkipKind));
+            var blocked = run.Actions.Single(a => a.Summary.Contains("Blocked"));
+            Assert.Equal((ActionOutcome.Skipped, "protected"), (blocked.Outcome, blocked.SkipKind));
+            Assert.False(reg.Read(locked, "Blocked").Existed);
+            // Bad data is the playbook's mistake, not a missing entry: it still fails.
+            Assert.Equal(ActionOutcome.Failed, run.Actions.Single(a => a.Summary.Contains("Bad")).Outcome);
+            Assert.Equal(1, run.Actions.Count(a => a.Outcome == ActionOutcome.Skipped && !a.SkippedOnThisPc)); // the build rule
+            Assert.Contains("3 skipped (not found or protected)", PlaybookExecutor.Summarize(run));
+            Assert.DoesNotContain(run.Rollback, r => r.Values.Any(v => v.Name is "Ghost" or "Blocked") || r.Path?.EndsWith("NoSuchKey") == true);
+
+            // Everything applied is still in place.
+            var exec = new PlaybookExecutor(reg);
+            var report = await exec.CheckAsync(run.RunId);
+            Assert.Equal(5, report.Total); // Alpha, Sub\Beta, ToDelete, Extra, NotOther
+            Assert.Equal(5, report.InPlace);
+            Assert.Empty(report.Reverted);
+
+            // Something changes two of them back.
+            reg.Write(env.RegKey, "Alpha", "dword", "7");
+            reg.Write(env.RegKey + @"\ToDelete", "Keep", "string", "again");
+            report = await exec.CheckAsync(run.RunId);
+            Assert.Equal(3, report.InPlace);
+            Assert.Equal(2, report.Reverted.Count);
+            Assert.Contains(report.Reverted, r => r.Contains("Alpha") && r.Contains("now 7"));
+            Assert.Contains(report.Reverted, r => r.Contains("deleted key is back"));
+            Assert.Equal(3, PlaybookExecutor.Runs(entry.Id).Single().LastCheck!.InPlace); // saved for the History line
+
+            // Runs saved before checks were recorded fall back to the playbook's definitions.
+            var file = Path.Combine(PlaybookLibrary.RunsDir(entry.Id), run.RunId + ".json");
+            var old = Json.Load<PlaybookRun>(file)!;
+            foreach (var a in old.Actions) a.Checks = null;
+            Json.Save(file, old);
+            report = await exec.CheckAsync(run.RunId);
+            Assert.Equal((5, 3), (report.Total, report.InPlace));
+        }
+        finally
+        {
+            using var k = OpenForAcl();
+            var acl = k.GetAccessControl();
+            acl.RemoveAccessRule(deny);
+            k.SetAccessControl(acl);
+        }
     }
 
     [Fact]

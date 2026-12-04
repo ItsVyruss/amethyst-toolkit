@@ -22,7 +22,22 @@ Sources: the AME documentation at <https://docs.amelabs.net/> and the [trusted-u
 | Update | Downloads the new `.apbx` from the GitHub release, checks the digest GitHub publishes for the asset when present, and imports it as a new version. **It doesn't apply it.** |
 | Compare and switch | Shows added and removed actions and changed metadata between two versions before you switch. Your option choices and turned-off actions carry over; actions are matched by content, so a turned-off action stays off if it still exists. |
 | Apply | Runs the active version with your options, after a restore point. Every run is recorded under *History*. |
+| Check now | Re-reads everything the latest run changed (registry values and keys, service startup types, scheduled task states) and reports how many changes are still in place and which were changed back. Read-only. The result is saved and shown under the run in *History*. |
 | Roll back | Undoes a run's registry, service and scheduled-task changes, newest first. |
+
+### Results
+
+A run's result is **Applied** only when every action that should have run did. Any failed or unsupported action makes it **Partly applied** (or **Not applied** if nothing went on). The apply dialog and *History* list counts for applied, failed, unsupported and skipped actions, and *Details* lists each one with its reason.
+
+Skipped actions come in two kinds:
+
+- **Skipped by conditions:** the playbook's option or Windows build rules say it doesn't apply.
+- **Skipped (not found or protected):** there was nothing to change on this PC, or Windows refused the change. These don't count as failures, and nothing is added to the rollback. This covers:
+  - deleting a registry value or key that isn't there;
+  - a service or scheduled task that isn't installed;
+  - a registry key, service or task that Windows protects (access denied, typically TrustedInstaller-owned).
+
+  Setting a value still creates it, and its key, when missing. A value with invalid data (for example text for a `REG_DWORD`) is the playbook's mistake and is reported as failed.
 
 ### Supported actions
 
@@ -42,6 +57,6 @@ Anything else (for example `systemPackage`, `software`, `download`) is listed as
 
 ### Known limitations
 
-- **No TrustedInstaller.** Some playbooks change keys or files only TrustedInstaller can touch. Those actions fail and are reported per action. Use AME Wizard for those playbooks.
+- **No TrustedInstaller.** Some playbooks change keys or files only TrustedInstaller can touch. Protected registry keys, services and tasks are skipped and listed as protected; other protected changes (files, commands) fail and are reported per action. Use AME Wizard when you need those.
 - Commands, file deletions and app removals can't be rolled back. The action list marks them, and the apply dialog repeats the count.
 - Only GitHub is supported as an update source.

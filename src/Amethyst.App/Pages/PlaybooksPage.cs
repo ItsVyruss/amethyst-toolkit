@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -146,7 +146,7 @@ public sealed class PlaybooksPage : UserControl
         summary.Children.Add(new TextBlock
         {
             Text = $"{willRun.Count} of {parsed.Actions.Count} actions will run with your options on build {WindowsVersion.Build}." +
-                   (unsupported > 0 ? $" {unsupported} are not supported and will be reported." : "") +
+                   (unsupported > 0 ? $" {unsupported} {(unsupported == 1 ? "is" : "are")} not supported and will be reported." : "") +
                    (irreversible > 0 ? $" {irreversible} cannot be rolled back." : ""),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -244,20 +244,37 @@ public sealed class PlaybooksPage : UserControl
         var sp = new StackPanel();
         var runs = PlaybookExecutor.Runs(entry.Id).Take(10).ToList();
         if (runs.Count == 0) { sp.Children.Add(Layout.Muted("Not applied yet.", 12)); return sp; }
+        var latestActive = runs.FirstOrDefault(r => !r.RolledBack);
         foreach (var run in runs)
         {
             var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var failed = run.Count(ActionOutcome.Failed);
-            g.Children.Add(new TextBlock
+            var result = PlaybookExecutor.ResultOf(run);
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock
             {
-                Text = $"{run.Started:g}  ·  v{run.Version}  ·  {run.Count(ActionOutcome.Applied)} applied, {failed} failed, {run.Count(ActionOutcome.Unsupported)} unsupported" + (run.RolledBack ? "  ·  rolled back" : ""),
-                Foreground = run.Error != null || failed > 0 ? Brushes2.Warn : Brushes2.Get("Text"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                Text = $"{run.Started:g}  ·  v{run.Version}  ·  {(result == OperationOutcome.Success ? "Applied" : result == OperationOutcome.Partial ? "Partly applied" : "Not applied")}: {PlaybookExecutor.Summarize(run)}" + (run.RolledBack ? "  ·  rolled back" : ""),
+                Foreground = result != OperationOutcome.Success && !run.RolledBack ? Brushes2.Warn : Brushes2.Get("Text"), FontSize = 12, TextWrapping = TextWrapping.Wrap,
             });
-            var btns = new StackPanel { Orientation = Orientation.Horizontal };
-            btns.Children.Add(Layout.Button("Details", "Ghost", (_, _) => Dialog.Show(_main, $"Run on {run.Started:g}", run.Error ?? "Per-action results:", DialogKind.Info,
-                run.Actions.Where(a => a.Outcome != ActionOutcome.Skipped).Select(a => $"{(a.Outcome == ActionOutcome.Failed ? "Failed" : a.Outcome.ToString())}: {a.Summary}{(string.IsNullOrEmpty(a.Message) ? "" : " (" + a.Message + ")")}"))));
+            if (run.LastCheck is { } check && !run.RolledBack) text.Children.Add(CheckLine(check));
+            g.Children.Add(text);
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            btns.Children.Add(Layout.Button("Details", "Ghost", (_, _) => Dialog.Show(_main, $"Run on {run.Started:g}", run.Error ?? PlaybookExecutor.Summarize(run), DialogKind.Info,
+                run.Actions.Where(a => a.Outcome != ActionOutcome.Skipped || a.SkippedOnThisPc).Select(a => $"{a.Outcome}: {a.Summary}{(string.IsNullOrEmpty(a.Message) ? "" : " (" + a.Message + ")")}"))));
+            if (run == latestActive && run.Count(ActionOutcome.Applied) > 0)
+                btns.Children.Add(Layout.Button("Check now", "Ghost", async (sender, _) =>
+                {
+                    var button = (Button)sender;
+                    button.IsEnabled = false;
+                    try
+                    {
+                        var report = await new PlaybookExecutor().CheckAsync(run.RunId);
+                        ShowCheck(report);
+                    }
+                    catch (Exception ex) { Dialog.Show(_main, "Couldn't check", ex.Message, DialogKind.Error); }
+                    ShowDetail();
+                }));
             if (!run.RolledBack && run.Rollback.Count > 0)
                 btns.Children.Add(Layout.Button("Roll back", "Secondary", async (_, _) =>
                 {
@@ -271,6 +288,47 @@ public sealed class PlaybooksPage : UserControl
             sp.Children.Add(g);
         }
         return sp;
+    }
+
+    /// <summary>Says plainly whether the whole playbook went on, and lists everything that didn't.</summary>
+    private void ShowApplyResult(PlaybookEntry entry, JobResult result)
+    {
+        var run = result.Error == null ? PlaybookExecutor.Runs(entry.Id).FirstOrDefault() : null;
+        if (run == null) { Jobs.ShowResults(_main, "Playbook", result); return; }
+        var outcome = PlaybookExecutor.ResultOf(run);
+        var lines = new List<string>();
+        if (result.RestorePointMessage != null) lines.Add(result.RestorePointMessage);
+        if (run.Error != null) lines.Add(run.Error);
+        lines.AddRange(run.Actions.Where(a => a.Outcome is ActionOutcome.Failed or ActionOutcome.Unsupported || a.SkippedOnThisPc)
+            .Select(a => $"{(a.SkippedOnThisPc ? "Skipped" : a.Outcome.ToString())}: {a.Summary}{(string.IsNullOrEmpty(a.Message) ? "" : " (" + a.Message + ")")}"));
+        lines.Add("Restart your PC to finish. Use Check now under History any time to see if the changes are still in place.");
+        var (title, kind) = outcome switch
+        {
+            OperationOutcome.Success => ("Playbook applied", DialogKind.Success),
+            OperationOutcome.Partial => ("Playbook partly applied", DialogKind.Warning),
+            _ => ("Playbook not applied", DialogKind.Error),
+        };
+        Dialog.Show(_main, title, PlaybookExecutor.Summarize(run) + ".", kind, lines);
+    }
+
+    private static TextBlock CheckLine(StateReport check)
+    {
+        var all = check.Reverted.Count == 0 && check.Unknown.Count == 0;
+        return new TextBlock
+        {
+            Text = $"Checked {check.Checked:g}: {check.InPlace} of {check.Total} change(s) still in place" + (check.Reverted.Count > 0 ? $", {check.Reverted.Count} undone" : "") + (check.Unknown.Count > 0 ? $", {check.Unknown.Count} couldn't be read" : ""),
+            Foreground = all ? Brushes2.Muted : Brushes2.Warn, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
+        };
+    }
+
+    private void ShowCheck(StateReport report)
+    {
+        var lines = report.Reverted.Select(r => "Undone: " + r).Concat(report.Unknown.Select(u => "Unknown: " + u)).ToList();
+        if (report.NotCheckable > 0) lines.Add($"{report.NotCheckable} applied action(s) were commands, file or app removals, which leave nothing to re-check.");
+        var heading = report.Total == 0 ? "This run has no registry, service or task changes to check."
+            : report.Reverted.Count == 0 && report.Unknown.Count == 0 ? $"All {report.Total} change(s) are still in place."
+            : $"{report.InPlace} of {report.Total} change(s) are still in place. Something (a Windows update, another tool or you) changed the rest back; applying the playbook again redoes them.";
+        Dialog.Show(_main, "Is the playbook still applied?", heading, report.Reverted.Count == 0 && report.Unknown.Count == 0 ? DialogKind.Success : DialogKind.Warning, lines);
     }
 
     public void ImportFiles(IEnumerable<string> files)
@@ -352,7 +410,7 @@ public sealed class PlaybooksPage : UserControl
         {
             var job = new PlaybookApplyJob { Title = $"{entry.Title} v{entry.ActiveVersion}", PlaybookId = entry.Id, Version = entry.ActiveVersion, Options = entry.SelectedOptions, DisabledActions = entry.DisabledActions };
             var result = await Jobs.RunAsync(_main, job, needsAdmin: true, wantsRestorePoint: true);
-            if (result != null) Jobs.ShowResults(_main, "Playbook applied", result, "See History below for per-action results. Restart your PC to finish.");
+            if (result != null) ShowApplyResult(entry, result);
         }
         finally { SetBusy(false); ShowDetail(); }
     }

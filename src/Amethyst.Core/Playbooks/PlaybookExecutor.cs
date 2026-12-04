@@ -17,6 +17,43 @@ public sealed class ActionRunResult
     public ActionOutcome Outcome { get; set; }
     public string Message { get; set; } = "";
     public bool Reversible { get; set; }
+    /// <summary>For skipped actions: "condition" (option or build rules), "missing" (not on this PC) or "protected"
+    /// (Windows refused the change). Older runs leave it empty, which means "condition".</summary>
+    public string? SkipKind { get; set; }
+    /// <summary>What the PC should look like while this change is still in place (used by "Check now").</summary>
+    public List<StateCheck>? Checks { get; set; }
+
+    public bool SkippedOnThisPc => Outcome == ActionOutcome.Skipped && SkipKind is "missing" or "protected";
+}
+
+/// <summary>One thing an applied action left behind, re-read later to see if it is still there.</summary>
+public sealed class StateCheck
+{
+    /// <summary>value, valueAbsent, key, keyAbsent, taskEnabled, taskDisabled, taskAbsent.</summary>
+    public string Kind { get; set; } = "";
+    public string Path { get; set; } = "";
+    public string? Name { get; set; }
+    public string? ValueKind { get; set; }
+    public string? Data { get; set; }
+}
+
+public sealed class StateReport
+{
+    public DateTime Checked { get; set; }
+    /// <summary>Applied actions that could be checked.</summary>
+    public int Total { get; set; }
+    public int InPlace { get; set; }
+    public List<string> Reverted { get; set; } = [];
+    public List<string> Unknown { get; set; } = [];
+    /// <summary>Applied actions that leave nothing to re-read (commands, file and app removals).</summary>
+    public int NotCheckable { get; set; }
+}
+
+/// <summary>Thrown by an action when there is nothing to change on this PC, or Windows will not allow the change.
+/// The action is recorded as skipped, not failed, and nothing is added to the rollback.</summary>
+public sealed class ActionSkippedException(string kind, string message) : Exception(message)
+{
+    public string Kind { get; } = kind;
 }
 
 public sealed class RollbackItem
@@ -42,6 +79,7 @@ public sealed class PlaybookRun
     public List<RollbackItem> Rollback { get; set; } = [];
     public bool RolledBack { get; set; }
     public string? Error { get; set; }
+    public StateReport? LastCheck { get; set; }
 
     public int Count(ActionOutcome o) => Actions.Count(a => a.Outcome == o);
 }
@@ -91,12 +129,20 @@ public sealed class PlaybookExecutor
                 var r = new ActionRunResult { Index = action.Index, Key = action.Key, Type = action.Type, Summary = action.Summary, Reversible = !Irreversible.Contains(action.Type) };
                 run.Actions.Add(r);
                 if (disabled.Contains(action.Key)) { r.Outcome = ActionOutcome.Disabled; r.Message = "Turned off by you"; continue; }
-                if (!PlaybookParser.Applies(action, selected, build, out var reason)) { r.Outcome = ActionOutcome.Skipped; r.Message = reason ?? ""; continue; }
+                if (!PlaybookParser.Applies(action, selected, build, out var reason)) { r.Outcome = ActionOutcome.Skipped; r.SkipKind = "condition"; r.Message = reason ?? ""; continue; }
                 if (!Supported.Contains(action.Type)) { r.Outcome = ActionOutcome.Unsupported; r.Message = $"'{action.Type}' actions are not supported by Amethyst Toolkit"; continue; }
                 try
                 {
-                    r.Message = await RunAction(action, exeDir, run.Rollback, ct);
+                    var checks = new List<StateCheck>();
+                    r.Message = await RunAction(action, exeDir, run.Rollback, checks, ct);
                     r.Outcome = ActionOutcome.Applied;
+                    if (checks.Count > 0) r.Checks = checks;
+                }
+                catch (ActionSkippedException skip)
+                {
+                    r.Outcome = ActionOutcome.Skipped;
+                    r.SkipKind = skip.Kind;
+                    r.Message = skip.Message;
                 }
                 catch (Exception ex)
                 {
@@ -124,13 +170,46 @@ public sealed class PlaybookExecutor
         var applied = run.Count(ActionOutcome.Applied);
         var failed = run.Count(ActionOutcome.Failed);
         var unsupported = run.Count(ActionOutcome.Unsupported);
-        var outcome = run.Error != null || failed > 0 ? (applied > 0 ? OperationOutcome.Partial : OperationOutcome.Failed) : OperationOutcome.Success;
-        var summary = $"{applied} applied, {failed} failed, {unsupported} unsupported, {run.Count(ActionOutcome.Skipped)} skipped by conditions";
+        var outcome = ResultOf(run);
+        var summary = Summarize(run);
         OperationHistory.Add("Playbooks", $"Applied {entry.Title} {job.Version}", outcome, summary);
         return new Outcome(run.RunId, [new TweakResult(entry.Id, entry.Title, outcome == OperationOutcome.Success, run.Error ?? summary)]);
     }
 
-    private async Task<string> RunAction(PlaybookAction a, string exeDir, List<RollbackItem> rollback, CancellationToken ct)
+    /// <summary>Success only when every action that should have run did. Unsupported actions mean the PC did not get
+    /// the whole playbook, so they make the result Partial (or Failed when nothing was applied at all).</summary>
+    public static OperationOutcome ResultOf(PlaybookRun run)
+    {
+        var problems = run.Count(ActionOutcome.Failed) + run.Count(ActionOutcome.Unsupported) + (run.Error != null ? 1 : 0);
+        if (problems == 0) return OperationOutcome.Success;
+        return run.Count(ActionOutcome.Applied) > 0 ? OperationOutcome.Partial : OperationOutcome.Failed;
+    }
+
+    public static string Summarize(PlaybookRun run)
+    {
+        var parts = new List<string> { $"{run.Count(ActionOutcome.Applied)} applied" };
+        void Add(int n, string text) { if (n > 0) parts.Add($"{n} {text}"); }
+        Add(run.Count(ActionOutcome.Failed), "failed");
+        Add(run.Count(ActionOutcome.Unsupported), "unsupported");
+        Add(run.Actions.Count(a => a.SkippedOnThisPc), "skipped (not found or protected)");
+        Add(run.Actions.Count(a => a.Outcome == ActionOutcome.Skipped && !a.SkippedOnThisPc), "skipped by conditions");
+        return string.Join(", ", parts);
+    }
+
+    private static ActionSkippedException Missing(string what) => new("missing", $"Skipped: {what} not found on this PC");
+
+    private static ActionSkippedException Protected(string path) => new("protected", $"Skipped: Windows does not allow changing {path}");
+
+    /// <summary>Access denied, or a key Windows locks: registry APIs report these as one of these three.</summary>
+    private static bool IsRefused(Exception ex) => ex is UnauthorizedAccessException or System.Security.SecurityException or IOException;
+
+    private static T Guarded<T>(string path, Func<T> f)
+    {
+        try { return f(); }
+        catch (Exception ex) when (IsRefused(ex)) { throw Protected(path); }
+    }
+
+    private async Task<string> RunAction(PlaybookAction a, string exeDir, List<RollbackItem> rollback, List<StateCheck> checks, CancellationToken ct)
     {
         string Need(string p) => a.P(p) is { Length: > 0 } v ? Environment.ExpandEnvironmentVariables(v) : throw new InvalidDataException($"Missing '{p}'");
         var timeout = int.TryParse(a.P("timeout"), out var ms) && ms > 0 ? TimeSpan.FromMilliseconds(ms) : TimeSpan.FromMinutes(10);
@@ -142,10 +221,21 @@ public sealed class PlaybookExecutor
                 var name = a.P("value") ?? "";
                 var note = a.P("scope") is { } scope && !scope.Equals("currentUser", StringComparison.OrdinalIgnoreCase) && path.StartsWith("HKCU", StringComparison.OrdinalIgnoreCase)
                     ? $" (scope '{scope}' applied to the current user only)" : "";
-                var snap = (a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase)
-                    ? _registry.Delete(path, name)
-                    : _registry.Write(path, name, a.P("type") ?? "REG_SZ", RegistryData(a));
+                var label = $"{path}\\{(name.Length == 0 ? "(Default)" : name)}";
+                if ((a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!Guarded(path, () => _registry.Read(path, name)).Existed) throw Missing("value " + label);
+                    var removed = Guarded(path, () => _registry.Delete(path, name));
+                    rollback.Add(new RollbackItem { Kind = "registry", Values = [removed] });
+                    checks.Add(new StateCheck { Kind = "valueAbsent", Path = path, Name = name });
+                    return "Value deleted" + note;
+                }
+                var kind = a.P("type") ?? "REG_SZ";
+                var data = RegistryData(a);
+                RegistryAccess.Decode(RegistryAccess.TextToKind(kind), data); // a malformed value is the playbook's fault: fail, don't skip
+                var snap = Guarded(path, () => _registry.Write(path, name, kind, data));
                 rollback.Add(new RollbackItem { Kind = "registry", Values = [snap] });
+                checks.Add(new StateCheck { Kind = "value", Path = path, Name = name, ValueKind = kind, Data = data });
                 return "Done" + note;
             }
             case "registryKey":
@@ -153,27 +243,38 @@ public sealed class PlaybookExecutor
                 var path = Need("path");
                 if ((a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase))
                 {
-                    var tree = _registry.ExportTree(path);
-                    if (tree.Count == 0 && !_registry.KeyExists(path)) return "Key did not exist";
-                    _registry.DeleteKeyTree(path);
+                    if (!Guarded(path, () => _registry.KeyExists(path))) throw Missing("key " + path);
+                    var tree = Guarded(path, () => _registry.ExportTree(path));
+                    try { _registry.DeleteKeyTree(path); }
+                    catch (Exception ex) when (IsRefused(ex))
+                    {
+                        // Subkeys go one by one, so a locked one can stop it partway. Keep the backup if anything went.
+                        var left = _registry.KeyExists(path) ? _registry.ExportTree(path) : [];
+                        if (left.Count == tree.Count) throw Protected(path);
+                        rollback.Add(new RollbackItem { Kind = "registryTree", Path = path, Values = tree });
+                        throw new InvalidOperationException($"Only part of {path} could be deleted: Windows protects a subkey. Roll back restores what was removed.");
+                    }
                     rollback.Add(new RollbackItem { Kind = "registryTree", Path = path, Values = tree });
+                    checks.Add(new StateCheck { Kind = "keyAbsent", Path = path });
                     return "Key deleted (backed up)";
                 }
-                var existed = _registry.KeyExists(path);
-                _registry.CreateKey(path);
+                var existed = Guarded(path, () => _registry.KeyExists(path));
+                Guarded(path, () => { _registry.CreateKey(path); return true; });
                 if (!existed) rollback.Add(new RollbackItem { Kind = "keyCreated", Path = path });
+                checks.Add(new StateCheck { Kind = "key", Path = path });
                 return existed ? "Key already existed" : "Key created";
             }
             case "service":
             {
                 var name = Need("name");
                 var key = $@"HKLM\SYSTEM\CurrentControlSet\Services\{name}";
-                if (!_registry.KeyExists(key)) return "Service not present on this PC";
+                if (!_registry.KeyExists(key)) throw Missing("service " + name);
                 var messages = new List<string>();
                 if (a.P("startup") is { Length: > 0 } startup)
                 {
-                    var snap = _registry.Write(key, "Start", "dword", startup);
+                    var snap = Guarded(key, () => _registry.Write(key, "Start", "dword", startup));
                     rollback.Add(new RollbackItem { Kind = "registry", Values = [snap] });
+                    checks.Add(new StateCheck { Kind = "value", Path = key, Name = "Start", ValueKind = "dword", Data = startup });
                     messages.Add($"startup set to {startup}");
                 }
                 var op = (a.P("operation") ?? "").ToLowerInvariant();
@@ -195,7 +296,7 @@ public sealed class PlaybookExecutor
                 var path = Need("path");
                 var op = (a.P("operation") ?? "").ToLowerInvariant();
                 var query = await ProcessRunner.RunAsync("schtasks.exe", $"/Query /TN \"{path}\" /XML", TimeSpan.FromSeconds(30), ct: ct);
-                if (!query.Ok) return "Task not present on this PC";
+                if (!query.Ok) throw Missing("scheduled task " + path);
                 var wasEnabled = !query.Output.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase);
                 var args = op switch
                 {
@@ -205,8 +306,10 @@ public sealed class PlaybookExecutor
                     _ => throw new NotSupportedException($"Scheduled task operation '{op}' is not supported"),
                 };
                 var r = await ProcessRunner.RunAsync("schtasks.exe", args, TimeSpan.FromSeconds(30), ct: ct);
+                if (!r.Ok && r.Combined.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)) throw Protected("task " + path);
                 if (!r.Ok) throw new InvalidOperationException(r.Combined);
                 rollback.Add(new RollbackItem { Kind = "task", Path = path, TaskXml = op == "delete" ? query.Output : null, TaskEnabled = wasEnabled });
+                checks.Add(new StateCheck { Kind = op switch { "delete" => "taskAbsent", "disable" => "taskDisabled", _ => "taskEnabled" }, Path = path });
                 return op switch { "delete" => "Deleted (definition backed up)", "disable" => "Disabled", _ => "Enabled" };
             }
             case "taskKill":
@@ -333,7 +436,8 @@ public sealed class PlaybookExecutor
                         foreach (var s in item.Values) _registry.Restore(s);
                         break;
                     case "registryTree":
-                        _registry.DeleteKeyTree(item.Path!);
+                        // A protected subkey that survived the original delete can't be removed now either; restore around it.
+                        try { _registry.DeleteKeyTree(item.Path!); } catch (Exception ex) when (IsRefused(ex)) { }
                         _registry.CreateKey(item.Path!);
                         foreach (var s in item.Values)
                         {
@@ -373,6 +477,128 @@ public sealed class PlaybookExecutor
                       + (failures.Count > 0 ? " Failed: " + string.Join("; ", failures) : "");
         OperationHistory.Add("Playbooks", $"Rolled back {run.Title} {run.Version}", failures.Count == 0 ? OperationOutcome.Success : OperationOutcome.Partial, message);
         return [new(entry?.Id ?? "playbook", run.Title, failures.Count == 0, message)];
+    }
+
+    /// <summary>
+    /// Re-reads what a run changed and reports how much of it is still in place. Read-only: nothing is changed.
+    /// Runs saved before checks were recorded fall back to the playbook's own action definitions.
+    /// </summary>
+    public async Task<StateReport> CheckAsync(string runId, CancellationToken ct = default)
+    {
+        var (_, run, path) = FindRun(runId);
+        if (run == null) throw new InvalidOperationException("Run not found.");
+        Dictionary<int, PlaybookAction>? definitions = null;
+        var report = new StateReport { Checked = DateTime.Now };
+        foreach (var action in run.Actions.Where(a => a.Outcome == ActionOutcome.Applied))
+        {
+            ct.ThrowIfCancellationRequested();
+            var checks = action.Checks;
+            if (checks == null)
+            {
+                definitions ??= LoadDefinitions(run);
+                checks = definitions.TryGetValue(action.Index, out var def) ? ExpectedState(def, action.Message) : [];
+            }
+            if (checks.Count == 0) { report.NotCheckable++; continue; }
+            report.Total++;
+            try
+            {
+                var off = new List<string>();
+                foreach (var c in checks)
+                    if (await Describe(c, ct) is { } problem) off.Add(problem);
+                if (off.Count == 0) report.InPlace++;
+                else report.Reverted.Add($"{action.Summary}: {string.Join("; ", off)}");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                report.Unknown.Add($"{action.Summary}: couldn't read it ({TweakEngine.Friendly(ex)})");
+            }
+        }
+        run.LastCheck = report;
+        Json.Save(path!, run);
+        return report;
+    }
+
+    /// <summary>Null when the check holds, otherwise what is different now.</summary>
+    private async Task<string?> Describe(StateCheck c, CancellationToken ct)
+    {
+        switch (c.Kind)
+        {
+            case "value":
+            {
+                var now = _registry.Read(c.Path, c.Name ?? "");
+                if (!now.Existed) return "value is gone";
+                var same = RegistryAccess.TextToKind(now.Kind!) == RegistryAccess.TextToKind(c.ValueKind!) && RegistryAccess.SameData(c.ValueKind!, c.Data, now.Data);
+                return same ? null : $"value is now {Shorten(now.Data)}, expected {Shorten(c.Data)}";
+            }
+            case "valueAbsent":
+                return _registry.Read(c.Path, c.Name ?? "").Existed ? "deleted value is back" : null;
+            case "key":
+                return _registry.KeyExists(c.Path) ? null : "key is gone";
+            case "keyAbsent":
+                return _registry.KeyExists(c.Path) ? "deleted key is back" : null;
+            case "taskEnabled" or "taskDisabled" or "taskAbsent":
+            {
+                var q = await ProcessRunner.RunAsync("schtasks.exe", $"/Query /TN \"{c.Path}\" /XML", TimeSpan.FromSeconds(30), ct: ct);
+                if (c.Kind == "taskAbsent") return q.Ok ? "deleted task is back" : null;
+                if (!q.Ok)
+                {
+                    if (q.Combined.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)) throw new UnauthorizedAccessException("access denied");
+                    return "task is gone";
+                }
+                var enabled = !q.Output.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase);
+                return enabled == (c.Kind == "taskEnabled") ? null : (enabled ? "task is enabled again" : "task is disabled");
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static string Shorten(string? data)
+    {
+        if (data == null) return "(none)";
+        var text = data.Replace('\0', ',');
+        return text.Length > 40 ? text[..40] + "…" : text;
+    }
+
+    private static Dictionary<int, PlaybookAction> LoadDefinitions(PlaybookRun run)
+    {
+        try { return PlaybookLibrary.Load(run.PlaybookId, run.Version).Actions.ToDictionary(a => a.Index); }
+        catch (Exception ex)
+        {
+            Log.Warn($"Check: could not load {run.Title} {run.Version}: {ex.Message}");
+            return [];
+        }
+    }
+
+    /// <summary>The expected state for runs saved before checks were recorded, from the action definition and
+    /// the message the run recorded (older runs reported "not present" as applied).</summary>
+    internal static List<StateCheck> ExpectedState(PlaybookAction a, string message)
+    {
+        if (message.Contains("not present", StringComparison.OrdinalIgnoreCase) || message.Contains("did not exist", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("No change requested", StringComparison.OrdinalIgnoreCase)) return [];
+        string? Path() => a.P("path") is { Length: > 0 } v ? Environment.ExpandEnvironmentVariables(v) : null;
+        var delete = (a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase);
+        switch (a.Type)
+        {
+            case "registryValue" when Path() is { } path:
+                return [delete
+                    ? new StateCheck { Kind = "valueAbsent", Path = path, Name = a.P("value") ?? "" }
+                    : new StateCheck { Kind = "value", Path = path, Name = a.P("value") ?? "", ValueKind = a.P("type") ?? "REG_SZ", Data = RegistryData(a) }];
+            case "registryKey" when Path() is { } path:
+                return [new StateCheck { Kind = delete ? "keyAbsent" : "key", Path = path }];
+            case "service" when a.P("name") is { Length: > 0 } name && a.P("startup") is { Length: > 0 } startup:
+                return [new StateCheck { Kind = "value", Path = $@"HKLM\SYSTEM\CurrentControlSet\Services\{name}", Name = "Start", ValueKind = "dword", Data = startup }];
+            case "scheduledTask" when Path() is { } path:
+                return (a.P("operation") ?? "").ToLowerInvariant() switch
+                {
+                    "delete" => [new StateCheck { Kind = "taskAbsent", Path = path }],
+                    "disable" => [new StateCheck { Kind = "taskDisabled", Path = path }],
+                    "enable" => [new StateCheck { Kind = "taskEnabled", Path = path }],
+                    _ => [],
+                };
+            default:
+                return [];
+        }
     }
 
     public static List<PlaybookRun> Runs(string playbookId) =>
