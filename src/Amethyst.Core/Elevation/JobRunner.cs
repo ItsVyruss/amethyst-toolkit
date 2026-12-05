@@ -157,7 +157,10 @@ public static class Elevated
                       ?? throw new InvalidDataException("Empty job");
             if (job.DataRoot != null) AppPaths.OverrideDataRoot(job.DataRoot);
             Log.Info($"Worker started: {job.Title}");
-            var result = await JobRunner.RunAsync(job, progress: new JobProgress.FileWriter(jobFile.Replace(".job.json", ".progress.json")));
+            // Off the UI thread, as in the in-process path: job code that blocks on async work (playbook rollback's
+            // schtasks calls) would otherwise deadlock waiting for the thread it is blocking.
+            var progress = new JobProgress.FileWriter(jobFile.Replace(".job.json", ".progress.json"));
+            var result = await Task.Run(() => JobRunner.RunAsync(job, progress: progress));
             Json.Save(resultFile, result);
             return 0;
         }

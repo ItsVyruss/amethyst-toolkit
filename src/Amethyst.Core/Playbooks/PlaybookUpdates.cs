@@ -54,8 +54,9 @@ public static class PlaybookUpdates
             entry.LastUpdateError = ex.Message;
             Log.Warn($"Playbook update check for {entry.Title}: {ex.Message}");
         }
-        PlaybookLibrary.Save(entry);
-        return entry;
+        // Only the update fields: the check takes a while, and the user may change options meanwhile.
+        var checkedAt = entry.LastUpdateCheck; var error = entry.LastUpdateError; var update = entry.Update;
+        return PlaybookLibrary.Update(entry.Id, e => { e.LastUpdateCheck = checkedAt; e.LastUpdateError = error; e.Update = update; }) ?? entry;
     }
 
     /// <summary>

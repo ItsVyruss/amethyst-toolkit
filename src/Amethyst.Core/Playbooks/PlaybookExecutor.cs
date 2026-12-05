@@ -169,7 +169,7 @@ public sealed class PlaybookExecutor
         run.Finished = DateTime.Now;
         Json.Save(Path.Combine(PlaybookLibrary.RunsDir(entry.Id), run.RunId + ".json"), run);
         entry.LastApplied = run.Finished;
-        PlaybookLibrary.Save(entry);
+        PlaybookLibrary.Update(entry.Id, e => e.LastApplied = run.Finished);
 
         var applied = run.Count(ActionOutcome.Applied);
         var failed = run.Count(ActionOutcome.Failed);
@@ -297,7 +297,7 @@ public sealed class PlaybookExecutor
             }
             case "scheduledTask":
             {
-                var path = Need("path");
+                var path = NoQuotes(Need("path"));
                 var op = (a.P("operation") ?? "").ToLowerInvariant();
                 var query = await ProcessRunner.RunAsync("schtasks.exe", $"/Query /TN \"{path}\" /XML", TimeSpan.FromSeconds(30), ct: ct);
                 if (!query.Ok) throw Missing("scheduled task " + path);
@@ -318,10 +318,13 @@ public sealed class PlaybookExecutor
             }
             case "taskKill":
             {
-                var name = Need("name");
+                var name = NoQuotes(Need("name"));
                 if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name += ".exe";
                 var r = await ProcessRunner.RunAsync("taskkill.exe", $"/F /IM \"{name}\"", TimeSpan.FromSeconds(30), ct: ct);
-                return r.Ok ? "Ended" : "Was not running";
+                if (r.Ok) return "Ended";
+                if (r.ExitCode == 128) return "Was not running"; // taskkill: no such process
+                if (r.TimedOut) throw new System.TimeoutException("taskkill did not finish");
+                throw new InvalidOperationException($"Could not end {name}: {Tail(r.Combined)}");
             }
             case "file":
             {
@@ -370,11 +373,15 @@ public sealed class PlaybookExecutor
         }
     }
 
+    /// <summary>Values that go inside quotes on a command line can't contain quotes themselves.</summary>
+    private static string NoQuotes(string value) =>
+        value.Contains('"') ? throw new InvalidDataException($"Invalid name (contains a quote): {value}") : value;
+
     private static async Task<string> Execute(string file, string args, PlaybookAction a, string? workingDir, TimeSpan timeout, CancellationToken ct)
     {
         if (!a.Flag("wait", true))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDir ?? "" });
+            using var started = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDir ?? "" });
             return "Started (not waited for)";
         }
         var r = await ProcessRunner.RunAsync(file, args, timeout, workingDir, ct);
@@ -456,9 +463,16 @@ public sealed class PlaybookExecutor
                         if (item.TaskXml != null)
                         {
                             var xmlFile = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml");
-                            File.WriteAllText(xmlFile, item.TaskXml, System.Text.Encoding.Unicode);
-                            var r = ProcessRunner.RunAsync("schtasks.exe", $"/Create /TN \"{item.Path}\" /XML \"{xmlFile}\" /F", TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
-                            File.Delete(xmlFile);
+                            ProcessResult r;
+                            try
+                            {
+                                File.WriteAllText(xmlFile, item.TaskXml, System.Text.Encoding.Unicode);
+                                r = ProcessRunner.RunAsync("schtasks.exe", $"/Create /TN \"{item.Path}\" /XML \"{xmlFile}\" /F", TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+                            }
+                            finally
+                            {
+                                try { File.Delete(xmlFile); } catch { /* temp file */ }
+                            }
                             if (!r.Ok) throw new InvalidOperationException(r.Combined);
                         }
                         else

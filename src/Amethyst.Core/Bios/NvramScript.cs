@@ -265,6 +265,8 @@ public sealed class NvramScript
         if (s == null) return false;
         return s.Kind == NvramKind.Options
             ? change.ToCode != null && s.CurrentCode != null && NvramSetting.SameCode(s.CurrentCode, change.ToCode)
-            : s.Value == change.To;
+            : s.Value == change.To
+              // Compare numbers as numbers, so a read-back written as "016" still matches 16.
+              || (s.Kind == NvramKind.Number && NvramSetting.TryNumber(s.Value, out var now) && NvramSetting.TryNumber(change.To, out var wanted) && now == wanted);
     }
 }

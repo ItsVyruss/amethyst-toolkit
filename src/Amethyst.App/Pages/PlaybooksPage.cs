@@ -425,7 +425,7 @@ public sealed class PlaybooksPage : UserControl
             var keep = entry.DisabledActions.Count > 0 || entry.OptionsCustomized ? " Your option choices and turned-off actions are kept." : "";
             if (!Dialog.Confirm(_main, $"Switch from v{entry.ActiveVersion} to v{target}?", $"{changes.Count} action change(s). Switching does not apply anything.{keep}", "Switch", DialogKind.Question, lines)) return;
             entry.ActiveVersion = target;
-            PlaybookLibrary.Save(entry);
+            PlaybookLibrary.Update(entry.Id, e => e.ActiveVersion = target);
             OperationHistory.Add("Playbooks", $"Switched {entry.Title} to v{target}", OperationOutcome.Success);
             LoadList(entry.Id);
         }
