@@ -48,8 +48,11 @@ jobs:
           New-Item -ItemType Directory -Force playbook-download, dist | Out-Null
           gh release download $rel.tag_name -R $repo -p $asset.name -D playbook-download --clobber
           if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.name) from $repo $($rel.tag_name)." }
-          # Original name plus the release version, e.g. Amethyst.OS-v1.0.3.apbx.
-          $out = "dist/$([IO.Path]::GetFileNameWithoutExtension($asset.name))-v$version.apbx"
+          # Original name, with the release version added unless it's already there:
+          # Amethyst.OS.apbx -> Amethyst.OS-v1.0.3.apbx, Amethyst-v1.0.4.apbx stays as it is.
+          $base = [IO.Path]::GetFileNameWithoutExtension($asset.name)
+          if ($base -notmatch "[-_ .]v?$([regex]::Escape($version))$") { $base = "$base-v$version" }
+          $out = "dist/$base.apbx"
           dotnet run --project tools/ReleaseTool -c Release -- check-playbook "playbook-download/$($asset.name)" "$($asset.digest)" $out
           if ($LASTEXITCODE -ne 0) { throw "The Amethyst OS playbook from $repo $($rel.tag_name) failed validation; not releasing." }
           "Bundling $out from $($rel.html_url)" | Write-Host
