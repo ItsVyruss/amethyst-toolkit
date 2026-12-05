@@ -19,7 +19,9 @@ fixes that need Windows or hardware (fixes 1, 2, 5 and 6); see the work queue.
 
 ## Follow-up, 2026-12-05: remaining items fixed
 The owner asked for every remaining item to be fixed and pushed. These are on `audit/stability-fixes` (PR #1). As
-before, nothing ran on the owner's PC; the build and tests run on GitHub's runner (result below once it finishes).
+before, nothing ran on the owner's PC. Commit 1aabf94 was built on GitHub's runner
+([run 47537219916](https://github.com/ItsVyruss/amethyst-toolkit/actions/runs/47537219916)): no compiler errors or
+warnings, **85/85 tests pass** (76 before plus 9 new test cases; the commit message says 10, which was a miscount).
 
 | # | Item | Fix | Status |
 | --- | --- | --- | --- |
