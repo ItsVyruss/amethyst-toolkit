@@ -1,18 +1,22 @@
-## Amethyst Toolkit 0.1.7
+## Amethyst Toolkit 0.1.8
+
+A stability release: everything found in a full review of the app is fixed.
 
 ### New
 
-- **Playbook progress bar.** Applying a playbook now shows a progress card with a percentage, a bar and the action it's on (for example "Action 37 of 212"). Downloading a playbook update shows its percentage too.
-- **Restore points are your choice.** Before a playbook or a risky tweak, Amethyst asks whether to create a restore point: **Create restore point**, **Skip** or **Cancel**. Amethyst keeps its own backup of every value it changes either way.
+- **Battery processor limits.** On laptops, the Power page now has separate processor limits for when you're on battery.
 
 ### Fixes
 
-- **No more getting stuck on a restore point.** On some PCs and virtual machines Windows never finishes creating one. Amethyst now stops waiting after 2 minutes and asks whether to continue without it.
-- **Settings and backups are never silently lost.** A settings or backup file that can't be read is kept as a `.corrupt` copy instead of being overwritten.
-- **Undoing a tweak no longer reports a false failure** when your original values already matched the tweak.
-- **Downloads can't hang.** An update or playbook download that stalls for 60 seconds, or ends early, now fails with a clear message.
-- **Safer portable updates.** If replacing a file fails partway, the previous version is put back.
-- **Buttons no longer stay disabled after an unexpected error**, and the playbook update check always clears its loading bar.
-- Log and history lines are no longer lost when the app and its administrator helper write at the same moment.
+- **Playbook rollback no longer hangs** when the playbook had disabled or removed a scheduled task.
+- **Playbooks report real failures when they can't end a process.** Before, every failure was shown as "Was not running".
+- **NVIDIA rollback is checked.** After a rollback, Amethyst reads your driver settings back and lists any that didn't return to their old values. A setting listed twice in a profile no longer breaks its rollback.
+- **BIOS changes reach every copy of a setting.** Some BIOSes list the same setting more than once; all copies now get the new value. Read-back checks are also more accurate.
+- **Undoing the classic right-click menu works without a backup.** The Windows 11 menu comes back.
+- **Restart Explorer stays unelevated.** If you run Amethyst as administrator, Explorer no longer comes back running as administrator.
+- **Playbook settings are never overwritten.** Option changes you make while a playbook applies or checks for updates are kept, and a removed playbook can't come back.
+- **Safer administrator steps.** The administrator helper only runs the exact job Amethyst prepared for it.
+- If you elevate with a separate administrator account, file-type registry changes now apply to your own account instead of the administrator's.
+- A SCEWIN signature problem is no longer shown as "needs administrator rights".
 
 Update from **Settings → Download and install**. The download is checked against `SHA256SUMS.txt` before it runs, and your settings, backups and imported profiles are kept.
