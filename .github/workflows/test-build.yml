@@ -1,0 +1,60 @@
+name: Test build
+
+# Run by hand (Actions > Test build > Run workflow) to get an installer and portable zip for testing.
+# Nothing is published: the files are attached to the workflow run as an artifact, kept for 7 days.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp on the build (x.y.z)
+        required: true
+        default: 0.1.7
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check version
+        run: |
+          if ("${{ inputs.version }}" -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3" }
+
+      - name: Test
+        run: dotnet test tests/Amethyst.Core.Tests -c Release
+
+      - name: Publish
+        run: dotnet publish src/Amethyst.App -c Release -p:Version=${{ inputs.version }} -o publish/app
+
+      - name: Package portable zip
+        run: |
+          $v = "${{ inputs.version }}"
+          New-Item -ItemType Directory -Force dist, publish/portable | Out-Null
+          Copy-Item publish/app/* publish/portable -Recurse
+          Get-ChildItem publish/portable -Filter *.pdb | Remove-Item
+          Set-Content publish/portable/portable.txt "This file makes Amethyst Toolkit keep its settings and backups in the Data folder next to it. Delete it to use %LOCALAPPDATA%\AmethystToolkit instead."
+          Compress-Archive -Path publish/portable/* -DestinationPath "dist/AmethystToolkit-$v-test-portable-win-x64.zip"
+
+      - name: Build installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; }
+          Get-ChildItem publish/app -Filter *.pdb | Remove-Item
+          & $iscc /DAppVersion=${{ inputs.version }} /DSourceDir="$PWD\publish\app" /DOutputDir="$PWD\dist" installer\AmethystToolkit.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmethystToolkit-${{ inputs.version }}-test
+          path: dist/*
+          retention-days: 7
