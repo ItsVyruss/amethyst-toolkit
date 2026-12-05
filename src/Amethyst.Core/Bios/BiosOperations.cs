@@ -99,7 +99,7 @@ public static class BiosOperations
             var script = current.Clone();
             foreach (var c in record.Changes)
             {
-                if (!script.Apply(c.Change)) { c.Status = BiosChangeStatus.Missing; c.Detail = "Not found in the fresh read"; }
+                if (!script.Apply(c.Change)) { c.Status = BiosChangeStatus.Missing; c.Detail = "Not found in the fresh read, or the new value no longer fits it"; }
             }
             if (record.Changes.All(c => c.Status == BiosChangeStatus.Missing)) throw new InvalidOperationException("None of the settings were found in the fresh read. Nothing was written.");
             script.Save(import);

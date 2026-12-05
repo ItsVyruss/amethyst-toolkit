@@ -113,10 +113,14 @@ public static class Elevated
         var jobFile = Path.Combine(AppPaths.Jobs, id + ".job.json");
         var resultFile = Path.Combine(AppPaths.Jobs, id + ".result.json");
         var progressFile = Path.Combine(AppPaths.Jobs, id + ".progress.json");
-        await File.WriteAllTextAsync(jobFile, JsonSerializer.Serialize(job, Json.Options), ct);
+        var jobBytes = JsonSerializer.SerializeToUtf8Bytes(job, Json.Options);
+        await File.WriteAllBytesAsync(jobFile, jobBytes, ct);
         try
         {
-            var psi = new ProcessStartInfo(AppPaths.ExePath!, $"--worker \"{jobFile}\"")
+            // The job file sits in the user's own data folder. Its hash goes on the worker's command line, which
+            // nothing else can change once the process is started, so the worker can refuse a file that was swapped
+            // between this write and its read.
+            var psi = new ProcessStartInfo(AppPaths.ExePath!, $"--worker \"{jobFile}\" --sha256 {JobHash(jobBytes)}")
             {
                 UseShellExecute = true,
                 Verb = "runas",
@@ -148,16 +152,23 @@ public static class Elevated
     }
 
     /// <summary>Entry point for "--worker job.json" in the elevated copy of the app.</summary>
-    public static async Task<int> WorkerMainAsync(string jobFile)
+    public static async Task<int> WorkerMainAsync(string jobFile, string? expectedSha256)
     {
         var resultFile = jobFile.Replace(".job.json", ".result.json");
         try
         {
-            var job = JsonSerializer.Deserialize<OperationJob>(await File.ReadAllTextAsync(jobFile), Json.Options)
+            // Read once, check, and parse exactly the bytes that were checked.
+            var bytes = await File.ReadAllBytesAsync(jobFile);
+            if (!JobMatches(bytes, expectedSha256))
+                throw new InvalidDataException("The job file changed after Amethyst wrote it, so nothing was run.");
+            var job = JsonSerializer.Deserialize<OperationJob>(bytes, Json.Options)
                       ?? throw new InvalidDataException("Empty job");
             if (job.DataRoot != null) AppPaths.OverrideDataRoot(job.DataRoot);
             Log.Info($"Worker started: {job.Title}");
-            var result = await JobRunner.RunAsync(job, progress: new JobProgress.FileWriter(jobFile.Replace(".job.json", ".progress.json")));
+            // Off the UI thread, as in the in-process path: job code that blocks on async work (playbook rollback's
+            // schtasks calls) would otherwise deadlock waiting for the thread it is blocking.
+            var progress = new JobProgress.FileWriter(jobFile.Replace(".job.json", ".progress.json"));
+            var result = await Task.Run(() => JobRunner.RunAsync(job, progress: progress));
             Json.Save(resultFile, result);
             return 0;
         }
@@ -168,6 +179,12 @@ public static class Elevated
             return 1;
         }
     }
+
+    internal static string JobHash(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+
+    /// <summary>True only when a hash was given and the bytes match it.</summary>
+    internal static bool JobMatches(byte[] bytes, string? expectedSha256) =>
+        expectedSha256 != null && string.Equals(JobHash(bytes), expectedSha256, StringComparison.OrdinalIgnoreCase);
 
     private static void TryDelete(string path)
     {

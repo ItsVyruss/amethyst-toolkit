@@ -135,7 +135,8 @@ public static class Scewin
             }
             // Checked again on the copy that runs, so nothing can be swapped in between the check and the run.
             if (!VerifySignature(Path.Combine(work, ExeName)).Valid)
-                throw new UnauthorizedAccessException("SCEWIN_64.exe is not signed by AMI, so it was not run.");
+                // Not UnauthorizedAccessException: that is shown to the user as "needs administrator rights".
+                throw new InvalidOperationException("SCEWIN_64.exe is not signed by AMI, so it was not run.");
             var script = Path.Combine(work, "nvram.txt");
             if (import) File.Copy(scriptPath, script);
             var args = import ? "/i /s nvram.txt" : "/o /s nvram.txt";

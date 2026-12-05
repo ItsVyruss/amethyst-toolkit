@@ -76,6 +76,24 @@ public static class PlaybookLibrary
         }
     }
 
+    /// <summary>
+    /// Changes one stored entry, starting from what is saved now rather than from a copy read earlier, so fields
+    /// that another part of the app saved meanwhile (option choices, update info) aren't overwritten. Returns
+    /// the updated entry, or null when it no longer exists (a removed playbook is not brought back).
+    /// </summary>
+    public static PlaybookEntry? Update(string id, Action<PlaybookEntry> change)
+    {
+        lock (Gate)
+        {
+            var all = Json.Load<List<PlaybookEntry>>(IndexPath) ?? [];
+            var entry = all.FirstOrDefault(p => p.Id == id);
+            if (entry == null) return null;
+            change(entry);
+            Json.Save(IndexPath, all);
+            return entry;
+        }
+    }
+
     public static void Remove(string id)
     {
         lock (Gate)

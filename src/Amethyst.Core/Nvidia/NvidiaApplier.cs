@@ -81,7 +81,8 @@ public static class NvidiaApplier
                             problems.Add($"{Label(setting)}: ANSI string settings are not supported");
                             continue;
                         }
-                        pb.Settings.Add(Capture(session, handle, setting));
+                        // A setting listed twice is backed up once: a second capture would read our own new value.
+                        if (!pb.Settings.Any(b => b.Id == setting.Id)) pb.Settings.Add(Capture(session, handle, setting));
                         try { Nvapi.SetSetting(session, handle, Build(setting)); }
                         catch (NvapiException ex) { problems.Add($"{Label(setting)}: {ex.Message}"); }
                     }
@@ -184,7 +185,8 @@ public static class NvidiaApplier
                         results.Add(new("nvidia:" + pb.Name, pb.Name, true, "Removed the profile Amethyst created"));
                         continue;
                     }
-                    foreach (var s in pb.Settings)
+                    // Newest first, so with an older backup that captured a setting twice the true original wins.
+                    foreach (var s in Enumerable.Reverse(pb.Settings))
                     {
                         if (s.HadUserValue && s.Value != null)
                             Nvapi.SetSetting(session, handle, Build(new NipSetting { Id = s.Id, Type = s.Type, Value = s.Value }));
@@ -209,9 +211,65 @@ public static class NvidiaApplier
         {
             Nvapi.DestroySession(session);
         }
+        // Read the driver again: a rollback only counts when the old values are actually back.
+        var notRestored = VerifyRollback(backup);
+        for (var i = 0; i < results.Count; i++)
+        {
+            var r = results[i];
+            if (!r.Success || !r.TweakId.StartsWith("nvidia:")) continue;
+            if (notRestored.GetValueOrDefault(r.TweakId["nvidia:".Length..]) is { Count: > 0 } off)
+                results[i] = r with { Success = false, Message = "Not restored: " + string.Join(", ", off) };
+        }
         if (results.All(r => r.Success)) { backup.RolledBack = true; Json.Save(path, backup); }
         OperationHistory.Add("NVIDIA", $"Rolled back {backup.Source}", results.All(r => r.Success) ? OperationOutcome.Success : OperationOutcome.Partial);
         return results;
+    }
+
+    /// <summary>Per profile, what isn't back the way the backup recorded it (read in a fresh session).</summary>
+    private static Dictionary<string, List<string>> VerifyRollback(NvidiaBackup backup)
+    {
+        var map = new Dictionary<string, List<string>>();
+        var session = IntPtr.Zero;
+        try
+        {
+            session = Nvapi.CreateSession();
+            Nvapi.LoadSettings(session);
+            foreach (var pb in backup.Profiles)
+            {
+                var list = map[pb.Name] = [];
+                var handle = OpenProfile(session, new NipProfile { Name = pb.Name }, create: false, out _);
+                if (pb.CreatedByUs)
+                {
+                    if (handle != IntPtr.Zero && !pb.Name.Equals("Base Profile", StringComparison.OrdinalIgnoreCase)) list.Add("the profile Amethyst created is still there");
+                    continue;
+                }
+                if (handle == IntPtr.Zero) continue; // reported by the rollback itself
+                foreach (var s in pb.Settings.GroupBy(x => x.Id).Select(g => g.First()))
+                {
+                    var raw = Nvapi.GetSetting(session, handle, s.Id);
+                    var userValue = raw != null
+                                    && BitConverter.ToUInt32(raw, Nvapi.OffLocation) == (uint)Nvapi.SettingLocation.CurrentProfile
+                                    && BitConverter.ToUInt32(raw, Nvapi.OffIsCurrentPredefined) == 0;
+                    var label = string.IsNullOrWhiteSpace(s.Name) ? $"0x{s.Id:X8}" : s.Name;
+                    if (s.HadUserValue && s.Value != null)
+                    {
+                        var (type, value) = userValue ? Read(raw!) : (s.Type, (string?)null);
+                        if (value == null || !SameValue(new NipSetting { Id = s.Id, Type = s.Type, Value = s.Value }, type, value)) list.Add(label);
+                    }
+                    else if (userValue) list.Add(label);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("NVIDIA rollback verify failed", ex);
+            foreach (var pb in backup.Profiles) (map.TryGetValue(pb.Name, out var l) ? l : map[pb.Name] = []).Add("could not read back: " + ex.Message);
+        }
+        finally
+        {
+            if (session != IntPtr.Zero) Nvapi.DestroySession(session);
+        }
+        return map;
     }
 
     public static List<NvidiaBackup> ListBackups() =>

@@ -61,14 +61,25 @@ public sealed class PowerPage : UserControl
         var active = plans.FirstOrDefault(p => p.Active);
         if (active == null) return;
         var state = await PowerService.GetProcessorStateAsync(active.Id);
-        _body.Children.Add(Layout.Section($"Processor limits for {active.Name} (plugged in)", 22));
+        // Desktops have no battery, so only their plugged-in limits matter.
+        var battery = PowerService.HasBattery;
+        _body.Children.Add(Layout.Section($"Processor limits for {active.Name}" + (battery ? "" : " (plugged in)"), 22));
         if (state == null) { _body.Children.Add(Layout.Muted("This plan does not expose processor limits.")); return; }
         var panel = new StackPanel { Margin = new Thickness(16, 12, 16, 14) };
+        if (battery) panel.Children.Add(new TextBlock { Text = "Plugged in", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold });
         var min = Slider(panel, "Minimum processor state", state.MinAc, "Lower lets the CPU idle down. 5% is Windows' default for Balanced; 100% keeps clocks high at all times.");
         var max = Slider(panel, "Maximum processor state", state.MaxAc, "Below 100% caps boost clocks, which lowers heat and fan noise but costs performance.");
+        Slider? minDc = null, maxDc = null;
+        if (battery)
+        {
+            panel.Children.Add(new TextBlock { Text = "On battery", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 0) });
+            minDc = Slider(panel, "Minimum processor state", state.MinDc, "Lower values save battery.");
+            maxDc = Slider(panel, "Maximum processor state", state.MaxDc, "Below 100% saves battery and keeps the laptop cooler.");
+        }
         var save = new Button { Content = "Save processor limits", Style = (Style)FindResource("Primary"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) };
-        save.Click += async (_, _) => await Do($"Set processor limits on {active.Name} to {(int)min.Value}%-{(int)max.Value}%",
-            () => PowerService.SetProcessorStateAsync(active.Id, (int)min.Value, (int)max.Value));
+        save.Click += async (_, _) => await Do($"Set processor limits on {active.Name} to {(int)min.Value}%-{(int)max.Value}%"
+                + (minDc != null ? $" plugged in, {(int)minDc.Value}%-{(int)maxDc!.Value}% on battery" : ""),
+            () => PowerService.SetProcessorStateAsync(active.Id, (int)min.Value, (int)max.Value, (int?)minDc?.Value, (int?)maxDc?.Value));
         panel.Children.Add(save);
         _body.Children.Add(Layout.Panel(panel));
     }

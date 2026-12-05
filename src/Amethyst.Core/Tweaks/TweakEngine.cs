@@ -116,6 +116,7 @@ public sealed class TweakEngine
                     if (change.RequireKey && !_registry.KeyExists(change.Path)) continue;
                     if (change.Default == null) _registry.Delete(change.Path, change.Name);
                     else _registry.Write(change.Path, change.Name, change.Type, change.Default);
+                    if (change.RemoveKeyIfEmpty != null) _registry.DeleteKeyIfEmpty(change.RemoveKeyIfEmpty);
                 }
                 how = "Restored Windows defaults (no backup was captured)";
             }

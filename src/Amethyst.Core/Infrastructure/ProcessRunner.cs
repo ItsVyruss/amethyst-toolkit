@@ -23,7 +23,7 @@ public static class ProcessRunner
             StandardErrorEncoding = Encoding.UTF8,
         };
         if (workingDirectory != null) psi.WorkingDirectory = workingDirectory;
-        return await RunAsync(psi, timeout, ct);
+        return await RunAsync(psi, timeout, ct).ConfigureAwait(false);
     }
 
     public static async Task<ProcessResult> RunAsync(ProcessStartInfo psi, TimeSpan? timeout = null, CancellationToken ct = default)
@@ -44,7 +44,8 @@ public static class ProcessRunner
         if (timeout != null) cts.CancelAfter(timeout.Value);
         try
         {
-            await process.WaitForExitAsync(cts.Token);
+            // No need to come back to the caller's thread here; also keeps callers that block on this from deadlocking.
+            await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
