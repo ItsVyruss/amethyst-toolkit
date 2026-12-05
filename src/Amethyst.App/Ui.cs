@@ -73,7 +73,15 @@ public static class Jobs
 {
     public static async Task<JobResult?> RunAsync(Window? owner, OperationJob job, bool needsAdmin, bool wantsRestorePoint, IProgress<JobProgress>? progress = null)
     {
-        job.CreateRestorePoint = wantsRestorePoint && AppSettings.Current.CreateRestorePoints;
+        job.CreateRestorePoint = false;
+        if (wantsRestorePoint && AppSettings.Current.CreateRestorePoints)
+        {
+            var choice = Dialog.Ask(owner, "Create a restore point first?",
+                "A System Restore point lets you undo this with Windows' own tools. It can take a minute or two, and some PCs and virtual machines can't create one. Amethyst keeps its own backup of every value it changes either way.",
+                "Create restore point", "Skip");
+            if (choice == null) return null;
+            job.CreateRestorePoint = choice.Value;
+        }
         try
         {
             var result = await Elevated.RunAsync(job, needsAdmin || job.CreateRestorePoint, progress: progress);

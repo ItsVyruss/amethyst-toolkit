@@ -100,7 +100,7 @@ public partial class TweaksPage : UserControl
             foreach (var c in t.Conflicts.Where(appliedIds.Contains))
                 notes.Add($"Conflict: {t.Name} conflicts with {DefinitionCatalog.Default.Find(c)?.Name ?? c}.");
         var risky = toApply.Any(t => t.Risk != Risk.Safe) || pending.Any(i => i.NeedsAdmin);
-        if (risky && Amethyst.Core.AppSettings.Current.CreateRestorePoints) notes.Add("A System Restore point will be created first.");
+        if (risky && Amethyst.Core.AppSettings.Current.CreateRestorePoints) notes.Add("You'll be asked whether to create a System Restore point first.");
         notes.Add("Original values are backed up so each change can be undone here.");
 
         var summary = string.Join("\n", toApply.Select(t => "Apply: " + t.Name).Concat(toUndo.Select(t => "Undo: " + t.Name)));

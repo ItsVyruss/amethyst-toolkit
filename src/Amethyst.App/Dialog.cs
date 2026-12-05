@@ -10,10 +10,11 @@ public enum DialogKind { Info, Success, Warning, Error, Question }
 public sealed class Dialog : Window
 {
     private bool _result;
+    private bool _middle;
     private TextBox? _input;
 
     private Dialog(Window? owner, string title, string message, DialogKind kind, IEnumerable<string>? details, string? primary, string? secondary,
-        string? acknowledge = null, string? input = null)
+        string? acknowledge = null, string? input = null, string? middle = null)
     {
         Title = title;
         Owner = owner is { IsVisible: true } ? owner : null;
@@ -86,6 +87,12 @@ public sealed class Dialog : Window
             cancel.Click += (_, _) => { _result = false; Close(); };
             buttons.Children.Add(cancel);
         }
+        if (middle != null)
+        {
+            var alt = new Button { Content = middle, Style = (Style)Application.Current.Resources["Secondary"], MinWidth = 84, Margin = new Thickness(8, 0, 0, 0) };
+            alt.Click += (_, _) => { _middle = true; Close(); };
+            buttons.Children.Add(alt);
+        }
         var ok = new Button { Content = primary ?? "OK", Style = (Style)Application.Current.Resources["Primary"], IsDefault = true, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0) };
         if (secondary == null) ok.IsCancel = true;
         ok.Click += (_, _) => { _result = true; Close(); };
@@ -112,6 +119,17 @@ public sealed class Dialog : Window
         var d = new Dialog(owner ?? Application.Current?.MainWindow, title, message, kind, details, confirm, cancel, acknowledge);
         d.ShowDialog();
         return d._result;
+    }
+
+    /// <summary>
+    /// A choice between two ways forward, plus Cancel: true for <paramref name="yes"/>, false for
+    /// <paramref name="no"/>, null when cancelled or closed.
+    /// </summary>
+    public static bool? Ask(Window? owner, string title, string message, string yes, string no, DialogKind kind = DialogKind.Question, IEnumerable<string>? details = null)
+    {
+        var d = new Dialog(owner ?? Application.Current?.MainWindow, title, message, kind, details, yes, "Cancel", middle: no);
+        d.ShowDialog();
+        return d._result ? true : d._middle ? false : null;
     }
 
     /// <summary>Asks for a line of text. Returns null when cancelled or left empty.</summary>

@@ -20,7 +20,7 @@ public static class JobRunner
         {
             if (job.CreateRestorePoint)
             {
-                progress?.Report(new JobProgress(0, 0, "Creating a restore point…"));
+                progress?.Report(new JobProgress(0, 0, "Creating a restore point (this can take a minute or two)…"));
                 var rp = RestorePoint.Create("Amethyst Toolkit: " + job.Title);
                 result.RestorePointMessage = rp.Message;
                 if (!rp.Created)

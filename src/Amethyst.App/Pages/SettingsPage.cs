@@ -29,8 +29,8 @@ public sealed class SettingsPage : UserControl
             "One request to GitHub at launch. Nothing runs in the background."));
         general.Children.Add(Check("Check imported playbooks for updates when the app opens", s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v,
             "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to."));
-        general.Children.Add(Check("Create a System Restore point before risky changes", s.CreateRestorePoints, v => s.CreateRestorePoints = v,
-            "Applies to moderate and advanced tweaks, admin-level changes, NVIDIA profiles and playbooks. Amethyst also keeps its own backups either way."));
+        general.Children.Add(Check("Offer a System Restore point before risky changes", s.CreateRestorePoints, v => s.CreateRestorePoints = v,
+            "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backups either way."));
         body.Children.Add(Layout.Panel(general));
 
         body.Children.Add(Layout.Section("Data", 22));
