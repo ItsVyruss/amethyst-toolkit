@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Amethyst.Core;
 using Amethyst.Core.Elevation;
+using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App;
@@ -91,6 +92,14 @@ public static class Jobs
         catch (ElevationCancelledException ex)
         {
             Dialog.Show(owner, "Cancelled", ex.Message, DialogKind.Info);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            // E.g. the worker couldn't be started or its files written. Reported here, so every caller gets its
+            // controls back instead of the error escaping mid-way.
+            Log.Error($"Running '{job.Title}' failed", ex);
+            Dialog.Show(owner, job.Title, "It could not be run: " + ex.Message + "\n\nNothing was reported as changed. Details are in the log.", DialogKind.Error);
             return null;
         }
     }

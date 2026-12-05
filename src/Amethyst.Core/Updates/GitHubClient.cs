@@ -37,6 +37,9 @@ public sealed class GitHubClient
     private static readonly HttpClient Http = CreateHttp();
     public static string ApiBase { get; set; } = "https://api.github.com";
 
+    /// <summary>How long a download may go without receiving any data before it's abandoned.</summary>
+    internal static TimeSpan StallTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     private static HttpClient CreateHttp()
     {
         var handler = new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
@@ -110,13 +113,29 @@ public sealed class GitHubClient
         var buffer = new byte[81920];
         long read = 0;
         int n;
-        while ((n = await input.ReadAsync(buffer, ct)) > 0)
+        // HttpClient's timeout stops at the headers; a connection that goes quiet mid-download would otherwise
+        // wait forever. Each read gets StallTimeout to deliver something.
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        while (true)
         {
+            stall.CancelAfter(StallTimeout);
+            try { n = await input.ReadAsync(buffer, stall.Token); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new GitHubException($"The download stopped (no data for {StallTimeout.TotalSeconds:0} seconds). Check your connection and try again.");
+            }
+            catch (IOException ex)
+            {
+                throw new GitHubException("The download was interrupted. Check your connection and try again. (" + ex.Message + ")");
+            }
+            if (n == 0) break;
             await output.WriteAsync(buffer.AsMemory(0, n), ct);
             sha.AppendData(buffer, 0, n);
             read += n;
             if (total > 0) progress?.Report((double)read / total.Value);
         }
+        if (total > 0 && read != total.Value)
+            throw new GitHubException($"The download ended early ({read} of {total.Value} bytes). Try again.");
         return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
     }
 

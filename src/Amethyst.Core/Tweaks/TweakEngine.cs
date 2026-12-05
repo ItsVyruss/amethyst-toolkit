@@ -96,8 +96,18 @@ public sealed class TweakEngine
             if (backup != null)
             {
                 foreach (var snap in Enumerable.Reverse(backup.Values)) _registry.Restore(snap);
+                // Judge the undo by whether the captured originals are back, not by the tweak's state: when the
+                // originals already matched the tweak, the correct result of undo is that it still looks applied.
+                // A value captured more than once (listed twice in a tweak) is judged by its first, true original.
+                var notRestored = backup.Values
+                    .GroupBy(s => (s.Path.ToUpperInvariant(), s.Name.ToUpperInvariant())).Select(g => g.First())
+                    .Where(s => !Holds(s)).Select(s => $"{s.Path}\\{s.Name}").ToList();
+                if (notRestored.Count > 0)
+                    return new(tweak.Id, tweak.Name, false, $"Could not restore {string.Join(", ", notRestored)}. The backup was kept, so you can try again.");
                 BackupStore.Remove(tweak.Id);
-                how = "Restored the values captured on " + backup.Captured.ToString("g");
+                var stillApplied = Evaluate(tweak).Status == TweakStatus.Applied;
+                return new(tweak.Id, tweak.Name, true, "Restored the values captured on " + backup.Captured.ToString("g")
+                    + (stillApplied ? ". They already matched this tweak, so it still shows as applied." : ""));
             }
             else
             {
@@ -119,6 +129,18 @@ public sealed class TweakEngine
             Log.Error($"Undo {tweak.Id}", ex);
             return new(tweak.Id, tweak.Name, false, Friendly(ex));
         }
+    }
+
+    /// <summary>Whether the registry holds a captured value again (or its absence).</summary>
+    private bool Holds(RegistrySnapshot snap)
+    {
+        var now = _registry.Read(snap.Path, snap.Name);
+        if (!snap.Existed) return !now.Existed;
+        return now.Existed
+               && string.Equals(now.Kind, snap.Kind, StringComparison.OrdinalIgnoreCase)
+               && (snap.Kind is "dword" or "qword" or "binary" or "none" or "string" or "expandString" or "multiString"
+                   ? RegistryAccess.SameData(snap.Kind!, now.Data, snap.Data)
+                   : now.Data == snap.Data);
     }
 
     public async Task<TweakResult> RunActionAsync(Tweak tweak, CancellationToken ct = default)

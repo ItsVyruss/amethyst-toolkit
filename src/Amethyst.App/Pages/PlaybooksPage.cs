@@ -193,7 +193,14 @@ public sealed class PlaybooksPage : UserControl
         row.Children.Add(switchBtn);
         var source = PlaybookSources.For(entry);
         var check = new Button { Content = "Check for updates", Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 6), IsEnabled = source != null };
-        check.Click += async (_, _) => { SetBusy(true); await PlaybookUpdates.CheckAsync(entry); SetBusy(false); LoadList(entry.Id); };
+        check.Click += async (_, _) =>
+        {
+            SetBusy(true);
+            try { await PlaybookUpdates.CheckAsync(entry); }
+            catch (Exception ex) { Dialog.Show(_main, "Couldn't check for updates", ex.Message, DialogKind.Error); }
+            finally { SetBusy(false); }
+            LoadList(entry.Id);
+        };
         row.Children.Add(check);
         sp.Children.Add(row);
 
@@ -375,8 +382,12 @@ public sealed class PlaybooksPage : UserControl
     private async Task CheckAllAsync()
     {
         SetBusy(true);
-        foreach (var e in PlaybookLibrary.All().Where(p => PlaybookSources.For(p) != null)) await PlaybookUpdates.CheckAsync(e);
-        SetBusy(false);
+        try
+        {
+            foreach (var e in PlaybookLibrary.All().Where(p => PlaybookSources.For(p) != null)) await PlaybookUpdates.CheckAsync(e);
+        }
+        catch (Exception ex) { Dialog.Show(_main, "Couldn't check for updates", ex.Message, DialogKind.Error); }
+        finally { SetBusy(false); }
         LoadList((_list.SelectedItem as ListBoxItem)?.Tag as string);
     }
 

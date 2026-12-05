@@ -157,32 +157,89 @@ public static class AppUpdater
         });
     }
 
-    /// <summary>Runs inside the new exe: wait for the old process, copy files over, relaunch.</summary>
+    /// <summary>
+    /// Runs inside the new exe: waits for the old process, copies the new files over the old ones, and relaunches.
+    /// Every file it replaces is moved aside first; if any copy fails, everything is put back, so the folder is
+    /// either fully updated or exactly as it was. The app is relaunched either way.
+    /// </summary>
     public static int FinishPortableUpdate(int pid, string source, string target)
     {
+        // This exe runs from the staging folder; log into the real portable copy's data, not a Data folder
+        // beside this exe that's deleted on the next start.
+        if (File.Exists(Path.Combine(target, "portable.txt"))) AppPaths.OverrideDataRoot(Path.Combine(target, "Data"));
+        var backupDir = Path.Combine(target, ".update-backup-" + Guid.NewGuid().ToString("N")[..8]);
+        var replaced = new List<(string Dest, string Backup)>();
+        var created = new List<string>();
+        var ok = false;
+        var oldStillOpen = false;
         try
         {
-            try { Process.GetProcessById(pid).WaitForExit(30000); } catch (ArgumentException) { /* already exited */ }
+            try
+            {
+                using var old = Process.GetProcessById(pid);
+                if (!old.WaitForExit(60000))
+                {
+                    oldStillOpen = true;
+                    throw new IOException("The previous Amethyst Toolkit window did not close, so nothing was replaced.");
+                }
+            }
+            catch (ArgumentException) { /* already exited */ }
             foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {
                 var rel = Path.GetRelativePath(source, file);
                 if (rel.StartsWith("Data" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 var dest = Path.Combine(target, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                for (var attempt = 0; ; attempt++)
+                Retry(() =>
                 {
-                    try { File.Copy(file, dest, overwrite: true); break; }
-                    catch (IOException) when (attempt < 20) { Thread.Sleep(500); }
-                }
+                    if (File.Exists(dest) && !replaced.Any(r => r.Dest == dest))
+                    {
+                        var backup = Path.Combine(backupDir, rel);
+                        Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+                        File.Move(dest, backup); // a running exe can be renamed but not overwritten
+                        replaced.Add((dest, backup));
+                    }
+                    else if (!File.Exists(dest) && !created.Contains(dest) && !replaced.Any(r => r.Dest == dest)) created.Add(dest);
+                    File.Copy(file, dest, overwrite: true);
+                });
             }
+            ok = true;
             Log.Info($"Portable update installed into {target}");
-            Process.Start(new ProcessStartInfo(Path.Combine(target, "AmethystToolkit.exe")) { UseShellExecute = true, WorkingDirectory = target });
-            return 0;
         }
         catch (Exception ex)
         {
-            Log.Error("Finishing the portable update failed", ex);
-            return 1;
+            Log.Error("Finishing the portable update failed; putting the previous version back", ex);
+            foreach (var path in created) { try { File.Delete(path); } catch (Exception rex) { Log.Error("Rollback: could not remove " + path, rex); } }
+            foreach (var (dest, backup) in Enumerable.Reverse(replaced))
+            {
+                try { File.Move(backup, dest, overwrite: true); }
+                catch (Exception rex) { Log.Error($"Rollback: could not restore {dest} (the previous file is at {backup})", rex); }
+            }
+        }
+        if (ok || replaced.All(r => File.Exists(r.Dest)))
+        {
+            try { Directory.Delete(backupDir, true); } catch (Exception ex) { Log.Warn($"Could not remove {backupDir}: {ex.Message}"); }
+        }
+        if (!oldStillOpen) // it's still running: don't open a second copy
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(Path.Combine(target, "AmethystToolkit.exe")) { UseShellExecute = true, WorkingDirectory = target });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Could not relaunch Amethyst Toolkit after the update", ex);
+            }
+        }
+        return ok ? 0 : 1;
+
+        static void Retry(Action action)
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try { action(); return; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 20) { Thread.Sleep(500); }
+            }
         }
     }
 

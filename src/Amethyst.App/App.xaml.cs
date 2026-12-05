@@ -29,8 +29,14 @@ public partial class App : Application
         if (args.Length >= 1 && args[0] == "--finish-update")
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            string Arg(string name) => args[Array.IndexOf(args, name) + 1];
-            Shutdown(AppUpdater.FinishPortableUpdate(int.Parse(Arg("--pid")), Arg("--source"), Arg("--target")));
+            string? Arg(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+            if (int.TryParse(Arg("--pid"), out var pid) && Arg("--source") is { } source && Arg("--target") is { } target)
+                Shutdown(AppUpdater.FinishPortableUpdate(pid, source, target));
+            else
+            {
+                Log.Error("--finish-update was started with incomplete arguments: " + string.Join(" ", args));
+                Shutdown(2);
+            }
             return;
         }
 

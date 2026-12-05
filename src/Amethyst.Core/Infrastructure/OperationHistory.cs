@@ -18,7 +18,7 @@ public static class OperationHistory
         try
         {
             var line = JsonSerializer.Serialize(record, Json.Compact);
-            lock (Gate) File.AppendAllText(AppPaths.HistoryFile, line + Environment.NewLine);
+            lock (Gate) Log.AppendShared(AppPaths.HistoryFile, line + Environment.NewLine);
         }
         catch (Exception ex)
         {
