@@ -71,12 +71,12 @@ public static class Native
 /// <summary>Shared flow for running a job: confirm restore point, elevate if needed, show honest results.</summary>
 public static class Jobs
 {
-    public static async Task<JobResult?> RunAsync(Window? owner, OperationJob job, bool needsAdmin, bool wantsRestorePoint)
+    public static async Task<JobResult?> RunAsync(Window? owner, OperationJob job, bool needsAdmin, bool wantsRestorePoint, IProgress<JobProgress>? progress = null)
     {
         job.CreateRestorePoint = wantsRestorePoint && AppSettings.Current.CreateRestorePoints;
         try
         {
-            var result = await Elevated.RunAsync(job, needsAdmin || job.CreateRestorePoint);
+            var result = await Elevated.RunAsync(job, needsAdmin || job.CreateRestorePoint, progress: progress);
             if (result.RestorePointFailed)
             {
                 var go = Dialog.Confirm(owner, "Restore point not created",
@@ -85,7 +85,7 @@ public static class Jobs
                     "Continue", DialogKind.Warning);
                 if (!go) return null;
                 job.CreateRestorePoint = false;
-                result = await Elevated.RunAsync(job, needsAdmin);
+                result = await Elevated.RunAsync(job, needsAdmin, progress: progress);
             }
             return result;
         }

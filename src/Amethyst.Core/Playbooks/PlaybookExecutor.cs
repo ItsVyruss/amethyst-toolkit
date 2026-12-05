@@ -108,7 +108,7 @@ public sealed class PlaybookExecutor
 
     public sealed record Outcome(string RunId, List<TweakResult> Results);
 
-    public async Task<Outcome> ApplyAsync(PlaybookApplyJob job, CancellationToken ct = default)
+    public async Task<Outcome> ApplyAsync(PlaybookApplyJob job, CancellationToken ct = default, IProgress<JobProgress>? progress = null)
     {
         var entry = PlaybookLibrary.Get(job.PlaybookId) ?? throw new InvalidOperationException("Playbook not found.");
         var parsed = PlaybookLibrary.Load(job.PlaybookId, job.Version);
@@ -123,9 +123,12 @@ public sealed class PlaybookExecutor
         var build = WindowsVersion.Build;
         try
         {
+            var total = parsed.Actions.Count;
+            var done = 0;
             foreach (var action in parsed.Actions)
             {
                 ct.ThrowIfCancellationRequested();
+                progress?.Report(new JobProgress(done++, total, action.Summary));
                 var r = new ActionRunResult { Index = action.Index, Key = action.Key, Type = action.Type, Summary = action.Summary, Reversible = !Irreversible.Contains(action.Type) };
                 run.Actions.Add(r);
                 if (disabled.Contains(action.Key)) { r.Outcome = ActionOutcome.Disabled; r.Message = "Turned off by you"; continue; }
@@ -162,6 +165,7 @@ public sealed class PlaybookExecutor
         {
             run.Error = "Cancelled.";
         }
+        progress?.Report(new JobProgress(parsed.Actions.Count, parsed.Actions.Count, "Saving the run…"));
         run.Finished = DateTime.Now;
         Json.Save(Path.Combine(PlaybookLibrary.RunsDir(entry.Id), run.RunId + ".json"), run);
         entry.LastApplied = run.Finished;

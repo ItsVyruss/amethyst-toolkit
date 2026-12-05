@@ -13,13 +13,14 @@ namespace Amethyst.Core.Elevation;
 /// <summary>Executes a job in the current process. Used directly when elevated, and by the worker.</summary>
 public static class JobRunner
 {
-    public static async Task<JobResult> RunAsync(OperationJob job, CancellationToken ct = default)
+    public static async Task<JobResult> RunAsync(OperationJob job, CancellationToken ct = default, IProgress<JobProgress>? progress = null)
     {
         var result = new JobResult();
         try
         {
             if (job.CreateRestorePoint)
             {
+                progress?.Report(new JobProgress(0, 0, "Creating a restore point…"));
                 var rp = RestorePoint.Create("Amethyst Toolkit: " + job.Title);
                 result.RestorePointMessage = rp.Message;
                 if (!rp.Created)
@@ -52,7 +53,7 @@ public static class JobRunner
                     break;
                 case PlaybookApplyJob p:
                 {
-                    var run = await new PlaybookExecutor(registry).ApplyAsync(p, ct);
+                    var run = await new PlaybookExecutor(registry).ApplyAsync(p, ct, progress);
                     result.Results.AddRange(run.Results);
                     result.Data = run.RunId;
                     break;
@@ -101,16 +102,17 @@ public sealed class ElevationCancelledException() : Exception("The administrator
 /// <summary>Runs a job with administrator rights only when it needs them.</summary>
 public static class Elevated
 {
-    public static async Task<JobResult> RunAsync(OperationJob job, bool needsAdmin, CancellationToken ct = default)
+    public static async Task<JobResult> RunAsync(OperationJob job, bool needsAdmin, CancellationToken ct = default, IProgress<JobProgress>? progress = null)
     {
         job.UserSid ??= Admin.CurrentUserSid;
         job.DataRoot ??= AppPaths.DataRoot;
         if (!needsAdmin || Admin.IsElevated)
-            return await Task.Run(() => JobRunner.RunAsync(job, ct), ct);
+            return await Task.Run(() => JobRunner.RunAsync(job, ct, progress), ct);
 
         var id = Guid.NewGuid().ToString("N");
         var jobFile = Path.Combine(AppPaths.Jobs, id + ".job.json");
         var resultFile = Path.Combine(AppPaths.Jobs, id + ".result.json");
+        var progressFile = Path.Combine(AppPaths.Jobs, id + ".progress.json");
         await File.WriteAllTextAsync(jobFile, JsonSerializer.Serialize(job, Json.Options), ct);
         try
         {
@@ -124,7 +126,16 @@ public static class Elevated
             try { process = Process.Start(psi); }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new ElevationCancelledException(); }
             if (process == null) throw new InvalidOperationException("Could not start the elevated worker.");
-            await process.WaitForExitAsync(ct);
+            if (progress == null) await process.WaitForExitAsync(ct);
+            else
+            {
+                // The worker writes its progress to a small file; pass on each new value until it exits.
+                var exited = process.WaitForExitAsync(ct);
+                JobProgress? last = null;
+                while (await Task.WhenAny(exited, Task.Delay(250, ct)) != exited)
+                    if (JobProgress.TryRead(progressFile) is { } p && p != last) progress.Report(last = p);
+                await exited;
+            }
             var result = Json.Load<JobResult>(resultFile);
             return result ?? new JobResult { Error = $"The elevated worker exited (code {process.ExitCode}) without a result. See the log for details." };
         }
@@ -132,6 +143,7 @@ public static class Elevated
         {
             TryDelete(jobFile);
             TryDelete(resultFile);
+            TryDelete(progressFile);
         }
     }
 
@@ -145,7 +157,7 @@ public static class Elevated
                       ?? throw new InvalidDataException("Empty job");
             if (job.DataRoot != null) AppPaths.OverrideDataRoot(job.DataRoot);
             Log.Info($"Worker started: {job.Title}");
-            var result = await JobRunner.RunAsync(job);
+            var result = await JobRunner.RunAsync(job, progress: new JobProgress.FileWriter(jobFile.Replace(".job.json", ".progress.json")));
             Json.Save(resultFile, result);
             return 0;
         }
@@ -160,5 +172,34 @@ public static class Elevated
     private static void TryDelete(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); } catch { /* best effort */ }
+    }
+}
+
+/// <summary>
+/// How far a job has got. Total is 0 while the amount of work isn't known yet (show an indeterminate bar).
+/// </summary>
+public sealed record JobProgress(int Done, int Total, string? Step)
+{
+    public double Fraction => Total <= 0 ? 0 : Math.Clamp((double)Done / Total, 0, 1);
+
+    /// <summary>Reads the worker's progress file; null if it isn't there yet or is being replaced.</summary>
+    public static JobProgress? TryRead(string path)
+    {
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<JobProgress>(File.ReadAllText(path), Json.Options) : null; }
+        catch { return null; }
+    }
+
+    /// <summary>Used by the elevated worker: writes progress to a file the app polls, at most a few times a second.</summary>
+    public sealed class FileWriter(string path) : IProgress<JobProgress>
+    {
+        private long _lastWrite;
+
+        public void Report(JobProgress value)
+        {
+            var now = Environment.TickCount64;
+            if (value.Total > 0 && value.Done < value.Total && now - _lastWrite < 150) return;
+            _lastWrite = now;
+            try { Json.Save(path, value); } catch { /* progress is cosmetic */ }
+        }
     }
 }

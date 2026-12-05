@@ -21,6 +21,12 @@ public sealed class PlaybooksPage : UserControl
     private FrameworkElement _right = null!;
     private readonly StackPanel _detail = new();
     private readonly ProgressBar _busy = new() { IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
+    // Progress card for applying a playbook or downloading an update: title, percentage, bar and current step.
+    private readonly TextBlock _progressTitle = new() { FontWeight = FontWeights.SemiBold, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _progressPercent = new() { FontWeight = FontWeights.SemiBold, FontSize = 13.5, Margin = new Thickness(12, 0, 0, 0) };
+    private readonly ProgressBar _progressBar = new() { Height = 6, Maximum = 1, Margin = new Thickness(0, 10, 0, 0) };
+    private readonly TextBlock _progressStep = new() { FontSize = 12, Margin = new Thickness(0, 8, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+    private Border _progressCard = null!;
 
     public PlaybooksPage(MainWindow main)
     {
@@ -34,6 +40,7 @@ public sealed class PlaybooksPage : UserControl
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { ImportFiles(f); e.Handled = true; } };
 
         body.Children.Add(_busy);
+        body.Children.Add(BuildProgressCard());
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
@@ -393,17 +400,18 @@ public sealed class PlaybooksPage : UserControl
 
     private async Task DownloadUpdateAsync(PlaybookEntry entry)
     {
-        SetBusy(true);
         try
         {
-            var r = await PlaybookUpdates.DownloadAsync(entry);
+            ShowProgress($"Downloading {entry.Title} update", "Downloading from GitHub…");
+            var r = await PlaybookUpdates.DownloadAsync(entry, new Progress<double>(f => UpdateProgress(f, "Downloading from GitHub…")));
+            HideProgress();
             LoadList(entry.Id);
             var fresh = PlaybookLibrary.Get(entry.Id)!;
             // Install = switch to the new version, after showing what changed. Cancelling keeps it downloaded.
             if (fresh.ActiveVersion != r.Version) SwitchVersion(fresh, r.Version);
         }
-        catch (Exception ex) { Dialog.Show(_main, "Download failed", ex.Message, DialogKind.Error); }
-        finally { SetBusy(false); }
+        catch (Exception ex) { HideProgress(); Dialog.Show(_main, "Download failed", ex.Message, DialogKind.Error); }
+        finally { HideProgress(); }
     }
 
     private void SwitchVersion(PlaybookEntry entry, string target)
@@ -431,14 +439,15 @@ public sealed class PlaybooksPage : UserControl
         if (unsupported > 0) notes.Add($"{unsupported} action(s) are not supported by Amethyst and will be skipped and reported.");
         notes.Add("Registry, service and scheduled task changes are backed up for rollback.");
         if (!Dialog.Confirm(_main, $"Apply {entry.Title} v{entry.ActiveVersion}?", "Only apply playbooks you trust.", "Apply", irreversible > 0 ? DialogKind.Warning : DialogKind.Question, notes)) return;
-        SetBusy(true);
+        ShowProgress($"Applying {entry.Title} v{entry.ActiveVersion}", "Waiting for administrator permission…");
         try
         {
             var job = new PlaybookApplyJob { Title = $"{entry.Title} v{entry.ActiveVersion}", PlaybookId = entry.Id, Version = entry.ActiveVersion, Options = entry.SelectedOptions, DisabledActions = entry.DisabledActions };
-            var result = await Jobs.RunAsync(_main, job, needsAdmin: true, wantsRestorePoint: true);
+            var result = await Jobs.RunAsync(_main, job, needsAdmin: true, wantsRestorePoint: true, new Progress<JobProgress>(UpdateProgress));
+            HideProgress();
             if (result != null) ShowApplyResult(entry, result);
         }
-        finally { SetBusy(false); ShowDetail(); }
+        finally { HideProgress(); ShowDetail(); }
     }
 
     private void Remove(PlaybookEntry entry)
@@ -450,4 +459,56 @@ public sealed class PlaybooksPage : UserControl
     }
 
     private void SetBusy(bool b) => _busy.Visibility = b ? Visibility.Visible : Visibility.Collapsed;
+
+    private Border BuildProgressCard()
+    {
+        _progressPercent.Foreground = Brushes2.Accent;
+        _progressStep.Foreground = Brushes2.Muted;
+        var head = new DockPanel();
+        DockPanel.SetDock(_progressPercent, Dock.Right);
+        head.Children.Add(_progressPercent);
+        head.Children.Add(_progressTitle);
+        var stack = new StackPanel();
+        stack.Children.Add(head);
+        stack.Children.Add(_progressBar);
+        stack.Children.Add(_progressStep);
+        _progressCard = Layout.Panel(stack, new Thickness(16, 14, 16, 14));
+        _progressCard.Margin = new Thickness(0, 0, 0, 12);
+        _progressCard.Visibility = Visibility.Collapsed;
+        return _progressCard;
+    }
+
+    private void ShowProgress(string title, string step)
+    {
+        _progressTitle.Text = title;
+        _progressStep.Text = step;
+        _progressPercent.Text = "";
+        _progressBar.IsIndeterminate = true;
+        _progressCard.Visibility = Visibility.Visible;
+        _listPanel.IsEnabled = _right.IsEnabled = false;
+    }
+
+    private void UpdateProgress(JobProgress p)
+    {
+        if (_progressCard.Visibility != Visibility.Visible) return;
+        if (p.Total <= 0) { _progressBar.IsIndeterminate = true; _progressPercent.Text = ""; _progressStep.Text = p.Step ?? ""; return; }
+        var step = p.Done < p.Total ? $"Action {p.Done + 1} of {p.Total}" + (string.IsNullOrWhiteSpace(p.Step) ? "" : "  ·  " + p.Step) : p.Step ?? "Finishing…";
+        UpdateProgress(p.Fraction, step);
+    }
+
+    private void UpdateProgress(double fraction, string step)
+    {
+        if (_progressCard.Visibility != Visibility.Visible) return; // a late report after the work finished
+        fraction = Math.Clamp(fraction, 0, 1);
+        _progressBar.IsIndeterminate = false;
+        _progressBar.Value = fraction;
+        _progressPercent.Text = $"{(int)Math.Round(fraction * 100)}%";
+        _progressStep.Text = step;
+    }
+
+    private void HideProgress()
+    {
+        _progressCard.Visibility = Visibility.Collapsed;
+        _listPanel.IsEnabled = _right.IsEnabled = true;
+    }
 }
