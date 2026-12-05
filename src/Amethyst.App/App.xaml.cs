@@ -17,10 +17,11 @@ public partial class App : Application
         var args = e.Args;
 
         // Elevated worker: run one job and exit, no window.
-        if (args.Length == 2 && args[0] == "--worker")
+        if (args.Length is 2 or 4 && args[0] == "--worker")
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var code = await Elevated.WorkerMainAsync(args[1]);
+            var hash = args.Length == 4 && args[2] == "--sha256" ? args[3] : null;
+            var code = await Elevated.WorkerMainAsync(args[1], hash);
             Shutdown(code);
             return;
         }

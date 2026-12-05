@@ -17,6 +17,29 @@ owner's PC:
 This confirms the changes compile and the existing behaviour covered by tests still holds. It does **not** test the
 fixes that need Windows or hardware (fixes 1, 2, 5 and 6); see the work queue.
 
+## Follow-up, 2026-12-05: remaining items fixed
+The owner asked for every remaining item to be fixed and pushed. These are on `audit/stability-fixes` (PR #1). As
+before, nothing ran on the owner's PC; the build and tests run on GitHub's runner (result below once it finishes).
+
+| # | Item | Fix | Status |
+| --- | --- | --- | --- |
+| 10 | Admin worker job file could be swapped between write and read (same-user TOCTOU) | The app passes the job's SHA-256 on the worker's command line (`--worker file --sha256 HEX`). The worker reads the file once, refuses it if the hash doesn't match or is missing, and parses exactly the bytes it checked. | Unit-tested (hash check); requires Windows VM testing (end to end) |
+| 11 | BIOS setting listed twice: only the first copy was edited | `NvramScript.Apply` edits every block with the same key and name, after checking the value fits all of them (all or none). `Holds` requires every copy to hold it. A change that no longer fits is now reported as not applied instead of aborting the whole apply. | Unit-tested; requires hardware testing |
+| 12 | Classic context menu: undo without a backup left the `{86ca1aa0…}` key, which can keep the classic menu | New optional `removeKeyIfEmpty` on a registry change: on undo without a backup, the named key is deleted once no value is left anywhere under it. Used by the classic context menu tweak. | Unit-tested; requires Windows VM testing (menu behaviour) |
+| 13 | "Restart Explorer" from an Amethyst run as administrator could start an elevated shell | When elevated, Amethyst no longer starts `explorer.exe` itself. It waits up to 8 s for Windows to restart the shell (AutoRestartShell), then tries a one-off scheduled task with limited rights, which is deleted afterwards. Only if both fail does it start Explorer directly, and it then says the shell may be elevated. | Static review only; requires Windows VM testing |
+| 14 | HKCR writes from the admin worker went to the administrator's classes when a standard user elevated with another account | When the job's user differs from the account the worker runs as, HKCR is resolved as the user sees it: their own `HKU\{sid}_Classes` key if it exists, otherwise `HKLM\SOFTWARE\Classes`. Same-account elevation is unchanged (it already merged the right user's classes). | Static review only; requires Windows VM testing with two accounts |
+| 15 | Processor limits were set for plugged in only | On PCs with a battery, the Power page shows separate on-battery sliders and sets the DC values too (`powercfg /setdcvalueindex`). Desktops are unchanged. The range rules moved into `PowerService.ClampLimits`. | Unit-tested (range rules); requires hardware testing (laptop) |
+
+**Not fixed: release signing.** The code already supports signed releases. What's missing is a key, and creating it
+means choosing who holds the private key and storing it as the `AMETHYST_SIGNING_KEY` repository secret. That's the
+owner's call and can't be undone quietly: once the public key ships in `AppInfo`, every later release must be signed
+or updates stop working. Steps are under Security findings.
+
+**Why this doesn't go further on the job file:** the app installs per user, so a program running as the same user can
+already change Amethyst's own files, and the playbook files the worker runs. The hash check closes the window between
+writing and reading the job. Fully protecting the rest would mean installing to Program Files, which is a bigger
+change for the owner to decide.
+
 ## Ground rules for this run
 
 - **Nothing from this project is executed on the owner's PC.** That includes the app, the installer, scripts and tests,
@@ -122,7 +145,7 @@ fixes that need Windows or hardware (fixes 1, 2, 5 and 6); see the work queue.
   compromised GitHub account. To fix: generate a key with `ReleaseTool keygen`, store the private key as the
   `AMETHYST_SIGNING_KEY` repository secret, and put the public key in `AppInfo`. This is the owner's decision, so it
   wasn't changed.
-- **The admin worker reads its job from the user-writable data folder.** It also runs playbook executables from the
+- **The admin worker reads its job from the user-writable data folder.** (Job file now hash-checked: fix 10.) It also runs playbook executables from the
   user's extracted copy. A program already running as the same user could swap a file between the app writing it
   and the worker reading it. Windows doesn't treat UAC as a security boundary, but this still lets same-user malware
   piggyback on a UAC prompt the user approved for something else. A proper fix needs folders with protected
@@ -145,15 +168,15 @@ fixes that need Windows or hardware (fixes 1, 2, 5 and 6); see the work queue.
     reads back afterwards.
   - Only the chosen lines of the script are edited.
   - Restoring a backup goes through the same reviewed diff.
-  - **Not fixed, needs hardware:** if a dump lists the same setting twice, only the first copy is edited. SCEWIN may
+  - **Fixed later (fix 11):** if a dump lists the same setting twice, only the first copy is edited. SCEWIN may
     apply the unchanged second copy. The read-back then honestly reports "Not written", so it's safe, but fixing it
     blind on firmware code isn't.
 - `SystemCommands`, `StartupManager`, `DnsService`, `PowerService`, `Maintenance`: arguments are validated, and the
   cleanup skips files in use and never follows junctions.
-  - Edge case, not changed: "Restart Explorer" starts `explorer.exe` from Amethyst's own process. If the user chose to
+  - Edge case, fixed later (fix 13): "Restart Explorer" starts `explorer.exe` from Amethyst's own process. If the user chose to
     run Amethyst as administrator, the new shell could run elevated. The app runs as the current user and installs
     per-user, so this only happens when the user explicitly elevates it.
-  - Power: processor limits are set for "plugged in" only, not battery.
+  - Power: processor limits are set for "plugged in" only, not battery. Fixed later (fix 15).
 - Updater:
   - It verifies the SHA-256 (and the GitHub digest) before running or extracting anything.
   - It checks the install folder is writable before a portable update.
@@ -189,9 +212,9 @@ Every changed line was read for compile errors:
   - Values are captured before every write.
   - Keys Amethyst created are removed on undo once they're empty.
   - When running as admin, HKCU is redirected to the signed-in user's own hive.
-  - Edge case: HKCR writes from the admin worker are not redirected.
+  - Edge case: HKCR writes from the admin worker are not redirected. Fixed later (fix 14).
 - **Tweak definitions:** the "Windows default" values used for undo without a backup match the standard values. One
-  edge case: undoing the classic context menu tweak without a backup deletes the value but leaves the
+  edge case (fixed later, fix 12): undoing the classic context menu tweak without a backup deletes the value but leaves the
   `InprocServer32` key, which may keep the classic menu. **Requires a Windows VM.**
 - **BIOS presets:** a setting is matched by name to every copy in the BIOS. This is on purpose, since AMI repeats
   some settings per memory channel, and each copy is shown in the review before anything is written.
@@ -207,3 +230,10 @@ Every changed line was read for compile errors:
    - `taskKill` against a protected process now reports a failure (fix 2).
 3. On NVIDIA hardware, check apply and rollback, including the new rollback read-back (fixes 5 and 6).
 4. Decide on release signing (see Security findings).
+5. In a Windows VM, also check the follow-up fixes:
+   - any admin job (a tweak that needs admin) still runs, which shows the job hash check works end to end (fix 10);
+   - undo the classic context menu tweak after deleting its backup, then restart Explorer: the new menu is back (fix 12);
+   - run Amethyst as administrator and use Restart Explorer: the new shell is not elevated, which you can check in Task Manager's "Elevated" column (fix 13);
+   - as a standard user elevating with another account, apply a playbook that writes HKCR (fix 14).
+6. On a laptop, set on-battery processor limits and confirm them in `powercfg /q` (fix 15).
+7. On a board whose SCEWIN dump repeats a setting, apply a change to it (fix 11).

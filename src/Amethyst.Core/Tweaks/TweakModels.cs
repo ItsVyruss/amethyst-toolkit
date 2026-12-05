@@ -93,6 +93,11 @@ public sealed class RegistryChange
     public string? Default { get; set; }
     /// <summary>Skip (report unavailable) when the key does not exist, e.g. a service not present on this PC.</summary>
     public bool RequireKey { get; set; }
+    /// <summary>
+    /// When undoing without a backup, also delete this key (with everything under it) once no value is left in it.
+    /// For tweaks where the key's mere existence changes behaviour, such as the classic context menu.
+    /// </summary>
+    public string? RemoveKeyIfEmpty { get; set; }
 
     public override string ToString() =>
         Delete ? $"Delete {Path}\\{Name}" : $"{Path}\\{(Name.Length == 0 ? "(Default)" : Name)} = {Value} ({Type})";

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Amethyst.Core.Infrastructure;
 using Microsoft.Win32;
 
 namespace Amethyst.Core.Registry;
@@ -58,15 +59,50 @@ public sealed class RegistryAccess
 {
     public string? UserSid { get; }
 
-    public RegistryAccess(string? userSid = null) => UserSid = userSid;
+    /// <summary>True when <see cref="UserSid"/> is someone other than the account this process runs as.</summary>
+    private readonly bool _otherUser;
 
-    private RegistryKey? OpenBase(RegistryLocation loc, out string subKey)
+    public RegistryAccess(string? userSid = null)
+    {
+        UserSid = userSid;
+        _otherUser = userSid != null && !string.Equals(userSid, Admin.CurrentUserSid, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private RegistryKey? OpenBase(RegistryLocation loc, out string subKey) => OpenBase(loc, out subKey, out _);
+
+    /// <param name="prefixParts">How many leading parts of <paramref name="subKey"/> were added by redirection.</param>
+    private RegistryKey OpenBase(RegistryLocation loc, out string subKey, out int prefixParts)
     {
         subKey = loc.SubKey;
+        prefixParts = 0;
+        static string Join(string a, string b) => b.Length > 0 ? a + "\\" + b : a;
         if (loc.Hive == RegistryHive.CurrentUser && UserSid != null)
         {
-            subKey = UserSid + (loc.SubKey.Length > 0 ? "\\" + loc.SubKey : "");
+            subKey = Join(UserSid, loc.SubKey);
+            prefixParts = 1;
             return RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+        }
+        if (loc.Hive == RegistryHive.ClassesRoot && _otherUser)
+        {
+            // HKCR is the user's classes laid over the machine's. When the admin worker runs as a different account
+            // (a standard user who typed an administrator's password), its own HKCR would show the administrator's
+            // classes, so build the signed-in user's view instead: their key where they have one, otherwise the
+            // machine's, which is also where Windows puts a new HKCR key.
+            var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+            var userSub = Join(UserSid + "_Classes", loc.SubKey);
+            using (var own = users.OpenSubKey(userSub))
+            {
+                if (own != null)
+                {
+                    subKey = userSub;
+                    prefixParts = 1;
+                    return users;
+                }
+            }
+            users.Dispose();
+            subKey = Join(@"SOFTWARE\Classes", loc.SubKey);
+            prefixParts = 2;
+            return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         }
         return RegistryKey.OpenBaseKey(loc.Hive, RegistryView.Registry64);
     }
@@ -99,8 +135,8 @@ public sealed class RegistryAccess
     {
         var before = Read(path, name);
         var loc = RegistryLocation.Parse(path);
-        using var root = OpenBase(loc, out var sub);
-        before.CreatedKey = FindTopmostMissing(root!, sub, loc, path);
+        using var root = OpenBase(loc, out var sub, out var prefixParts);
+        before.CreatedKey = FindTopmostMissing(root, sub, loc, prefixParts);
         using var key = root!.CreateSubKey(sub, writable: true)
             ?? throw new InvalidOperationException($"Could not open or create {path}");
         var regKind = TextToKind(kind);
@@ -130,6 +166,30 @@ public sealed class RegistryAccess
         }
         Delete(snap.Path, snap.Name);
         if (snap.CreatedKey != null) PruneEmpty(snap.Path, snap.CreatedKey);
+    }
+
+    /// <summary>Deletes a key and everything under it, but only if no value is left anywhere in it.</summary>
+    public bool DeleteKeyIfEmpty(string path)
+    {
+        var loc = RegistryLocation.Parse(path);
+        using var root = OpenBase(loc, out var sub);
+        using (var key = root!.OpenSubKey(sub))
+        {
+            if (key == null || HasValues(key)) return false;
+        }
+        root.DeleteSubKeyTree(sub, throwOnMissingSubKey: false);
+        return true;
+    }
+
+    private static bool HasValues(RegistryKey key)
+    {
+        if (key.ValueCount > 0) return true;
+        foreach (var child in key.GetSubKeyNames())
+        {
+            using var sub = key.OpenSubKey(child);
+            if (sub != null && HasValues(sub)) return true;
+        }
+        return false;
     }
 
     public bool DeleteKeyTree(string path)
@@ -180,10 +240,9 @@ public sealed class RegistryAccess
         using var _ = root!.CreateSubKey(sub, writable: true);
     }
 
-    private string? FindTopmostMissing(RegistryKey root, string sub, RegistryLocation loc, string originalPath)
+    private static string? FindTopmostMissing(RegistryKey root, string sub, RegistryLocation loc, int prefixLen)
     {
         var parts = sub.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        var prefixLen = UserSid != null && loc.Hive == RegistryHive.CurrentUser ? 1 : 0;
         for (var i = prefixLen + 1; i <= parts.Length; i++)
         {
             var partial = string.Join('\\', parts.Take(i));

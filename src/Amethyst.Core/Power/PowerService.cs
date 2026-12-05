@@ -82,16 +82,49 @@ public static partial class PowerService
         return new(minAc.Value, maxAc.Value, minDc ?? minAc.Value, maxDc ?? maxAc.Value);
     }
 
-    public static async Task SetProcessorStateAsync(Guid plan, int minPercent, int maxPercent)
+    /// <summary>
+    /// Sets the plugged-in limits, and the on-battery limits when given (only laptops and tablets have a battery).
+    /// </summary>
+    public static async Task SetProcessorStateAsync(Guid plan, int minPercent, int maxPercent, int? minBattery = null, int? maxBattery = null)
     {
-        minPercent = Math.Clamp(minPercent, 0, 100);
-        maxPercent = Math.Clamp(maxPercent, Math.Max(minPercent, 5), 100);
-        Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setacvalueindex {plan} {SubProcessor} {ProcMin} {minPercent}", TimeSpan.FromSeconds(20)), "set minimum processor state");
-        Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setacvalueindex {plan} {SubProcessor} {ProcMax} {maxPercent}", TimeSpan.FromSeconds(20)), "set maximum processor state");
+        var (minAc, maxAc) = ClampLimits(minPercent, maxPercent);
+        Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setacvalueindex {plan} {SubProcessor} {ProcMin} {minAc}", TimeSpan.FromSeconds(20)), "set minimum processor state");
+        Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setacvalueindex {plan} {SubProcessor} {ProcMax} {maxAc}", TimeSpan.FromSeconds(20)), "set maximum processor state");
+        if (minBattery != null && maxBattery != null)
+        {
+            var (minDc, maxDc) = ClampLimits(minBattery.Value, maxBattery.Value);
+            Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setdcvalueindex {plan} {SubProcessor} {ProcMin} {minDc}", TimeSpan.FromSeconds(20)), "set minimum processor state on battery");
+            Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setdcvalueindex {plan} {SubProcessor} {ProcMax} {maxDc}", TimeSpan.FromSeconds(20)), "set maximum processor state on battery");
+        }
         // Re-activating applies the change to the running plan.
         var active = (await ListAsync()).FirstOrDefault(p => p.Active);
         if (active?.Id == plan) await SetActiveAsync(plan);
     }
+
+    /// <summary>Both 0-100, and the maximum at least the minimum and never below 5% (which would make Windows crawl).</summary>
+    public static (int Min, int Max) ClampLimits(int minPercent, int maxPercent)
+    {
+        var min = Math.Clamp(minPercent, 0, 100);
+        return (min, Math.Clamp(maxPercent, Math.Max(min, 5), 100));
+    }
+
+    /// <summary>Whether this PC has a battery, so on-battery limits mean something.</summary>
+    public static bool HasBattery => GetSystemPowerStatus(out var s) && s.BatteryFlag != 128 && s.BatteryFlag != 255;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct SystemPowerStatus
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;          // 128: no system battery, 255: unknown
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
 
     private static void Check(ProcessResult r, string what)
     {

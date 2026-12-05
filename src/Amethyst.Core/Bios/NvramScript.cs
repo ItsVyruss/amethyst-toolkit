@@ -106,6 +106,8 @@ public sealed class NvramScript
     public string? UtilityVersion { get; }
     public IReadOnlyList<NvramSetting> Settings { get; }
     private readonly Dictionary<string, NvramSetting> _byKey;
+    /// <summary>Every copy of a setting: some BIOSes list the same question (same token and offset) more than once.</summary>
+    private readonly Dictionary<string, List<NvramSetting>> _copies;
 
     private static readonly Regex Field = new(@"^(?<name>[A-Za-z][A-Za-z0-9 ]*?)\s*=\s?(?<value>.*)$", RegexOptions.Compiled);
     private static readonly Regex OptionLine = new(@"^(?<lead>Options\s*=|\s+)(?<star>\*?)\[(?<code>[0-9A-Fa-f]+)\](?<label>.*?)(?<tail>\t//.*)?$", RegexOptions.Compiled);
@@ -127,7 +129,13 @@ public sealed class NvramScript
         }
         Settings = settings;
         _byKey = new Dictionary<string, NvramSetting>(StringComparer.OrdinalIgnoreCase);
-        foreach (var s in settings) _byKey.TryAdd(s.Key, s);
+        _copies = new Dictionary<string, List<NvramSetting>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in settings)
+        {
+            _byKey.TryAdd(s.Key, s);
+            if (!_copies.TryGetValue(s.Key, out var list)) _copies[s.Key] = list = [];
+            list.Add(s);
+        }
     }
 
     public static NvramScript Parse(string text)
@@ -148,6 +156,13 @@ public sealed class NvramScript
     public NvramScript Clone() => Parse(ToText());
 
     public NvramSetting? Find(string key) => _byKey.GetValueOrDefault(key);
+
+    /// <summary>
+    /// The copies of a setting a change applies to: every block with its key and name. They describe the same NVRAM
+    /// bytes, so all of them must carry the new value: SCEWIN would otherwise also import an unchanged copy.
+    /// </summary>
+    private List<NvramSetting> CopiesOf(BiosChange change) =>
+        _copies.GetValueOrDefault(change.Key)?.Where(s => s.Name.Equals(change.Name, StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
 
     /// <summary>Display name: SCEWIN keeps the setup screen's indentation and format codes such as "{a3#".</summary>
     public static string CleanName(string raw) => Regex.Replace(NameNoise.Replace(raw, ""), @"\s+", " ").Trim();
@@ -250,19 +265,36 @@ public sealed class NvramScript
     /// <summary>Applies a change (option code or number) to the matching setting. Returns false if it isn't there.</summary>
     public bool Apply(BiosChange change)
     {
-        var s = Find(change.Key);
-        if (s == null || !s.Name.Equals(change.Name, StringComparison.OrdinalIgnoreCase)) return false;
-        if (s.Kind == NvramKind.Options && change.ToCode != null) SetOption(s, change.ToCode);
-        else if (s.Kind == NvramKind.Number) SetNumber(s, change.To);
-        else return false;
+        var copies = CopiesOf(change);
+        var first = Find(change.Key);
+        if (copies.Count == 0 || first == null || !copies.Contains(first)) return false;
+        // Check every copy first, so a change is either made to all of them or to none.
+        foreach (var s in copies)
+        {
+            var ok = s.Kind == NvramKind.Options && change.ToCode != null
+                ? s.Options.Any(o => NvramSetting.SameCode(o.Code, change.ToCode))
+                : s.Kind == NvramKind.Number && ValidNumber(s, change.To, out _);
+            if (!ok) return false;
+        }
+        foreach (var s in copies)
+        {
+            if (s.Kind == NvramKind.Options) SetOption(s, change.ToCode!);
+            else SetNumber(s, change.To);
+        }
         return true;
     }
 
     /// <summary>True when the setting now holds the change's target value.</summary>
     public bool Holds(BiosChange change)
     {
-        var s = Find(change.Key);
-        if (s == null) return false;
+        var copies = CopiesOf(change);
+        // Every copy, or the first by key when the name no longer matches (reported as not written by the caller).
+        if (copies.Count == 0) return Find(change.Key) is { } only && Holds(only, change);
+        return copies.All(s => Holds(s, change));
+    }
+
+    private static bool Holds(NvramSetting s, BiosChange change)
+    {
         return s.Kind == NvramKind.Options
             ? change.ToCode != null && s.CurrentCode != null && NvramSetting.SameCode(s.CurrentCode, change.ToCode)
             : s.Value == change.To
