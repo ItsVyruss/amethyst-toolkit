@@ -6,6 +6,17 @@ Overnight audit, started 2026-12-04 22:45 EST. Deadline 2026-12-05 07:00 Eastern
 deadline. What's left is building, running the tests and testing on a VM or hardware, and all of that needs either
 permission to push a branch to GitHub's runner or a Windows VM. More static passes over the same code would add little.
 
+## Build and test result
+Branch `audit/stability-fixes` (commit 40f77a4) was built on GitHub's hosted Windows runner (Test build workflow,
+[run 47475848710](https://github.com/ItsVyruss/amethyst-toolkit/actions/runs/47475848710)), with nothing run on the
+owner's PC:
+- Compiles with no errors or warnings in the log.
+- **76/76 unit tests pass**, including the 2 new regression tests.
+- Publish, the portable zip and the installer all build.
+
+This confirms the changes compile and the existing behaviour covered by tests still holds. It does **not** test the
+fixes that need Windows or hardware (fixes 1, 2, 5 and 6); see the work queue.
+
 ## Ground rules for this run
 
 - **Nothing from this project is executed on the owner's PC.** That includes the app, the installer, scripts and tests,
@@ -190,7 +201,7 @@ Every changed line was read for compile errors:
   - The page is locked while SCEWIN runs.
 
 ## Work queue / next actions
-1. **Build and run the tests** on GitHub's runner (needs the owner's go-ahead to push a branch) or in a Windows VM.
+1. ~~Build and run the tests~~: done, 76/76 passing (see above).
 2. In a Windows VM, check:
    - a playbook rollback that includes a scheduled task finishes (fix 1);
    - `taskKill` against a protected process now reports a failure (fix 2).
