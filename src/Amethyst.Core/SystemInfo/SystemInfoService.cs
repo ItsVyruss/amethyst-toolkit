@@ -225,7 +225,7 @@ public static class Hardware
     {
         try
         {
-            using var k = Registry.LocalMachine.OpenSubKey(key);
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(key);
             return k?.GetValue(name)?.ToString() ?? "";
         }
         catch (Exception ex)

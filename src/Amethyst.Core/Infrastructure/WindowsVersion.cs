@@ -31,7 +31,7 @@ public static class WindowsVersion
     /// <summary>Opens and closes the key for each read, so no registry handle is left open.</summary>
     private static object? Value(string name)
     {
-        using var key = Registry.LocalMachine.OpenSubKey(Key);
+        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Key);
         return key?.GetValue(name);
     }
 }
