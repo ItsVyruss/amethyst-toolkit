@@ -15,7 +15,7 @@ public sealed record SearchHit(SearchEntry Entry, int Score, IReadOnlyList<(int 
 /// </summary>
 public sealed class SearchIndex
 {
-    private readonly List<(SearchEntry Entry, string Title, string Rest)> _items;
+    private readonly List<(SearchEntry Entry, string Title, string Other)> _items;
 
     public SearchIndex(IEnumerable<SearchEntry> entries)
     {
