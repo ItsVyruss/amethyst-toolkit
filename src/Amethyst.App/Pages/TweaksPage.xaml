@@ -4,6 +4,18 @@
              xmlns:app="clr-namespace:Amethyst.App">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Vis" />
+        <DataTemplate x:Key="TweakDetails">
+                                        <StackPanel Margin="14,6,0,0" app:Motion.RevealOnShow="True">
+                                            <TextBlock TextWrapping="Wrap" FontSize="12"><Run Text="Category  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CategoryTitle, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Impact  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding Impact, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Advice  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RecommendationText, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="When  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RestartText, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Works on  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CompatibilityText, Mode=OneWay}" /></TextBlock>
+                                            <Border Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,8,0,0">
+                                                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource Mono}" FontSize="11" />
+                                            </Border>
+                                        </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
     <DockPanel>
         <!-- Header -->
@@ -108,16 +120,18 @@
                                         </StackPanel>
                                         <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,0" FontSize="12.5" />
                                         <ToggleButton Style="{StaticResource DetailsToggle}" Content="Details" Margin="0,6,0,0" HorizontalAlignment="Left" IsChecked="{Binding Expanded}" />
-                                        <StackPanel Visibility="{Binding Expanded, Converter={StaticResource Vis}}" app:Motion.RevealOnShow="True" Margin="14,6,0,0">
-                                            <TextBlock TextWrapping="Wrap" FontSize="12"><Run Text="Category  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CategoryTitle, Mode=OneWay}" /></TextBlock>
-                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Impact  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding Impact, Mode=OneWay}" /></TextBlock>
-                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Advice  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RecommendationText, Mode=OneWay}" /></TextBlock>
-                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="When  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RestartText, Mode=OneWay}" /></TextBlock>
-                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Works on  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CompatibilityText, Mode=OneWay}" /></TextBlock>
-                                            <Border Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,8,0,0">
-                                                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource Mono}" FontSize="11" />
-                                            </Border>
-                                        </StackPanel>
+                                        <!-- Details are built only when opened: 58 rows each holding a hidden panel cost memory for nothing. -->
+                                        <ContentControl Content="{Binding}" Focusable="False">
+                                            <ContentControl.Style>
+                                                <Style TargetType="ContentControl">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Expanded}" Value="True">
+                                                            <Setter Property="ContentTemplate" Value="{StaticResource TweakDetails}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ContentControl.Style>
+                                        </ContentControl>
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="12" VerticalAlignment="Top" Margin="0,2,16,0" MaxWidth="220" TextWrapping="Wrap" TextAlignment="Right"
                                                ToolTip="{Binding State.Reason}" />
