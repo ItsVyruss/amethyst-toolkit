@@ -18,6 +18,19 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _trim =
         new(System.Windows.Threading.DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
 
+    /// <summary>
+    /// The default 1180×760 is larger than a small or highly scaled display (1366×768 at 125% leaves about
+    /// 1093×614), where the window used to open partly off-screen. Shrink it to the work area, minimums allowing.
+    /// </summary>
+    private void FitToScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, area.Width);
+        MinHeight = Math.Min(MinHeight, area.Height);
+        Width = Math.Max(MinWidth, Math.Min(Width, area.Width - 24));
+        Height = Math.Max(MinHeight, Math.Min(Height, area.Height - 24));
+    }
+
     private void ScheduleTrim()
     {
         _trim.Stop();
@@ -33,6 +46,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToScreen();
         SourceInitialized += (_, _) => Native.DarkTitleBar(this);
         VersionText.Text = $"v{AppInfo.Version}{(AppPaths.IsPortable ? "  portable" : "")}";
         var t = System.Diagnostics.Stopwatch.StartNew();
