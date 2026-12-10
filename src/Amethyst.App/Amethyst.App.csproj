@@ -25,6 +25,8 @@
     <!-- A small desktop app: no background GC thread, and no profile-guided re-jitting overhead. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
+    <!-- Precompiled code for the app and its libraries: less JIT work, and so less time and memory, at each launch. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Amethyst.Core\Amethyst.Core.csproj" />
