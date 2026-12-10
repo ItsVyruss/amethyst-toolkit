@@ -117,6 +117,10 @@ for ($i = 1; $i -le $Runs; $i++) {
     $firstFrameMs = -1
     $logLine = Get-ChildItem (Join-Path $data 'logs') -Filter *.log -ErrorAction SilentlyContinue | Get-Content | Select-String 'Startup: first frame (\d+) ms' | Select-Object -First 1
     if ($logLine) { $firstFrameMs = [int]$logLine.Matches[0].Groups[1].Value }
+    # Keep the app's own log of the first run, for diagnosis (window bounds, memory trims).
+    if ($ScreenshotDir -and $i -eq 1) {
+        Get-ChildItem (Join-Path $data 'logs') -Filter *.log -ErrorAction SilentlyContinue | Get-Content | Set-Content (Join-Path $ScreenshotDir 'app-log.txt')
+    }
 
     $exit = [Diagnostics.Stopwatch]::StartNew()
     [void]$p.CloseMainWindow()

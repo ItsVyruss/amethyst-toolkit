@@ -57,6 +57,8 @@ public partial class MainWindow : Window
             using var me = System.Diagnostics.Process.GetCurrentProcess();
             var sinceStart = (DateTime.Now - me.StartTime).TotalMilliseconds;
             Log.Info($"Startup: first frame {sinceStart:0} ms after launch (navigation and definitions {navMs} ms)");
+            var area = SystemParameters.WorkArea;
+            Log.Info($"Window {ActualWidth:0}x{ActualHeight:0} at {Left:0},{Top:0}; work area {area.Width:0}x{area.Height:0} at {area.Left:0},{area.Top:0}; DPI scale {System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX:0.##}");
         };
         Loaded += async (_, _) =>
         {
@@ -71,7 +73,10 @@ public partial class MainWindow : Window
             // Startup and page building leave short-lived garbage behind. Collect it once the app is quiet and give
             // the freed memory back to Windows, rather than holding it until the next allocation burst. A few ms,
             // once per quiet period; nothing ticks while the app is idle.
+            var before = GC.GetTotalMemory(false);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            Log.Info($"Memory trim: managed heap {before / 1048576.0:0.0} -> {GC.GetTotalMemory(false) / 1048576.0:0.0} MB in {sw.ElapsedMilliseconds} ms");
         };
         // Files dropped anywhere go to the right page.
         Drop += (_, e) =>
