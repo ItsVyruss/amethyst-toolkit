@@ -110,12 +110,17 @@ for ($i = 1; $i -le $Runs; $i++) {
     $tweakIdleCpuMs = PageIdleCpu 'Privacy*'
     $playbooksIdleCpuMs = PageIdleCpu 'Playbooks*'
 
+    # The app logs its own first-frame time (newer builds only).
+    $firstFrameMs = -1
+    $logLine = Get-ChildItem (Join-Path $data 'logs') -Filter *.log -ErrorAction SilentlyContinue | Get-Content | Select-String 'Startup: first frame (\d+) ms' | Select-Object -First 1
+    if ($logLine) { $firstFrameMs = [int]$logLine.Matches[0].Groups[1].Value }
+
     $exit = [Diagnostics.Stopwatch]::StartNew()
     [void]$p.CloseMainWindow()
     if (-not $p.WaitForExit(20000)) { $p.Kill(); $exitMs = -1 } else { $exitMs = $exit.ElapsedMilliseconds }
 
     $row = [pscustomobject]@{
-        label = $Label; run = $i; windowMs = $windowMs; readyMs = $readyMs
+        label = $Label; run = $i; windowMs = $windowMs; readyMs = $readyMs; firstFrameMs = $firstFrameMs
         idleWsMB = MB $idleWs; idlePrivateMB = MB $idlePrivate; idleCpuMs = $idleCpuMs; threads = $threads
         pages = $pages; tourMs = $tourMs; tourWsMB = MB $tourWs; tourPrivateMB = MB $tourPrivate; peakWsMB = MB $peakWs
         tweakIdleCpuMs = $tweakIdleCpuMs; playbooksIdleCpuMs = $playbooksIdleCpuMs; exitMs = $exitMs

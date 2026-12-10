@@ -20,6 +20,7 @@ function Median($rows, $field) {
 $metrics = [ordered]@{
     windowMs      = 'Launch to window (ms)'
     readyMs       = 'Launch to first idle (ms)'
+    firstFrameMs  = 'First frame, as logged by the app (ms)'
     idleWsMB      = 'Idle working set (MB)'
     idlePrivateMB = 'Idle private memory (MB)'
     idleCpuMs     = 'CPU used in 30 s idle (ms)'

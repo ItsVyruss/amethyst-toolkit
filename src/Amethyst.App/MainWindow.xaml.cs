@@ -35,7 +35,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         SourceInitialized += (_, _) => Native.DarkTitleBar(this);
         VersionText.Text = $"v{AppInfo.Version}{(AppPaths.IsPortable ? "  portable" : "")}";
+        var t = System.Diagnostics.Stopwatch.StartNew();
         BuildNavigation();
+        var navMs = t.ElapsedMilliseconds;
+        ContentRendered += (_, _) =>
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            var sinceStart = (DateTime.Now - me.StartTime).TotalMilliseconds;
+            Log.Info($"Startup: first frame {sinceStart:0} ms after launch (navigation and definitions {navMs} ms)");
+        };
         Loaded += async (_, _) =>
         {
             var files = App.StartupFiles;
