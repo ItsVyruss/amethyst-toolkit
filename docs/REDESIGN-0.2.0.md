@@ -76,9 +76,36 @@ Not released. Built and tested only on GitHub's Windows runner; nothing here has
   `PowerService.ActivePlan()` (powrprof, no process start).
 - 7 new tests (104 in total, all passing on the runner).
 
+## Benchmarks
+
+GitHub's Windows runner (Hyper-V VM, AMD EPYC, 2 cores), `tools/bench`, median of 5 interleaved runs of v0.1.9 and
+this build, run 48577844439. Absolute times vary between runner machines (an earlier run measured launch at 650 ms
+for both); compare the two columns of the same run.
+
+| Metric | v0.1.9 | 0.2.0 | Change |
+|---|---:|---:|---:|
+| Launch to window (ms) | 418 | 466 | +11% |
+| First frame, as logged by the app (ms) | 498 | 577 | +16% |
+| Idle working set (MB) | 110.0 | 121.2 | +10% |
+| Idle private memory (MB) | 36.1 | 40.0 | +11% |
+| CPU used in 30 s idle (ms) | 0 | 0 | |
+| Open every page (ms) | 128 | 119 | -7% |
+| Private memory after all pages (MB) | 40.3 | 49.0 | +22% |
+| Peak working set (MB) | 153.7 | 186.8 | +22% |
+| Close to exit (ms) | 45 | 47 | |
+
+Search on the runner: index of 103 items built in 36 ms the first time it opens, first query 3 ms.
+
+The two earlier runs differed on launch time (-2% and -1%) and first frame (+16% and -3%), so the startup
+difference is within the runner's noise; the memory increase is consistent across all three runs.
+"CPU in 20 s idle on a page" is 16 to 31 ms, one or two ticks of the Windows CPU clock (15.6 ms), and it is the
+one-shot memory trim that runs 4 s after a page change landing inside the measurement window; nothing polls.
+
 ## Known issues and limits
-- Memory is higher than v0.1.9 after visiting every page (see benchmarks). Windows Optimization builds all 58 rows at
-  once where the old pages built one category at a time, and the dashboard holds more. The 50 MB target from the
+- **Memory is higher than v0.1.9**: about +4 MB private at idle and +9 MB after visiting every page, peak working
+  set +33 MB (see benchmarks). Building tweak details only when opened didn't change it much; the cause hasn't been
+  profiled yet. Likely candidates are the dashboard (it now evaluates every area and keeps more UI) and Windows
+  Optimization building all 58 rows at once where the old pages built one category at a time. The 50 MB target from the
   brief is not met by either version; WPF's baseline alone is above it.
 - The playbook rows on the dashboard skip scheduled tasks (reading them starts schtasks.exe), so they can show
   "unverified" for task actions until you use Check status on the Playbooks page.
