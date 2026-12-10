@@ -10,6 +10,7 @@ public sealed class TweakItem : Observable
     private TweakState _state = TweakState.NotApplied;
     private bool _desired;
     private bool _expanded;
+    private bool _highlighted;
 
     public TweakItem(Tweak tweak) => Tweak = tweak;
 
@@ -22,6 +23,29 @@ public sealed class TweakItem : Observable
     public string RiskText => Tweak.Risk.ToString().ToUpperInvariant();
     public Brush RiskBrush => Tweak.Risk switch { Risk.Safe => Brushes2.Muted, Risk.Moderate => Brushes2.Warn, _ => Brushes2.Bad };
     public bool NeedsAdmin => Tweak.RequiresAdmin;
+    public string CategoryId => Tweak.Category?.Id ?? "";
+    public string CategoryTitle => Tweak.Category?.Title ?? "";
+    public bool RequiresRestart => Tweak.Restart != RestartRequirement.None;
+
+    /// <summary>Windows versions it applies to, and whether it needs administrator rights.</summary>
+    public string CompatibilityText
+    {
+        get
+        {
+            var builds = (Tweak.MinBuild, Tweak.MaxBuild) switch
+            {
+                (> 0, > 0) => $"Windows builds {Tweak.MinBuild} to {Tweak.MaxBuild}",
+                (> 0, _) => $"Windows build {Tweak.MinBuild} and later" + (Tweak.MinBuild >= 22000 ? " (Windows 11)" : ""),
+                (_, > 0) => $"Windows builds up to {Tweak.MaxBuild}",
+                _ => "Windows 10 and 11",
+            };
+            var supported = _state.Status == TweakStatus.Unavailable ? $"  ·  Not available here: {_state.Reason}" : "";
+            return builds + (NeedsAdmin ? "  ·  needs administrator rights" : "  ·  no administrator rights needed") + supported;
+        }
+    }
+
+    /// <summary>Set when search opens this tweak, to mark the row.</summary>
+    public bool Highlighted { get => _highlighted; set => Set(ref _highlighted, value); }
 
     public string ChangesText => string.Join("\n", Tweak.Registry.Select(r => r.ToString())
         .Concat(Tweak.Services.Select(s => $"Service {s.Name}: startup {s.Startup} (Windows default: {s.Default})"))
@@ -50,7 +74,7 @@ public sealed class TweakItem : Observable
         {
             _state = value;
             _desired = value.Status == TweakStatus.Applied;
-            Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle));
+            Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle)); Raise(nameof(CompatibilityText));
         }
     }
 
@@ -74,9 +98,9 @@ public sealed class TweakItem : Observable
         : _state.Status switch
         {
             TweakStatus.Applied => "Applied",
-            TweakStatus.Partial => "Partly applied",
-            TweakStatus.Unavailable => _state.Reason ?? "Unavailable",
-            TweakStatus.Error => "Could not read",
+            TweakStatus.Partial => "Needs attention: partly applied",
+            TweakStatus.Unavailable => "Unsupported",
+            TweakStatus.Error => "Unknown: couldn't read",
             _ => IsAction ? "" : "Not applied",
         };
 

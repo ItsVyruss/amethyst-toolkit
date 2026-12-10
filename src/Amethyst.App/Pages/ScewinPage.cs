@@ -108,6 +108,25 @@ public sealed class ScewinPage : UserControl
 
     private bool CanRun => _tool?.Usable == true && _hw.IsAmi;
 
+    /// <summary>Opens a preset (from search). Works before or after the page has loaded.</summary>
+    public void ShowPreset(string id)
+    {
+        _presetCategory = "All categories";
+        _presetId = id;
+        _tab = "presets";
+        if (IsLoaded) Go("presets");
+    }
+
+    /// <summary>Opens a setting from the saved read (from search), filtered to its name.</summary>
+    public void ShowSetting(string key, string name)
+    {
+        _filter = "All settings";
+        _search = name;
+        _settingKey = key;
+        _tab = "settings";
+        if (IsLoaded) Go("settings");
+    }
+
     private void RefreshAll()
     {
         _tool = Scewin.Locate();

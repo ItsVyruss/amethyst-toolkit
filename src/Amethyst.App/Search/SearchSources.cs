@@ -1,0 +1,103 @@
+using Amethyst.Core;
+using Amethyst.Core.Bios;
+using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Nvidia;
+using Amethyst.Core.Playbooks;
+using Amethyst.Core.Search;
+using Amethyst.Core.Tweaks;
+
+namespace Amethyst.App.Search;
+
+/// <summary>
+/// What the global search covers, gathered from the same sources the pages use. Built on a background thread the
+/// first time search opens after something may have changed, then kept until the next page change.
+/// </summary>
+public static class SearchSources
+{
+    /// <summary>Targets the window knows how to open (see MainWindow.OpenSearchResult).</summary>
+    public const string Page = "page", Optimization = "optimization", Playbook = "playbook", Gpu = "nvidia",
+        BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
+
+    public static List<SearchEntry> Build(IEnumerable<(string Key, string Title, string Description)> pages)
+    {
+        var list = new List<SearchEntry>();
+        void Safe(string what, Action add)
+        {
+            try { add(); }
+            catch (Exception ex) { Log.Warn($"Search: skipped {what}: {ex.Message}"); }
+        }
+
+        foreach (var (key, title, description) in pages) list.Add(new("Page", title, description, Page, key));
+
+        Safe("tweaks", () =>
+        {
+            foreach (var cat in DefinitionCatalog.Default.Categories)
+            {
+                var target = cat.Group == "app" ? cat.Id : Optimization;
+                foreach (var t in cat.Tweaks)
+                    list.Add(new(t.Kind == TweakKind.Action ? "Maintenance" : cat.Group == "app" ? cat.Title : "Windows · " + cat.Title,
+                        t.Name, t.Description, target, t.Id, t.Impact));
+            }
+        });
+
+        Safe("playbooks", () =>
+        {
+            foreach (var entry in PlaybookLibrary.All())
+            {
+                list.Add(new("Playbook", entry.Title, $"Version {entry.ActiveVersion}", Playbook, entry.Id, entry.Name));
+                var parsed = PlaybookLibrary.Load(entry.Id, entry.ActiveVersion);
+                foreach (var o in parsed.Config.Options)
+                    list.Add(new("Playbook option · " + entry.Title, o.Text is { Length: > 0 } t ? t : o.Name, o.Page, Playbook, entry.Id, o.Name));
+                foreach (var a in parsed.Actions)
+                    list.Add(new("Playbook entry · " + entry.Title, a.Summary, a.SourceFile, Playbook, entry.Id, a.Type));
+            }
+        });
+
+        Safe("GPU profiles", () =>
+        {
+            foreach (var p in NvidiaLibrary.Bundled().Concat(NvidiaLibrary.Imported()))
+                list.Add(new("GPU profile", p.Title, p.Description, Gpu, p.Id, p.FileName));
+        });
+
+        Safe("BIOS presets", () =>
+        {
+            foreach (var p in BiosPresets.All())
+                list.Add(new("BIOS preset", p.Title, p.Description, BiosPreset, p.Id, $"{p.Category} {p.Platform}"));
+        });
+
+        Safe("BIOS settings", () =>
+        {
+            if (BiosStore.LoadCurrent() is { } script)
+                foreach (var s in script.Settings)
+                    list.Add(new("BIOS setting", s.Name, s.Help, BiosSetting, s.Key, s.CurrentLabel));
+        });
+
+        list.AddRange(AppSettingsEntries());
+        list.AddRange(Docs());
+        return list;
+    }
+
+    private static IEnumerable<SearchEntry> AppSettingsEntries() =>
+    [
+        new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Settings, null, "update github release version"),
+        new("Setting", "Check playbooks for updates when Amethyst opens", "Uses each playbook's own GitHub source", Settings, null, "playbook update"),
+        new("Setting", "Offer a System Restore point before risky changes", "Asked before playbooks, moderate and advanced tweaks", Settings, null, "restore point backup"),
+        new("Setting", "Download and install update", "Install a newer Amethyst Toolkit release", Settings, null, "update upgrade"),
+        new("Setting", "Open data folder", "Settings, backups, imported profiles and logs", Settings, null, "backup folder"),
+        new("Setting", "Open logs", "Amethyst's log files", Settings, null, "log diagnostics"),
+    ];
+
+    private static IEnumerable<SearchEntry> Docs()
+    {
+        var root = $"https://github.com/{AppInfo.Repository}/blob/main/";
+        return
+        [
+            new("Documentation", "Amethyst Toolkit overview", "What the app does and how to use it (GitHub)", Url, root + "README.md", "readme help"),
+            new("Documentation", "Playbooks (.apbx)", "How Amethyst reads, applies and rolls back playbooks (GitHub)", Url, root + "docs/APBX_PROFILES.md", "apbx ame playbook help"),
+            new("Documentation", "NVIDIA profiles", "How .nip profiles are applied and backed up (GitHub)", Url, root + "docs/NVIDIA_PROFILES.md", "nip inspector gpu help"),
+            new("Documentation", "BIOS settings with SCEWIN", "Reading, backing up and changing BIOS settings (GitHub)", Url, root + "docs/SCEWIN.md", "bios nvram ami help"),
+            new("Documentation", "Adding tweaks", "How tweak definition files are written (GitHub)", Url, root + "docs/ADDING_TWEAKS.md", "definitions json help"),
+            new("Documentation", "Adding app modules", "Settings pages for apps such as Brave (GitHub)", Url, root + "docs/ADDING_APP_MODULES.md", "brave app help"),
+        ];
+    }
+}

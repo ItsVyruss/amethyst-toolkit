@@ -46,7 +46,16 @@ public sealed class NvidiaPage : UserControl
         body.Children.Add(grid);
         body.Children.Add(Layout.Section("Applied profiles and backups", 22));
         body.Children.Add(Layout.Panel(_backups));
-        Loaded += (_, _) => { LoadDriver(); LoadLibrary(); LoadBackups(); };
+        Loaded += (_, _) => { LoadDriver(); LoadLibrary(_select); LoadBackups(); };
+    }
+
+    private string? _select;
+
+    /// <summary>Selects a profile in the library (from search). Works before or after the page has loaded.</summary>
+    public void Select(string id)
+    {
+        _select = id;
+        if (IsLoaded) LoadLibrary(id);
     }
 
     private void LoadDriver()

@@ -49,9 +49,9 @@ public static class Native
         var hwnd = new WindowInteropHelper(window).EnsureHandle();
         var on = 1;
         DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));      // DWMWA_USE_IMMERSIVE_DARK_MODE
-        var caption = 0x000B0A0A;                                  // COLORREF for #0A0A0B
+        var caption = 0x000B0808;                                  // COLORREF for #08080B
         DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR (Win11; ignored on Win10)
-        var border = 0x00373131;                                   // #313137
+        var border = 0x002E2425;                                   // #25242E
         DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int));  // DWMWA_BORDER_COLOR
     }
 

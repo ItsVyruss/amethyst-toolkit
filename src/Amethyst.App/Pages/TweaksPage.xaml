@@ -7,18 +7,32 @@
     </UserControl.Resources>
     <DockPanel>
         <!-- Header -->
-        <Border DockPanel.Dock="Top" Padding="28,22,28,14">
+        <Border DockPanel.Dock="Top" Padding="28,20,28,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" x:Name="HeaderActions">
-                    <Button x:Name="RecommendedButton" Style="{StaticResource Secondary}" Content="Select recommended" Click="Recommended_Click" />
+                    <Button x:Name="RecommendedButton" Style="{StaticResource Secondary}" Content="Select recommended" Click="Recommended_Click"
+                            ToolTip="Switch on every recommended tweak shown. Nothing changes until you apply." />
                     <Button x:Name="ExplorerButton" Style="{StaticResource Secondary}" Content="Restart Explorer" Margin="8,0,0,0" Click="RestartExplorer_Click" Visibility="Collapsed" />
                 </StackPanel>
                 <StackPanel Margin="0,0,20,0">
                     <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" />
-                    <TextBlock x:Name="DescriptionText" Style="{StaticResource Muted}" Margin="0,4,0,0" MaxWidth="720" HorizontalAlignment="Left" />
+                    <TextBlock x:Name="DescriptionText" Style="{StaticResource Muted}" Margin="0,3,0,0" MaxWidth="720" HorizontalAlignment="Left" />
                 </StackPanel>
             </DockPanel>
         </Border>
+
+        <!-- Search, status filters and category -->
+        <StackPanel DockPanel.Dock="Top" Margin="28,0,28,10">
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="260" Height="28">
+                    <TextBox x:Name="SearchBox" Padding="26,4,6,4" TextChanged="Search_Changed" ToolTip="Search names, descriptions and impact" />
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Text.Muted}" Margin="9,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False" />
+                    <TextBlock x:Name="SearchHint" Text="Search this page" Foreground="{StaticResource Text.Muted}" FontSize="12.5" Margin="27,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                </Grid>
+                <ComboBox x:Name="CategoryBox" Width="190" Height="28" Margin="8,0,0,0" SelectionChanged="Category_Changed" Visibility="Collapsed" />
+            </StackPanel>
+            <WrapPanel x:Name="Filters" Margin="-1,8,0,0" />
+        </StackPanel>
 
         <!-- Pending changes bar -->
         <Border x:Name="PendingBar" DockPanel.Dock="Bottom" Background="{StaticResource Bg.Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="28,10" Visibility="Collapsed">
@@ -28,81 +42,103 @@
                     <Button Style="{StaticResource Primary}" Content="Apply changes" Margin="8,0,0,0" Click="Apply_Click" x:Name="ApplyButton" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="PendingText" Foreground="White" />
+                    <TextBlock x:Name="PendingText" Foreground="{StaticResource Text.Strong}" />
                     <TextBlock x:Name="PendingHint" Style="{StaticResource Muted}" FontSize="11.5" />
                 </StackPanel>
             </DockPanel>
         </Border>
         <ProgressBar x:Name="Busy" DockPanel.Dock="Bottom" app:Motion.Spin="True" Visibility="Collapsed" />
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
             <StackPanel>
                 <!-- App module banner (installed state, presets, notes) -->
                 <Border x:Name="AppBanner" Style="{StaticResource Panel}" Padding="14,12" Margin="0,0,0,14" Visibility="Collapsed">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="AppDot" Width="7" Height="7" Margin="0,0,8,0" />
-                            <TextBlock x:Name="AppStatus" Foreground="White" />
+                            <TextBlock x:Name="AppStatus" Foreground="{StaticResource Text.Strong}" />
                         </StackPanel>
                         <TextBlock x:Name="AppNote" Style="{StaticResource Muted}" FontSize="12" Margin="15,6,0,0" />
                         <WrapPanel x:Name="PresetPanel" Margin="15,10,0,0" />
                     </StackPanel>
                 </Border>
 
-                <!-- Extra section supplied by specific pages (e.g. DNS on Network) -->
+                <!-- Extra section supplied by specific categories (DNS on Network) -->
                 <ContentControl x:Name="ExtraSection" Focusable="False" />
 
-                <Border Style="{StaticResource Panel}" Padding="0">
-                    <ItemsControl x:Name="List">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="16,12,16,12" x:Name="Row" Background="Transparent">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border x:Name="PendingMark" Width="2" Background="{StaticResource Accent}" HorizontalAlignment="Left" Margin="-16,0,0,0" Visibility="{Binding IsPending, Converter={StaticResource Vis}}" />
-                                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold" />
-                                                <Border Style="{StaticResource Tag}" Margin="10,0,0,0" BorderBrush="{Binding RiskBrush}">
-                                                    <TextBlock Text="{Binding RiskText}" Style="{StaticResource Eyebrow}" FontSize="9.5" Foreground="{Binding RiskBrush}" />
-                                                </Border>
-                                                <TextBlock Text="Recommended" Foreground="{StaticResource Accent.Text}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                           Visibility="{Binding IsRecommended, Converter={StaticResource Vis}}" />
-                                                <TextBlock Text="&#xE7EF;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Text.Muted}" Margin="8,0,0,0"
-                                                           ToolTip="Needs administrator rights. Windows will ask for permission when you apply."
-                                                           Visibility="{Binding NeedsAdmin, Converter={StaticResource Vis}}" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,0" FontSize="12.5" />
-                                            <ToggleButton Style="{StaticResource DetailsToggle}" Content="Details" Margin="0,6,0,0" HorizontalAlignment="Left" IsChecked="{Binding Expanded}" />
-                                            <StackPanel Visibility="{Binding Expanded, Converter={StaticResource Vis}}" app:Motion.RevealOnShow="True" Margin="14,6,0,0">
-                                                <TextBlock TextWrapping="Wrap" FontSize="12"><Run Text="Impact  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding Impact, Mode=OneWay}" /></TextBlock>
-                                                <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Advice  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RecommendationText, Mode=OneWay}" /></TextBlock>
-                                                <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="When  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RestartText, Mode=OneWay}" /></TextBlock>
-                                                <Border Background="{StaticResource Bg.Input}" CornerRadius="4" Padding="8,6" Margin="0,8,0,0">
-                                                    <TextBlock Text="{Binding ChangesText}" Style="{StaticResource Mono}" FontSize="11" />
-                                                </Border>
-                                            </StackPanel>
+                <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" Margin="0,18,0,0" Visibility="Collapsed" />
+
+                <ItemsControl x:Name="List" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0">
+                    <ItemsControl.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="2,16,0,7">
+                                        <TextBlock Style="{StaticResource Eyebrow}" Foreground="{StaticResource Text.Soft}">
+                                            <Run Text="{Binding Name, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding ItemCount, Mode=OneWay}" Foreground="{StaticResource Text.Muted}" />
+                                        </TextBlock>
+                                    </Border>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ItemsControl.GroupStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="14,11,12,11" x:Name="Row" Background="Transparent">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="PendingMark" Width="2" Background="{StaticResource Accent}" HorizontalAlignment="Left" Margin="-14,0,0,0" Visibility="{Binding IsPending, Converter={StaticResource Vis}}" />
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text.Strong}" FontWeight="SemiBold" />
+                                            <Border Style="{StaticResource Tag}" Margin="10,0,0,0" BorderBrush="{Binding RiskBrush}">
+                                                <TextBlock Text="{Binding RiskText}" Style="{StaticResource Eyebrow}" FontSize="9.5" Foreground="{Binding RiskBrush}" />
+                                            </Border>
+                                            <TextBlock Text="Recommended" Foreground="{StaticResource Accent.Text}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                       Visibility="{Binding IsRecommended, Converter={StaticResource Vis}}" />
+                                            <TextBlock Text="&#xE777;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Text.Muted}" Margin="8,0,0,0"
+                                                       ToolTip="{Binding RestartText}" Visibility="{Binding RequiresRestart, Converter={StaticResource Vis}}" />
+                                            <TextBlock Text="&#xE7EF;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource Text.Muted}" Margin="8,0,0,0"
+                                                       ToolTip="Needs administrator rights. Windows will ask for permission when you apply."
+                                                       Visibility="{Binding NeedsAdmin, Converter={StaticResource Vis}}" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="12" VerticalAlignment="Top" Margin="0,2,16,0" MaxWidth="220" TextWrapping="Wrap" TextAlignment="Right" />
-                                        <CheckBox Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Desired}" IsEnabled="{Binding CanToggle}" VerticalAlignment="Top" Margin="0,1,0,0"
-                                                  Visibility="{Binding IsToggle, Converter={StaticResource Vis}}" />
-                                        <Button Grid.Column="2" Style="{StaticResource Secondary}" Content="Run" Padding="14,4" VerticalAlignment="Top" Tag="{Binding}" Click="Run_Click"
-                                                Visibility="{Binding IsAction, Converter={StaticResource Vis}}" />
-                                    </Grid>
-                                </Border>
-                                <DataTemplate.Triggers>
-                                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Row" Property="Background" Value="#0DFFFFFF" />
-                                    </Trigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,0" FontSize="12.5" />
+                                        <ToggleButton Style="{StaticResource DetailsToggle}" Content="Details" Margin="0,6,0,0" HorizontalAlignment="Left" IsChecked="{Binding Expanded}" />
+                                        <StackPanel Visibility="{Binding Expanded, Converter={StaticResource Vis}}" app:Motion.RevealOnShow="True" Margin="14,6,0,0">
+                                            <TextBlock TextWrapping="Wrap" FontSize="12"><Run Text="Category  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CategoryTitle, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Impact  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding Impact, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Advice  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RecommendationText, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="When  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding RestartText, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"><Run Text="Works on  " Foreground="{StaticResource Text.Muted}" /><Run Text="{Binding CompatibilityText, Mode=OneWay}" /></TextBlock>
+                                            <Border Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,8,0,0">
+                                                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource Mono}" FontSize="11" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="12" VerticalAlignment="Top" Margin="0,2,16,0" MaxWidth="220" TextWrapping="Wrap" TextAlignment="Right"
+                                               ToolTip="{Binding State.Reason}" />
+                                    <CheckBox Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Desired}" IsEnabled="{Binding CanToggle}" VerticalAlignment="Top" Margin="0,1,0,0"
+                                              ToolTip="Switch on to apply, off to revert. Changes apply together with Apply changes."
+                                              Visibility="{Binding IsToggle, Converter={StaticResource Vis}}" />
+                                    <Button Grid.Column="2" Style="{StaticResource Secondary}" Content="Run" Padding="14,4" VerticalAlignment="Top" Tag="{Binding}" Click="Run_Click"
+                                            Visibility="{Binding IsAction, Converter={StaticResource Vis}}" />
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Row" Property="Background" Value="#08FFFFFF" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding Highlighted}" Value="True">
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Dim}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

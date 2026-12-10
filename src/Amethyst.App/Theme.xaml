@@ -1,42 +1,45 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:Amethyst.App">
-    <!-- Palette from amethystoc.net: neutral near-blacks, purple only as an accent. -->
-    <Color x:Key="Ink950">#0A0A0B</Color>
-    <Color x:Key="Ink900">#111113</Color>
-    <Color x:Key="Ink850">#151517</Color>
-    <Color x:Key="Ink800">#1A1A1D</Color>
-    <Color x:Key="Ink700">#232327</Color>
-    <Color x:Key="Ink600">#313137</Color>
-    <Color x:Key="Ink500">#45454D</Color>
-    <Color x:Key="Mist400">#8E8E97</Color>
-    <Color x:Key="Mist300">#ADADB5</Color>
-    <Color x:Key="Mist200">#D4D4DA</Color>
-    <Color x:Key="Mist100">#EDEDF0</Color>
-    <Color x:Key="Amethyst300">#C4A5FF</Color>
-    <Color x:Key="Amethyst400">#A87DFF</Color>
-    <Color x:Key="Amethyst500">#8B5CF6</Color>
-    <Color x:Key="Amethyst600">#7440E8</Color>
-    <Color x:Key="Amethyst900">#2A1559</Color>
+    <!-- Design system. Near-black neutrals with a faint violet cast; amethyst purple only for actions, selection and
+         status. One accent, three surface levels, no gradients or glows. -->
+    <Color x:Key="Ink950">#08080B</Color>   <!-- window, sidebar, top bar -->
+    <Color x:Key="Ink900">#0C0C10</Color>   <!-- inputs -->
+    <Color x:Key="Ink850">#101014</Color>   <!-- panels -->
+    <Color x:Key="Ink800">#17171E</Color>   <!-- raised: popups, dialogs, selected rows -->
+    <Color x:Key="Ink700">#1E1D26</Color>   <!-- hover -->
+    <Color x:Key="Ink600">#25242E</Color>   <!-- borders -->
+    <Color x:Key="Ink500">#363442</Color>   <!-- strong borders, scrollbars -->
+    <Color x:Key="Mist400">#8A8996</Color>
+    <Color x:Key="Mist300">#B2B1BD</Color>
+    <Color x:Key="Mist200">#DCDBE3</Color>
+    <Color x:Key="Mist100">#F2F1F6</Color>
+    <Color x:Key="Amethyst300">#CDA4FB</Color>
+    <Color x:Key="Amethyst400">#B97CF9</Color>
+    <Color x:Key="Amethyst500">#A855F7</Color>
+    <Color x:Key="Amethyst600">#7C3AED</Color>
+    <Color x:Key="Amethyst900">#1D1330</Color>
 
     <SolidColorBrush x:Key="Bg.Sidebar" Color="{StaticResource Ink950}" />
-    <SolidColorBrush x:Key="Bg.Window" Color="{StaticResource Ink900}" />
-    <SolidColorBrush x:Key="Bg.Input" Color="{StaticResource Ink850}" />
-    <SolidColorBrush x:Key="Bg.Surface" Color="{StaticResource Ink800}" />
+    <SolidColorBrush x:Key="Bg.Window" Color="{StaticResource Ink950}" />
+    <SolidColorBrush x:Key="Bg.Input" Color="{StaticResource Ink900}" />
+    <SolidColorBrush x:Key="Bg.Surface" Color="{StaticResource Ink850}" />
+    <SolidColorBrush x:Key="Bg.Raised" Color="{StaticResource Ink800}" />
     <SolidColorBrush x:Key="Bg.Hover" Color="{StaticResource Ink700}" />
     <SolidColorBrush x:Key="Border" Color="{StaticResource Ink600}" />
     <SolidColorBrush x:Key="Border.Strong" Color="{StaticResource Ink500}" />
     <SolidColorBrush x:Key="Text" Color="{StaticResource Mist200}" />
-    <SolidColorBrush x:Key="Text.Strong" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Text.Strong" Color="{StaticResource Mist100}" />
     <SolidColorBrush x:Key="Text.Muted" Color="{StaticResource Mist400}" />
     <SolidColorBrush x:Key="Text.Soft" Color="{StaticResource Mist300}" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource Amethyst500}" />
     <SolidColorBrush x:Key="Accent.Hover" Color="{StaticResource Amethyst600}" />
     <SolidColorBrush x:Key="Accent.Text" Color="{StaticResource Amethyst300}" />
     <SolidColorBrush x:Key="Accent.Dim" Color="{StaticResource Amethyst900}" />
-    <SolidColorBrush x:Key="Status.Ok" Color="#5BC98A" />
-    <SolidColorBrush x:Key="Status.Warn" Color="#E3B341" />
-    <SolidColorBrush x:Key="Status.Bad" Color="#F2727F" />
+    <SolidColorBrush x:Key="Status.Ok" Color="#4FB985" />
+    <SolidColorBrush x:Key="Status.Warn" Color="#D3A44A" />
+    <SolidColorBrush x:Key="Status.Bad" Color="#DF6670" />
+    <SolidColorBrush x:Key="Overlay" Color="#B3050507" />
 
     <FontFamily x:Key="Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas</FontFamily>
@@ -44,12 +47,12 @@
 
     <!-- Text -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="18" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
     </Style>
@@ -79,7 +82,7 @@
         <Setter Property="Background" Value="{StaticResource Bg.Surface}" />
         <Setter Property="BorderBrush" Value="{StaticResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="4" />
     </Style>
     <Style x:Key="Tag" TargetType="Border">
         <Setter Property="BorderThickness" Value="1" />
@@ -93,9 +96,9 @@
     <Style x:Key="ButtonBase" TargetType="Button">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Padding" Value="12,5" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Foreground" Value="#EDEDF0" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{StaticResource Border.Strong}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -106,10 +109,10 @@
                     <!-- Motion: a faint highlight eases in on hover, and the button dips slightly while pressed. -->
                     <Grid local:Motion.PressScale="True">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </Border>
-                        <Border CornerRadius="5" Background="#FFFFFF" local:Motion.HoverOpacity="0.05" />
+                        <Border CornerRadius="4" Background="#FFFFFF" local:Motion.HoverOpacity="0.05" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
@@ -151,12 +154,12 @@
         </Style.Triggers>
     </Style>
     <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-        <Setter Property="Foreground" Value="#F7A3AB" />
-        <Setter Property="BorderBrush" Value="#66F2727F" />
-        <Setter Property="Background" Value="#14F2727F" />
+        <Setter Property="Foreground" Value="#EFA2A9" />
+        <Setter Property="BorderBrush" Value="#66DF6670" />
+        <Setter Property="Background" Value="#14DF6670" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#29F2727F" />
+                <Setter Property="Background" Value="#29DF6670" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -178,34 +181,129 @@
         </Setter>
     </Style>
 
-    <!-- Sidebar navigation item -->
+    <!-- Sidebar navigation item. In the collapsed sidebar (Shell.Compact) only the icon shows; the title is the tooltip. -->
     <Style x:Key="NavItem" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="GroupName" Value="Nav" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid x:Name="Root" Background="Transparent" Height="30" Margin="8,0">
+                    <Grid x:Name="Root" Background="Transparent" Height="32" Margin="8,1">
                         <!-- Hover background eases in (Motion); the checked background sits above it. -->
                         <Border CornerRadius="4" Background="{StaticResource Bg.Surface}" local:Motion.HoverOpacity="1" />
                         <Border x:Name="Bd" CornerRadius="4" Background="Transparent" />
-                        <Border x:Name="Marker" Width="2" HorizontalAlignment="Left" Margin="0,7" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="1" />
-                        <StackPanel Orientation="Horizontal" Margin="12,0,8,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="14" Width="22" Foreground="{StaticResource Text.Muted}" />
-                            <ContentPresenter VerticalAlignment="Center" />
+                        <Border x:Name="Marker" Width="2" HorizontalAlignment="Left" Margin="0,8" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="1" />
+                        <StackPanel x:Name="Row" Orientation="Horizontal" Margin="11,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="15" Width="22" Foreground="{StaticResource Text.Muted}" />
+                            <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="4,0,0,0" />
                         </StackPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="local:Shell.Compact" Value="True">
+                            <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Row" Property="Margin" Value="0" />
+                            <Setter TargetName="Row" Property="HorizontalAlignment" Value="Center" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Text.Soft}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
+                            <Setter TargetName="Bd" Property="BorderThickness" Value="1" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Hover}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
                             <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent.Text}" />
-                            <Setter Property="Foreground" Value="White" />
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Segmented filter (RadioButton): compact text with a count, used for status filters -->
+    <Style x:Key="FilterChip" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bd" CornerRadius="4" Padding="9,4" Margin="0,0,2,0" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Surface}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A whole list row that opens something: no chrome, hover tint -->
+    <Style x:Key="RowButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Border Background="#FFFFFF" local:Motion.HoverOpacity="0.03" />
+                            <ContentPresenter HorizontalAlignment="Stretch" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Square icon button for the top bar and sidebar -->
+    <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Text.Muted}" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid local:Motion.PressScale="True">
+                        <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" />
+                        <Border CornerRadius="4" Background="{StaticResource Bg.Hover}" local:Motion.HoverOpacity="1" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextBlock.FontFamily="{StaticResource Font.Icons}" TextBlock.FontSize="14" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -529,7 +627,7 @@
                             <Thumb x:Name="Thumb" Width="14" Height="14" Cursor="Hand">
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
-                                        <Ellipse x:Name="Dot" Fill="#EDEDF0" Stroke="{StaticResource Accent}" StrokeThickness="2" />
+                                        <Ellipse x:Name="Dot" Fill="{StaticResource Text.Strong}" Stroke="{StaticResource Accent}" StrokeThickness="2" />
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="Dot" Property="Fill" Value="White" />

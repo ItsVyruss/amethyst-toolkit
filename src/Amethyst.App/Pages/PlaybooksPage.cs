@@ -61,7 +61,16 @@ public sealed class PlaybooksPage : UserControl
                    + "It cannot run as TrustedInstaller like AME Wizard, and actions it doesn't support are listed, never faked. Registry, service and task changes can be rolled back; commands, file deletions and app removals cannot.",
             Style = (Style)FindResource("Muted"), FontSize = 11.5, Margin = new Thickness(0, 12, 0, 0),
         });
-        Loaded += (_, _) => LoadList();
+        Loaded += (_, _) => LoadList(_select);
+    }
+
+    private string? _select;
+
+    /// <summary>Opens a playbook (from search or the dashboard). Works before or after the page has loaded.</summary>
+    public void Select(string id)
+    {
+        _select = id;
+        if (IsLoaded) LoadList(id);
     }
 
     private void LoadList(string? select = null)
@@ -115,6 +124,9 @@ public sealed class PlaybooksPage : UserControl
         head.Children.Add(Layout.Muted($"by {conf.Username}  ·  version {entry.ActiveVersion}{(conf.Version != entry.ActiveVersion ? $" (playbook.conf says {conf.Version})" : "")}{(entry.LastApplied is { } la ? $"  ·  last applied {la:g}" : "  ·  never applied")}", 12));
         if (!string.IsNullOrWhiteSpace(conf.Description)) head.Children.Add(new TextBlock { Text = conf.Description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         _detail.Children.Add(head);
+
+        // What the PC shows for every action, read now
+        _detail.Children.Add(Block("STATUS ON THIS PC", StatusBlock(entry)));
 
         // Versions and updates
         _detail.Children.Add(Block("VERSIONS AND UPDATES", VersionsBlock(entry)));
@@ -177,6 +189,104 @@ public sealed class PlaybooksPage : UserControl
         _detail.Children.Add(buttons);
 
         _detail.Children.Add(Block("HISTORY", HistoryBlock(entry)));
+    }
+
+    // ---------- Status ----------
+
+    private static string StatusName(ItemStatus s) => s switch
+    {
+        ItemStatus.Applied => "Applied",
+        ItemStatus.RestartRequired => "Restart required",
+        ItemStatus.NotApplied => "Not applied",
+        ItemStatus.NeedsAttention => "Needs attention",
+        ItemStatus.Unsupported => "Unsupported",
+        _ => "Unknown",
+    };
+
+    private static System.Windows.Media.Brush StatusBrush(ItemStatus s) => s switch
+    {
+        ItemStatus.Applied => Brushes2.Ok,
+        ItemStatus.RestartRequired => Brushes2.Accent,
+        ItemStatus.NeedsAttention => Brushes2.Warn,
+        _ => Brushes2.Muted,
+    };
+
+    /// <summary>
+    /// Every action with what the PC shows for it. A quick check (registry and services) runs when the playbook is
+    /// opened; Check status also reads scheduled tasks. Only actions read back and found in place count as applied.
+    /// </summary>
+    private UIElement StatusBlock(PlaybookEntry entry)
+    {
+        var sp = new StackPanel();
+        var summary = new TextBlock { Text = "Reading this PC…", TextWrapping = TextWrapping.Wrap, Foreground = Brushes2.Muted };
+        var chips = new WrapPanel { Margin = new Thickness(-1, 8, 0, 6) };
+        var list = new ListBox { Style = (Style)FindResource("SelectList"), MaxHeight = 340, Visibility = Visibility.Collapsed };
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        var check = Layout.Button("Check status", "Secondary", (_, _) => { }, "Reads every registry value, service and scheduled task the playbook sets. Changes nothing.");
+        check.Margin = new Thickness(0, 4, 0, 0);
+        check.HorizontalAlignment = HorizontalAlignment.Left;
+        sp.Children.Add(summary);
+        sp.Children.Add(chips);
+        sp.Children.Add(list);
+        sp.Children.Add(check);
+
+        PlaybookStatusReport? report = null;
+        ItemStatus? filter = null;
+        var group = "pbstatus_" + entry.Id;
+
+        void Fill()
+        {
+            if (report == null) return;
+            list.Items.Clear();
+            foreach (var i in report.Items.Where(i => filter == null || i.Status == filter))
+            {
+                var g = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+                g.Children.Add(new TextBlock { Text = StatusName(i.Status), Foreground = StatusBrush(i.Status), FontSize = 11.5 });
+                var text = new StackPanel();
+                text.Children.Add(new TextBlock { Text = i.Summary, FontFamily = (System.Windows.Media.FontFamily)FindResource("Font.Mono"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brushes2.Get("Text") });
+                text.Children.Add(new TextBlock { Text = i.Detail + (i.Reversible ? "" : "  ·  can't be rolled back"), FontSize = 11, Foreground = Brushes2.Muted, TextWrapping = TextWrapping.Wrap });
+                Grid.SetColumn(text, 1); g.Children.Add(text);
+                list.Items.Add(new ListBoxItem { Content = g, Cursor = System.Windows.Input.Cursors.Arrow });
+            }
+            list.Visibility = list.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void Show(PlaybookStatusReport r)
+        {
+            report = r;
+            var unknown = r.Count(ItemStatus.Unknown);
+            summary.Foreground = Brushes2.Get("Text");
+            summary.Text = $"{r.InPlace} of {r.Applicable} actions that apply to this PC are in place" +
+                           (r.Count(ItemStatus.RestartRequired) > 0 ? $", {r.Count(ItemStatus.RestartRequired)} waiting for a restart" : "") +
+                           (unknown > 0 ? $". {unknown} can't be verified" + (r.Complete ? " (commands and removals leave nothing to read back)" : " yet: use Check status to read scheduled tasks too") : "") +
+                           $". Checked {r.Checked:t}.";
+            chips.Children.Clear();
+            void Chip(string label, ItemStatus? s, int n)
+            {
+                if (s != null && n == 0) return;
+                var rb = new RadioButton { Style = (Style)FindResource("FilterChip"), GroupName = group, Content = $"{label}  {n}", IsChecked = filter == s };
+                rb.Checked += (_, _) => { filter = s; Fill(); };
+                chips.Children.Add(rb);
+            }
+            Chip("All", null, r.Items.Count);
+            foreach (var s in Enum.GetValues<ItemStatus>()) Chip(StatusName(s), s, r.Count(s));
+            Fill();
+            Motion.Reveal(sp, 120);
+        }
+
+        async Task Run(bool full)
+        {
+            check.IsEnabled = false;
+            try { Show(await Task.Run(() => new PlaybookExecutor().StatusAsync(entry, includeTasks: full))); }
+            catch (Exception ex) { summary.Text = "Couldn't read the status: " + ex.Message; summary.Foreground = Brushes2.Warn; }
+            finally { check.IsEnabled = true; }
+        }
+
+        check.Click += async (_, _) => await Run(full: true);
+        _ = Run(full: false);
+        return sp;
     }
 
     private Border Block(string title, UIElement content)

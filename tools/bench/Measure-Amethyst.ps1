@@ -100,8 +100,9 @@ for ($i = 1; $i -le $Runs; $i++) {
     $tourWs = $p.WorkingSet64; $tourPrivate = $p.PrivateMemorySize64; $peakWs = $p.PeakWorkingSet64
 
     # Idle CPU while a page is open: the first tweak page, then Playbooks. Both hold a hidden busy bar.
-    function PageIdleCpu($match) {
-        $nav = $navs | Where-Object { $_.Current.Name -like $match } | Select-Object -First 1
+    function PageIdleCpu([string[]]$match) {
+        $nav = $null
+        foreach ($m in $match) { if (-not $nav) { $nav = $navs | Where-Object { $_.Current.Name -like $m } | Select-Object -First 1 } }
         if (-not $nav) { return -1 }
         $nav.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Start-Sleep -Seconds 4
@@ -110,7 +111,7 @@ for ($i = 1; $i -le $Runs; $i++) {
         $p.Refresh()
         return [math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)
     }
-    $tweakIdleCpuMs = PageIdleCpu 'Privacy*'
+    $tweakIdleCpuMs = PageIdleCpu 'Windows Optimization*','Privacy*'
     $playbooksIdleCpuMs = PageIdleCpu 'Playbooks*'
 
     # The app logs its own first-frame time (newer builds only).

@@ -22,6 +22,10 @@ public sealed class ActionRunResult
     public string? SkipKind { get; set; }
     /// <summary>What the PC should look like while this change is still in place (used by "Check now").</summary>
     public List<StateCheck>? Checks { get; set; }
+    /// <summary>Result of the last check of this action: "inPlace", "changed", "unreadable" or "notCheckable".
+    /// Empty until the run is checked.</summary>
+    public string? State { get; set; }
+    public string? StateDetail { get; set; }
 
     public bool SkippedOnThisPc => Outcome == ActionOutcome.Skipped && SkipKind is "missing" or "protected";
 }
@@ -90,7 +94,7 @@ public sealed class PlaybookRun
 /// is reported as unsupported, never silently skipped. Registry, service and scheduled task changes are
 /// backed up for rollback; file deletions, process runs and app removals cannot be undone.
 /// </summary>
-public sealed class PlaybookExecutor
+public sealed partial class PlaybookExecutor
 {
     public static readonly HashSet<string> Supported = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -516,19 +520,26 @@ public sealed class PlaybookExecutor
                 definitions ??= LoadDefinitions(run);
                 checks = definitions.TryGetValue(action.Index, out var def) ? ExpectedState(def, action.Message) : [];
             }
-            if (checks.Count == 0) { report.NotCheckable++; continue; }
+            if (checks.Count == 0) { report.NotCheckable++; action.State = "notCheckable"; action.StateDetail = null; continue; }
             report.Total++;
             try
             {
                 var off = new List<string>();
                 foreach (var c in checks)
                     if (await Describe(c, ct) is { } problem) off.Add(problem);
-                if (off.Count == 0) report.InPlace++;
-                else report.Reverted.Add($"{action.Summary}: {string.Join("; ", off)}");
+                if (off.Count == 0) { report.InPlace++; action.State = "inPlace"; action.StateDetail = null; }
+                else
+                {
+                    report.Reverted.Add($"{action.Summary}: {string.Join("; ", off)}");
+                    action.State = "changed";
+                    action.StateDetail = string.Join("; ", off);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 report.Unknown.Add($"{action.Summary}: couldn't read it ({TweakEngine.Friendly(ex)})");
+                action.State = "unreadable";
+                action.StateDetail = TweakEngine.Friendly(ex);
             }
         }
         run.LastCheck = report;
