@@ -62,7 +62,9 @@ public sealed class ScewinPage : UserControl
         AllowDrop = true;
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { ImportFiles(f); e.Handled = true; } };
 
-        _busy.Children.Add(new ProgressBar { IsIndeterminate = true, Width = 140, Height = 4, VerticalAlignment = VerticalAlignment.Center });
+        var spinner = new ProgressBar { Width = 140, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+        Motion.SetSpin(spinner, true);
+        _busy.Children.Add(spinner);
         _busy.Children.Add(_busyText);
         body.Children.Add(_busy);
         body.Children.Add(Layout.Panel(_status));

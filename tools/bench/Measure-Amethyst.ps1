@@ -16,6 +16,7 @@
     threads        thread count while idle
     tourMs         time to open every page in turn, waiting for each to settle
     tourWsMB / tourPrivateMB / peakWsMB   memory after visiting every page
+    tweakIdleCpuMs / playbooksIdleCpuMs   CPU used in 20 s with that page open and nothing happening
     exitMs         close request until the process has exited
 #>
 param(
@@ -95,6 +96,20 @@ for ($i = 1; $i -le $Runs; $i++) {
     $p.Refresh()
     $tourWs = $p.WorkingSet64; $tourPrivate = $p.PrivateMemorySize64; $peakWs = $p.PeakWorkingSet64
 
+    # Idle CPU while a page is open: the first tweak page, then Playbooks. Both hold a hidden busy bar.
+    function PageIdleCpu($match) {
+        $nav = $navs | Where-Object { $_.Current.Name -like $match } | Select-Object -First 1
+        if (-not $nav) { return -1 }
+        $nav.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Start-Sleep -Seconds 4
+        $p.Refresh(); $c0 = $p.TotalProcessorTime
+        Start-Sleep -Seconds 20
+        $p.Refresh()
+        return [math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)
+    }
+    $tweakIdleCpuMs = PageIdleCpu 'Privacy*'
+    $playbooksIdleCpuMs = PageIdleCpu 'Playbooks*'
+
     $exit = [Diagnostics.Stopwatch]::StartNew()
     [void]$p.CloseMainWindow()
     if (-not $p.WaitForExit(20000)) { $p.Kill(); $exitMs = -1 } else { $exitMs = $exit.ElapsedMilliseconds }
@@ -102,7 +117,8 @@ for ($i = 1; $i -le $Runs; $i++) {
     $row = [pscustomobject]@{
         label = $Label; run = $i; windowMs = $windowMs; readyMs = $readyMs
         idleWsMB = MB $idleWs; idlePrivateMB = MB $idlePrivate; idleCpuMs = $idleCpuMs; threads = $threads
-        pages = $pages; tourMs = $tourMs; tourWsMB = MB $tourWs; tourPrivateMB = MB $tourPrivate; peakWsMB = MB $peakWs; exitMs = $exitMs
+        pages = $pages; tourMs = $tourMs; tourWsMB = MB $tourWs; tourPrivateMB = MB $tourPrivate; peakWsMB = MB $peakWs
+        tweakIdleCpuMs = $tweakIdleCpuMs; playbooksIdleCpuMs = $playbooksIdleCpuMs; exitMs = $exitMs
     }
     $row | Format-List | Out-String | Write-Host
     $results += $row

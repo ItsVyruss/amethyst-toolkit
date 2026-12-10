@@ -28,6 +28,8 @@ $metrics = [ordered]@{
     tourWsMB      = 'Working set after all pages (MB)'
     tourPrivateMB = 'Private memory after all pages (MB)'
     peakWsMB      = 'Peak working set (MB)'
+    tweakIdleCpuMs = 'CPU used in 20 s idle on a tweak page (ms)'
+    playbooksIdleCpuMs = 'CPU used in 20 s idle on Playbooks (ms)'
     exitMs        = 'Close to exit (ms)'
 }
 

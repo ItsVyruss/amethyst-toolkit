@@ -64,6 +64,46 @@ public static class Motion
         bar.BeginAnimation(RangeBase.ValueProperty, new DoubleAnimation(value, TimeSpan.FromMilliseconds(220)) { EasingFunction = Out }, HandoffBehavior.SnapshotAndReplace);
     }
 
+    /// <summary>Set on an element that is shown and hidden (e.g. expandable details): it fades in each time it appears.</summary>
+    public static readonly DependencyProperty RevealOnShowProperty = DependencyProperty.RegisterAttached(
+        "RevealOnShow", typeof(bool), typeof(Motion), new PropertyMetadata(false, (d, e) =>
+        {
+            if (d is UIElement el && e.NewValue is true)
+                el.IsVisibleChanged += (_, v) => { if (v.NewValue is true) Reveal(el); };
+        }));
+
+    public static void SetRevealOnShow(DependencyObject d, bool value) => d.SetValue(RevealOnShowProperty, value);
+    public static bool GetRevealOnShow(DependencyObject d) => (bool)d.GetValue(RevealOnShowProperty);
+
+    // ---- Busy bars ----
+
+    /// <summary>
+    /// Use instead of ProgressBar.IsIndeterminate. WPF keeps an indeterminate bar's animation running even while
+    /// the bar is collapsed, waking the CPU every frame for something nobody sees. With Spin, the bar is only
+    /// indeterminate while it's actually visible.
+    /// </summary>
+    public static readonly DependencyProperty SpinProperty = DependencyProperty.RegisterAttached(
+        "Spin", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnSpin));
+
+    public static void SetSpin(DependencyObject d, bool value) => d.SetValue(SpinProperty, value);
+    public static bool GetSpin(DependencyObject d) => (bool)d.GetValue(SpinProperty);
+
+    private static readonly DependencyProperty SpinHookedProperty = DependencyProperty.RegisterAttached(
+        "SpinHooked", typeof(bool), typeof(Motion), new PropertyMetadata(false));
+
+    private static void OnSpin(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not System.Windows.Controls.ProgressBar bar) return;
+        if (!(bool)bar.GetValue(SpinHookedProperty))
+        {
+            bar.SetValue(SpinHookedProperty, true);
+            bar.IsVisibleChanged += (_, _) => ApplySpin(bar);
+        }
+        ApplySpin(bar);
+    }
+
+    private static void ApplySpin(System.Windows.Controls.ProgressBar bar) => bar.IsIndeterminate = GetSpin(bar) && bar.IsVisible;
+
     // ---- Hover and press, for control templates ----
 
     /// <summary>

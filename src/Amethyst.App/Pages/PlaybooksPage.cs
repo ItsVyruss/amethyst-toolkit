@@ -20,7 +20,7 @@ public sealed class PlaybooksPage : UserControl
     private FrameworkElement _listPanel = null!;
     private FrameworkElement _right = null!;
     private readonly StackPanel _detail = new();
-    private readonly ProgressBar _busy = new() { IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
+    private readonly ProgressBar _busy = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
     // Progress card for applying a playbook or downloading an update: title, percentage, bar and current step.
     private readonly TextBlock _progressTitle = new() { FontWeight = FontWeights.SemiBold, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _progressPercent = new() { FontWeight = FontWeights.SemiBold, FontSize = 13.5, Margin = new Thickness(12, 0, 0, 0) };
@@ -39,6 +39,7 @@ public sealed class PlaybooksPage : UserControl
         AllowDrop = true;
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { ImportFiles(f); e.Handled = true; } };
 
+        Motion.SetSpin(_busy, true);
         body.Children.Add(_busy);
         body.Children.Add(BuildProgressCard());
         var grid = new Grid();
@@ -483,15 +484,18 @@ public sealed class PlaybooksPage : UserControl
         _progressTitle.Text = title;
         _progressStep.Text = step;
         _progressPercent.Text = "";
-        _progressBar.IsIndeterminate = true;
+        Motion.SetSpin(_progressBar, true);
+        _progressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
+        _progressBar.Value = 0;
         _progressCard.Visibility = Visibility.Visible;
+        Motion.Reveal(_progressCard);
         _listPanel.IsEnabled = _right.IsEnabled = false;
     }
 
     private void UpdateProgress(JobProgress p)
     {
         if (_progressCard.Visibility != Visibility.Visible) return;
-        if (p.Total <= 0) { _progressBar.IsIndeterminate = true; _progressPercent.Text = ""; _progressStep.Text = p.Step ?? ""; return; }
+        if (p.Total <= 0) { Motion.SetSpin(_progressBar, true); _progressPercent.Text = ""; _progressStep.Text = p.Step ?? ""; return; }
         var step = p.Done < p.Total ? $"Action {p.Done + 1} of {p.Total}" + (string.IsNullOrWhiteSpace(p.Step) ? "" : "  ·  " + p.Step) : p.Step ?? "Finishing…";
         UpdateProgress(p.Fraction, step);
     }
@@ -500,8 +504,8 @@ public sealed class PlaybooksPage : UserControl
     {
         if (_progressCard.Visibility != Visibility.Visible) return; // a late report after the work finished
         fraction = Math.Clamp(fraction, 0, 1);
-        _progressBar.IsIndeterminate = false;
-        _progressBar.Value = fraction;
+        Motion.SetSpin(_progressBar, false);
+        Motion.SetProgress(_progressBar, fraction);
         _progressPercent.Text = $"{(int)Math.Round(fraction * 100)}%";
         _progressStep.Text = step;
     }
@@ -509,6 +513,7 @@ public sealed class PlaybooksPage : UserControl
     private void HideProgress()
     {
         _progressCard.Visibility = Visibility.Collapsed;
+        Motion.SetSpin(_progressBar, false);
         _listPanel.IsEnabled = _right.IsEnabled = true;
     }
 }

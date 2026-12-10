@@ -106,6 +106,7 @@ public sealed class Dialog : Window
         buttons.Children.Add(ok);
         root.Children.Add(buttons);
         Content = root;
+        Loaded += (_, _) => Motion.Reveal(root, 120);
     }
 
     public static void Show(Window? owner, string title, string message, DialogKind kind = DialogKind.Info, IEnumerable<string>? details = null)
