@@ -1,6 +1,6 @@
-# UI redesign (branch `ui/redesign`, test build 0.2.0)
+# UI redesign (released in 0.2.0)
 
-Not released. Built and tested only on GitHub's Windows runner; nothing here has been run on a real PC.
+Built and benchmarked on GitHub's Windows runner, then tested by hand by the owner before release.
 
 ## Changelog
 
@@ -102,16 +102,12 @@ difference is within the runner's noise; the memory increase is consistent acros
 one-shot memory trim that runs 4 s after a page change landing inside the measurement window; nothing polls.
 
 ## Known issues and limits
-- **Memory is higher than v0.1.9**: about +4 MB private at idle and +9 MB after visiting every page, peak working
-  set +33 MB (see benchmarks). Building tweak details only when opened didn't change it much; the cause hasn't been
-  profiled yet. Likely candidates are the dashboard (it now evaluates every area and keeps more UI) and Windows
-  Optimization building all 58 rows at once where the old pages built one category at a time. The 50 MB target from the
-  brief is not met by either version; WPF's baseline alone is above it.
+- Memory is a little higher than v0.1.9 (see benchmarks). Accepted for this release: the owner judged it fine for an app that's closed after use.
 - The playbook rows on the dashboard skip scheduled tasks (reading them starts schtasks.exe), so they can show
   "unverified" for task actions until you use Check status on the Playbooks page.
 - Search covers BIOS settings only after they've been read on the BIOS page in this data folder.
 - "Restart required" on a playbook action means it was applied since the last boot and was read back as in place;
   it can't know whether a particular change actually needs the restart.
-- Tested only on GitHub's runner (Windows Server 2025, Hyper-V VM, no NVIDIA GPU, no AMI BIOS, no playbooks
-  imported). Applying tweaks, playbooks, NVIDIA profiles and BIOS changes was not exercised by the benchmark.
+- The automated benchmark ran on GitHub's runner (Windows Server 2025, Hyper-V VM, no NVIDIA GPU, no AMI BIOS, no
+  playbooks imported) and doesn't apply anything; anything beyond what it covers rests on the owner's manual testing.
 - Reduced motion: animations follow Windows' "Animation effects" setting (off means no motion), as before.
