@@ -39,8 +39,11 @@ function MB($bytes) { [math]::Round($bytes / 1MB, 1) }
 function Save-Screenshot($process, $path) {
     Add-Type -Namespace Bench -Name Win -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out RECT r);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@ -ErrorAction SilentlyContinue
+    # Window coordinates and the screen copy must both be in physical pixels, or a scaled display crops the shot.
+    [void][Bench.Win]::SetProcessDPIAware()
     $r = New-Object Bench.Win+RECT
     [void][Bench.Win]::GetWindowRect($process.MainWindowHandle, [ref]$r)
     $w = $r.R - $r.L; $h = $r.B - $r.T
