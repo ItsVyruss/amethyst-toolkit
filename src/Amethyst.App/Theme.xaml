@@ -247,14 +247,13 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
                         <Border x:Name="Track" Width="34" Height="18" CornerRadius="9" Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" />
-                        <Ellipse x:Name="Knob" Width="10" Height="10" Fill="{StaticResource Text.Muted}" HorizontalAlignment="Left" Margin="5,0,0,0" />
+                        <Ellipse x:Name="Knob" Width="10" Height="10" Fill="{StaticResource Text.Muted}" HorizontalAlignment="Left" Margin="5,0,0,0" local:Motion.SlideOnCheck="14" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Accent}" />
                             <Setter TargetName="Knob" Property="Fill" Value="White" />
-                            <Setter TargetName="Knob" Property="Margin" Value="19,0,0,0" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Text.Muted}" />

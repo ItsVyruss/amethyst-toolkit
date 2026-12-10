@@ -165,6 +165,38 @@ public static class Motion
     }
 
     /// <summary>Runs <paramref name="hook"/> once, with the control that owns this template part.</summary>
+    /// <summary>
+    /// For a switch template's knob: slides it this many px to the right while the owning toggle is checked.
+    /// Only a flip by the user animates, so pages don't open with every switch sliding into place.
+    /// </summary>
+    public static readonly DependencyProperty SlideOnCheckProperty = DependencyProperty.RegisterAttached(
+        "SlideOnCheck", typeof(double), typeof(Motion), new PropertyMetadata(double.NaN, OnSlideOnCheck));
+
+    public static void SetSlideOnCheck(DependencyObject d, double value) => d.SetValue(SlideOnCheckProperty, value);
+    public static double GetSlideOnCheck(DependencyObject d) => (double)d.GetValue(SlideOnCheckProperty);
+
+    private static void OnSlideOnCheck(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement knob || e.NewValue is not double distance || double.IsNaN(distance)) return;
+        var shift = new TranslateTransform();
+        knob.RenderTransform = shift;
+        Attach(knob, owner =>
+        {
+            if (owner is not System.Windows.Controls.Primitives.ToggleButton toggle) return;
+            shift.X = toggle.IsChecked == true ? distance : 0;
+            // Slide only when the user flips it; state loaded or set in code (a refresh, a preset) just snaps.
+            toggle.Checked += (_, _) => Slide(shift, distance, toggle.IsMouseOver || toggle.IsKeyboardFocused);
+            toggle.Unchecked += (_, _) => Slide(shift, 0, toggle.IsMouseOver || toggle.IsKeyboardFocused);
+            toggle.Indeterminate += (_, _) => Slide(shift, 0, false);
+        });
+    }
+
+    private static void Slide(TranslateTransform shift, double to, bool animate)
+    {
+        if (!Enabled || !animate) { shift.BeginAnimation(TranslateTransform.XProperty, null); shift.X = to; return; }
+        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(140)) { EasingFunction = Out }, HandoffBehavior.SnapshotAndReplace);
+    }
+
     private static void Attach(FrameworkElement part, Action<FrameworkElement> hook)
     {
         if (part.TemplatedParent is FrameworkElement owner) { hook(owner); return; }
