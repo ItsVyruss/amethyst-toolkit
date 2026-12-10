@@ -98,6 +98,10 @@ A preset is a list of setting names and values:
 - `value`: an option label (`Disabled`), an exact option code (`[00]` or `0x0`), or a number (decimal or `0x` hex).
 - `note` (optional): a warning shown under the entry. `section` (optional): a heading the entry is listed under.
 - `author` (optional): who wrote the preset, when it isn't Amethyst.
+- `optIn` (optional, per entry): the change starts unticked in the review, for settings that only suit some PCs.
+- `preserveOverclocks` (optional): the preset never changes overclocking or memory-training settings, even if it lists
+  one. This covers clocks, ratios, voltages, PBO, Curve Optimizer, EXPO, timings, Memory Context Restore and Power Down.
+  The bundled AMD preset uses it; see [AMD_BIOS_PROFILE.md](AMD_BIOS_PROFILE.md).
 
 Labels match ignoring case and spaces (`1kb` finds `1 KB`), and `Enabled`/`Disabled` find `Enable`/`Disable`, but only when exactly one option matches that way. Anything else counts as not offered rather than guessed.
 

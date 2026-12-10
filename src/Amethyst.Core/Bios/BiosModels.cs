@@ -84,6 +84,20 @@ public static class BiosRisks
     }
 
     public static bool IsSecurity(string name) => Rules[0].Pattern.IsMatch(name);
+
+    /// <summary>
+    /// Overclocking and memory-training settings that a preset with PreserveOverclocks must never touch: CPU and
+    /// memory clocks, ratios and voltages, PBO and Curve Optimizer, power limits, EXPO/XMP, memory timings, and the
+    /// settings that decide how memory is trained (context restore, power down, gear down). Broad on purpose.
+    /// </summary>
+    private static readonly Regex Overclock = R(
+        @"volt|\bvdd|vcore|vsoc|\bvdimm|\bllc\b|load ?line|bclk|base clock|frequency|\bfreq\b|ratio|multiplier|fclk|uclk|mclk|" +
+        @"\bexpo\b|\bxmp\b|x\.m\.p|extreme memory profile|\bdocp\b|overclock|\bpbo\b|precision boost|boost override|curve optimizer|\bscalar\b|\bppt\b|\btdc\b|\bedc\b|" +
+        @"power limit|\bpl[12]\b|thermal limit|core performance boost|\bdram\b|memory clock|memory speed|\btcl\b|\btrcd\b|\btrp\b|\btras\b|" +
+        @"\btrfc|\bodt\b|drive strength|rtt_|timing|memory context restore|power down enable|gear ?down|\bgdm\b|apbdis|p-?state|" +
+        @"spread spectrum|\bsmu\b.*(limit|clock)");
+
+    public static bool IsOverclock(string name) => Overclock.IsMatch(name);
 }
 
 /// <summary>The board, firmware and CPU, used for compatibility checks.</summary>

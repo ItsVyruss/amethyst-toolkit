@@ -13,6 +13,8 @@ public sealed class BiosPresetEntry
     public string? Note { get; set; }
     /// <summary>Optional heading the entry is listed under (from "# --- Heading ---" lines in text configs).</summary>
     public string? Section { get; set; }
+    /// <summary>The change starts unticked in the review: only for some PCs (see the note), so you choose it.</summary>
+    public bool OptIn { get; set; }
 }
 
 public sealed class BiosPreset
@@ -31,6 +33,11 @@ public sealed class BiosPreset
     public string? VerifiedOn { get; set; }
     /// <summary>Who wrote the preset, when it isn't Amethyst's own.</summary>
     public string? Author { get; set; }
+    /// <summary>
+    /// Never change overclocking settings (clocks, ratios, voltages, memory timings and training, PBO, EXPO), even if
+    /// the preset lists one: they're left exactly as found. See <see cref="BiosRisks.IsOverclock"/>.
+    /// </summary>
+    public bool PreserveOverclocks { get; set; }
     public List<BiosPresetEntry> Settings { get; set; } = [];
 
     [JsonIgnore] public bool Bundled { get; set; }
@@ -192,6 +199,11 @@ public static class BiosPresets
         var entries = new List<PresetEntryCheck>();
         foreach (var entry in preset.Settings)
         {
+            if (preset.PreserveOverclocks && BiosRisks.IsOverclock(entry.Name))
+            {
+                entries.Add(new PresetEntryCheck { Entry = entry, Status = PresetEntryStatus.NotEditable, Detail = "Overclocking setting: this preset leaves it as it is" });
+                continue;
+            }
             var matches = byName[Normal(entry.Name)].ToList();
             if (matches.Count == 0)
             {
@@ -218,7 +230,7 @@ public static class BiosPresets
                 {
                     // Presets never switch security features off by default: such changes start unticked in the review,
                     // judged by the setting's name and by the section the preset's author put it in.
-                    if (BiosRisks.IsSecurity(c.Name) || entry.Section?.Contains("security", StringComparison.OrdinalIgnoreCase) == true) { c.Include = false; c.OptIn = true; }
+                    if (entry.OptIn || BiosRisks.IsSecurity(c.Name) || entry.Section?.Contains("security", StringComparison.OrdinalIgnoreCase) == true) { c.Include = false; c.OptIn = true; }
                     changes.Add(c);
                 }
             }
