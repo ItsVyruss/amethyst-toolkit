@@ -16,17 +16,18 @@ public sealed class StartupPage : UserControl
         var (root, body, actions) = Layout.Page("Startup Apps",
             "Programs that start when you sign in. Turning one off works like Task Manager: nothing is deleted, and you can turn it back on at any time.");
         _body = body;
-        actions.Children.Add(Layout.Button("Refresh", "Secondary", (_, _) => Load()));
+        actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync()));
         Content = root;
-        Load();
+        Loaded += async (_, _) => await LoadAsync();
     }
 
-    private void Load()
+    /// <summary>Reads the Run keys and startup folders off the UI thread, then builds the list.</summary>
+    private async Task LoadAsync()
     {
-        _body.Children.Clear();
         List<StartupEntry> entries;
-        try { entries = StartupManager.List(); }
-        catch (Exception ex) { _body.Children.Add(new TextBlock { Text = ex.Message, Foreground = Brushes2.Bad }); return; }
+        try { entries = await Task.Run(StartupManager.List); }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(new TextBlock { Text = ex.Message, Foreground = Brushes2.Bad }); return; }
+        _body.Children.Clear();
         var list = new StackPanel();
         if (entries.Count == 0) list.Children.Add(new TextBlock { Text = "No startup entries found.", Style = (Style)FindResource("Muted"), Margin = new Thickness(16, 12, 16, 12) });
         for (var i = 0; i < entries.Count; i++) list.Children.Add(Row(entries[i], i == entries.Count - 1));
@@ -62,7 +63,7 @@ public sealed class StartupPage : UserControl
             };
             var result = await Jobs.RunAsync(_main, job, e.RequiresAdmin, wantsRestorePoint: false);
             if (result != null && !result.AllSucceeded) Jobs.ShowResults(_main, job.Title, result);
-            Load();
+            _ = LoadAsync();
         };
         Grid.SetColumn(sw, 2); g.Children.Add(sw);
         return new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = g };

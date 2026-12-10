@@ -25,12 +25,12 @@ public sealed class DashboardPage : UserControl
 
     public async void Refresh()
     {
-        var (info, applied, total) = await Task.Run(() =>
+        var (info, applied, total, playbooks) = await Task.Run(() =>
         {
             var engine = new TweakEngine();
             var toggles = DefinitionCatalog.Default.Categories.SelectMany(c => c.Tweaks).Where(t => t.Kind == TweakKind.Toggle).ToList();
             var appliedCount = toggles.Count(t => engine.Evaluate(t).Status == TweakStatus.Applied);
-            return (SystemInfoService.Collect(), appliedCount, toggles.Count);
+            return (SystemInfoService.Collect(), appliedCount, toggles.Count, PlaybookLibrary.All());
         });
         _body.Children.Clear();
 
@@ -59,7 +59,6 @@ public sealed class DashboardPage : UserControl
         st.Children.Add(Layout.Row("App update", update != null ? $"{update.Version} available" : AppSettings.Current.LastUpdateError is { } err ? "Check failed: " + err : AppSettings.Current.LastUpdateCheck is { } t ? $"Up to date (checked {t:g})" : "Not checked yet",
             valueBrush: update != null ? Brushes2.Accent : null));
         st.Children.Add(Layout.Row("Tweaks applied", $"{applied} of {total}"));
-        var playbooks = PlaybookLibrary.All();
         var pbUpdates = playbooks.Count(p => p.Update != null);
         st.Children.Add(Layout.Row("Playbooks", playbooks.Count == 0 ? "None imported" : $"{playbooks.Count} imported{(pbUpdates > 0 ? $", {pbUpdates} update{(pbUpdates == 1 ? "" : "s")} available" : "")}",
             valueBrush: pbUpdates > 0 ? Brushes2.Accent : null));
