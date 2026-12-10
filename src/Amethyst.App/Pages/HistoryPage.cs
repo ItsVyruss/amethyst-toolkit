@@ -31,8 +31,13 @@ public sealed class HistoryPage : UserControl
         body.Children.Add(_runs);
 
         var head = new DockPanel { Margin = new Thickness(0, 22, 0, 8) };
-        DockPanel.SetDock(_search, Dock.Right);
-        head.Children.Add(_search);
+        var box = new Grid { Height = 28 };
+        var hint = new TextBlock { Text = "Filter changes", Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        box.Children.Add(_search);
+        box.Children.Add(hint);
+        _search.TextChanged += (_, _) => hint.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DockPanel.SetDock(box, Dock.Right);
+        head.Children.Add(box);
         head.Children.Add(new TextBlock { Text = "All changes", Style = (Style)FindResource("SectionTitle"), VerticalAlignment = VerticalAlignment.Center });
         body.Children.Add(head);
         body.Children.Add(_changes);

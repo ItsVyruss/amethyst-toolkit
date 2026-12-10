@@ -98,7 +98,7 @@ public sealed class DashboardPage : UserControl
             var n = a.Rows.Count(r => r.State.Status != TweakStatus.Unavailable);
             var rec = a.Rows.Count(r => r.Tweak.Recommended == true && r.State.Status is TweakStatus.NotApplied or TweakStatus.Partial);
             var att = a.Rows.Count(r => r.State.Status is TweakStatus.Partial or TweakStatus.Error);
-            var note = rec > 0 ? ($"{rec} recommended left", Brushes2.Accent) : att > 0 ? ($"{att} need attention", Brushes2.Warn) : ("", Brushes2.Muted);
+            var note = rec > 0 ? ($"{rec} recommended", Brushes2.Accent) : att > 0 ? ($"{att} need attention", Brushes2.Warn) : ("Done", Brushes2.Ok);
             var page = a.Page;
             var category = a.CategoryId;
             table.Children.Add(AreaRow(a.Title, ok, n, $"{ok} / {n}", note.Item1, note.Item2, () =>
@@ -109,9 +109,9 @@ public sealed class DashboardPage : UserControl
         }
         _playbookRows = new StackPanel();
         foreach (var p in playbooks)
-            _playbookRows.Children.Add(AreaRow($"Playbook: {p.Title}", 0, 0, "Checking…", "", Brushes2.Muted, () => OpenPlaybook(p.Id)));
+            _playbookRows.Children.Add(AreaRow(p.Title, 0, 0, "", "Checking…", Brushes2.Muted, () => OpenPlaybook(p.Id)));
         if (playbooks.Count == 0)
-            _playbookRows.Children.Add(AreaRow("Playbook", 0, 0, "None imported", "Import an .apbx", Brushes2.Muted, () => _main.Navigate("playbooks")));
+            _playbookRows.Children.Add(AreaRow("Playbook", 0, 0, "", "None imported", Brushes2.Muted, () => _main.Navigate("playbooks")));
         table.Children.Add(_playbookRows);
         left.Children.Add(Layout.Panel(table));
         grid.Children.Add(left);
@@ -174,15 +174,16 @@ public sealed class DashboardPage : UserControl
     private Button AreaRow(string title, int done, int total, string count, string note, Brush noteBrush, Action open)
     {
         var g = new Grid { Margin = new Thickness(14, 8, 12, 8) };
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        // The name gets a fixed column so it never truncates first; the bar takes whatever is left.
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-        g.Children.Add(new TextBlock { Text = title, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+        g.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 40 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+        g.Children.Add(new TextBlock { Text = title, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), ToolTip = title });
         var bar = new ProgressBar { Maximum = Math.Max(total, 1), Value = 0, Height = 3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Visibility = total > 0 ? Visibility.Visible : Visibility.Hidden };
         Motion.SetProgress(bar, done);
         Grid.SetColumn(bar, 1); g.Children.Add(bar);
-        var c = new TextBlock { Text = count, Foreground = Brushes2.Get("Text"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, FontFamily = (FontFamily)FindResource("Font.Mono") };
+        var c = new TextBlock { Text = count, Foreground = Brushes2.Get("Text"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, FontFamily = (FontFamily)FindResource("Font.Mono"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
         Grid.SetColumn(c, 2); g.Children.Add(c);
         var n = new TextBlock { Text = note, Foreground = noteBrush, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(n, 3); g.Children.Add(n);
@@ -280,16 +281,16 @@ public sealed class DashboardPage : UserControl
                 var restart = report.Count(ItemStatus.RestartRequired);
                 var (note, brush) = attention > 0 ? ($"{attention} need attention", Brushes2.Warn)
                     : restart > 0 ? ("Restart to finish", Brushes2.Accent)
-                    : unknown > 0 ? ($"{unknown} can't be verified", Brushes2.Muted)
-                    : ("", Brushes2.Muted);
-                row = AreaRow($"Playbook: {p.Title}", report.InPlace, report.Applicable, $"{report.InPlace} / {report.Applicable}", note, brush, () => OpenPlaybook(p.Id));
+                    : unknown > 0 ? ($"{unknown} unverified", Brushes2.Muted)
+                    : ("Done", Brushes2.Ok);
+                row = AreaRow(p.Title, report.InPlace, report.Applicable, $"{report.InPlace} / {report.Applicable}", note, brush, () => OpenPlaybook(p.Id));
                 row.ToolTip = $"{report.InPlace} of {report.Applicable} actions that apply to this PC are in place (read from the registry and services). " +
                               $"{unknown} can't be verified here: commands, removals and scheduled tasks. Open the playbook and use Check status for a full check.";
             }
             catch (Exception ex)
             {
                 if (generation != _generation) return;
-                row = AreaRow($"Playbook: {p.Title}", 0, 0, "Unknown", "Couldn't read it", Brushes2.Warn, () => OpenPlaybook(p.Id));
+                row = AreaRow(p.Title, 0, 0, "", "Unknown", Brushes2.Warn, () => OpenPlaybook(p.Id));
                 row.ToolTip = ex.Message;
                 Log.Warn($"Dashboard: {p.Title}: {ex.Message}");
             }

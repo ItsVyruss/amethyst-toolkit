@@ -114,6 +114,35 @@ for ($i = 1; $i -le $Runs; $i++) {
     $tweakIdleCpuMs = PageIdleCpu 'Windows Optimization*','Privacy*'
     $playbooksIdleCpuMs = PageIdleCpu 'Playbooks*'
 
+    # Newer builds: open global search, type a query and screenshot it, then the collapsed sidebar. First run only;
+    # the app logs how long the index build and the first query took.
+    if ($ScreenshotDir -and $i -eq 1) {
+        function ById($id) {
+            $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id
+            $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
+        }
+        try {
+            $search = ById 'SearchButton'
+            if ($search) {
+                Add-Type -AssemblyName System.Windows.Forms
+                $search.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Start-Sleep -Milliseconds 1500
+                [System.Windows.Forms.SendKeys]::SendWait('game')
+                Start-Sleep -Milliseconds 1000
+                Save-Screenshot $p (Join-Path $ScreenshotDir 'search-game.png')
+                [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+                Start-Sleep -Milliseconds 500
+            }
+            $collapse = ById 'CollapseButton'
+            if ($collapse) {
+                $collapse.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Start-Sleep -Milliseconds 800
+                Save-Screenshot $p (Join-Path $ScreenshotDir 'sidebar-collapsed.png')
+                $collapse.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }
+        } catch { Write-Warning "Search and sidebar screenshots: $($_.Exception.Message)" }
+    }
+
     # The app logs its own first-frame time (newer builds only).
     $firstFrameMs = -1
     $logLine = Get-ChildItem (Join-Path $data 'logs') -Filter *.log -ErrorAction SilentlyContinue | Get-Content | Select-String 'Startup: first frame (\d+) ms' | Select-Object -First 1
