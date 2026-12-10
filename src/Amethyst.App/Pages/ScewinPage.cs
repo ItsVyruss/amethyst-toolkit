@@ -71,7 +71,39 @@ public sealed class ScewinPage : UserControl
         body.Children.Add(_banner);
         body.Children.Add(new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 16, 0, 14), Child = _tabs });
         body.Children.Add(_host);
-        Loaded += (_, _) => RefreshAll();
+        Loaded += async (_, _) => await RefreshAllAsync();
+    }
+
+    /// <summary>
+    /// First load: finding SCEWIN (a folder scan and an Authenticode check) and parsing the saved read happen off
+    /// the UI thread, so opening the page never freezes the window.
+    /// </summary>
+    private async Task RefreshAllAsync()
+    {
+        _busyText.Text = "Checking SCEWIN…";
+        _busy.Visibility = Visibility.Visible;
+        try
+        {
+            var (tool, current, info) = await Task.Run(() =>
+            {
+                var t = Scewin.Locate();
+                try { return (t, BiosStore.LoadCurrent(), BiosStore.CurrentInfo); }
+                catch (Exception ex)
+                {
+                    Log.Warn("Saved BIOS read is unreadable: " + ex.Message);
+                    return (t, (NvramScript?)null, (BiosSnapshotInfo?)null);
+                }
+            });
+            _tool = tool;
+            _current = current;
+            _currentInfo = info;
+        }
+        finally { _busy.Visibility = Visibility.Collapsed; }
+        _read.IsEnabled = CanRun;
+        RenderStatus();
+        RenderBanner();
+        RenderTabs();
+        RenderTab();
     }
 
     private bool CanRun => _tool?.Usable == true && _hw.IsAmi;
