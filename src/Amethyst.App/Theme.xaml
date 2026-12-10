@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Amethyst.App">
     <!-- Palette from amethystoc.net: neutral near-blacks, purple only as an accent. -->
     <Color x:Key="Ink950">#0A0A0B</Color>
     <Color x:Key="Ink900">#111113</Color>
@@ -102,10 +103,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </Border>
+                    <!-- Motion: a faint highlight eases in on hover, and the button dips slightly while pressed. -->
+                    <Grid local:Motion.PressScale="True">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                        <Border CornerRadius="5" Background="#FFFFFF" local:Motion.HoverOpacity="0.05" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -183,6 +188,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid x:Name="Root" Background="Transparent" Height="30" Margin="8,0">
+                        <!-- Hover background eases in (Motion); the checked background sits above it. -->
+                        <Border CornerRadius="4" Background="{StaticResource Bg.Surface}" local:Motion.HoverOpacity="1" />
                         <Border x:Name="Bd" CornerRadius="4" Background="Transparent" />
                         <Border x:Name="Marker" Width="2" HorizontalAlignment="Left" Margin="0,7" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="1" />
                         <StackPanel Orientation="Horizontal" Margin="12,0,8,0" VerticalAlignment="Center">
@@ -192,7 +199,6 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Surface}" />
                             <Setter Property="Foreground" Value="White" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">

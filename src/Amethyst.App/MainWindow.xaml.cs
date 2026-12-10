@@ -14,6 +14,16 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, RadioButton> _nav = new();
     public AppUpdate? AvailableUpdate { get; private set; }
 
+    /// <summary>One-shot: restarted by each page change, stopped once it fires. Never runs while idle.</summary>
+    private readonly System.Windows.Threading.DispatcherTimer _trim =
+        new(System.Windows.Threading.DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
+
+    private void ScheduleTrim()
+    {
+        _trim.Stop();
+        _trim.Start();
+    }
+
     private static readonly Dictionary<string, string> Icons = new()
     {
         ["privacy"] = "\uE72E", ["performance"] = "\uE9D9", ["gaming"] = "\uE7FC", ["network"] = "\uE968",
@@ -31,6 +41,15 @@ public partial class MainWindow : Window
             var files = App.StartupFiles;
             if (files.Length > 0) OpenFiles(files); else Navigate("dashboard");
             await StartupChecksAsync();
+            ScheduleTrim();
+        };
+        _trim.Tick += (_, _) =>
+        {
+            _trim.Stop();
+            // Startup and page building leave short-lived garbage behind. Collect it once the app is quiet and give
+            // the freed memory back to Windows, rather than holding it until the next allocation burst. A few ms,
+            // once per quiet period; nothing ticks while the app is idle.
+            GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         };
         // Files dropped anywhere go to the right page.
         Drop += (_, e) =>
@@ -117,7 +136,13 @@ public partial class MainWindow : Window
 
     private void Show(string key)
     {
-        try { PageHost.Content = _pages[key](); }
+        try
+        {
+            var page = _pages[key]();
+            PageHost.Content = page;
+            Motion.Enter(page);
+            ScheduleTrim();
+        }
         catch (Exception ex)
         {
             Log.Error($"Opening page {key}", ex);

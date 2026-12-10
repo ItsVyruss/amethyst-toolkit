@@ -13,8 +13,18 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Uncompressed: a compressed single-file app has to inflate every assembly into private memory at each
+         launch. Uncompressed, assemblies are mapped straight from the exe (shared, pageable, faster to start).
+         The installer and the zip compress the download anyway. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <DebugType>embedded</DebugType>
+    <!-- Only English UI resources: WPF's other-language satellite assemblies are never used. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- A small desktop app: no background GC thread, and no profile-guided re-jitting overhead. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Amethyst.Core\Amethyst.Core.csproj" />

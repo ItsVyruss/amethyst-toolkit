@@ -1,4 +1,3 @@
-using System.Management;
 using System.Text.RegularExpressions;
 
 namespace Amethyst.Core.Bios;
@@ -108,34 +107,33 @@ public sealed class BiosHardware
 
     public static BiosHardware Current => _current ??= Detect();
 
+    /// <summary>From the SMBIOS and CPUID strings Windows copies into the registry at boot (no WMI).</summary>
     private static BiosHardware Detect()
     {
-        static Dictionary<string, string> One(string wql)
-        {
-            try
-            {
-                using var searcher = new ManagementObjectSearcher(wql);
-                foreach (ManagementObject o in searcher.Get())
-                    return o.Properties.Cast<PropertyData>().ToDictionary(p => p.Name, p => p.Value?.ToString()?.Trim() ?? "");
-            }
-            catch (Exception ex) { Infrastructure.Log.Warn($"WMI {wql}: {ex.Message}"); }
-            return [];
-        }
-        var board = One("SELECT Manufacturer, Product FROM Win32_BaseBoard");
-        var bios = One("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS");
-        var cpu = One("SELECT Name, Manufacturer FROM Win32_Processor");
-        var maker = cpu.GetValueOrDefault("Manufacturer", "");
-        var date = bios.GetValueOrDefault("ReleaseDate", "");
+        var vendor = SystemInfo.Hardware.CpuVendorId;
         return new BiosHardware
         {
-            BoardMaker = board.GetValueOrDefault("Manufacturer", ""),
-            BoardModel = board.GetValueOrDefault("Product", ""),
-            BiosVendor = bios.GetValueOrDefault("Manufacturer", ""),
-            BiosVersion = bios.GetValueOrDefault("SMBIOSBIOSVersion", ""),
-            BiosDate = date.Length >= 8 ? $"{date[..4]}-{date[4..6]}-{date[6..8]}" : date,
-            CpuName = cpu.GetValueOrDefault("Name", ""),
-            CpuVendor = maker.Contains("AMD", StringComparison.OrdinalIgnoreCase) ? "AMD"
-                : maker.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel" : maker,
+            BoardMaker = SystemInfo.Hardware.Bios("BaseBoardManufacturer"),
+            BoardModel = SystemInfo.Hardware.Bios("BaseBoardProduct"),
+            BiosVendor = SystemInfo.Hardware.Bios("BIOSVendor"),
+            BiosVersion = SystemInfo.Hardware.Bios("BIOSVersion"),
+            BiosDate = IsoDate(SystemInfo.Hardware.Bios("BIOSReleaseDate")),
+            CpuName = SystemInfo.Hardware.CpuName,
+            CpuVendor = VendorName(vendor),
         };
+    }
+
+    /// <summary>CPUID vendor strings: "AuthenticAMD" and "GenuineIntel".</summary>
+    internal static string VendorName(string vendorId) =>
+        vendorId.Contains("AMD", StringComparison.OrdinalIgnoreCase) ? "AMD"
+        : vendorId.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel" : vendorId;
+
+    /// <summary>The registry keeps the BIOS date as MM/DD/YYYY; shown as YYYY-MM-DD.</summary>
+    internal static string IsoDate(string date)
+    {
+        var parts = date.Split('/');
+        return parts.Length == 3 && parts[2].Length == 4 && parts[0].Length <= 2 && parts[1].Length <= 2
+            ? $"{parts[2]}-{parts[0].PadLeft(2, '0')}-{parts[1].PadLeft(2, '0')}"
+            : date;
     }
 }
