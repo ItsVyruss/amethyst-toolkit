@@ -45,6 +45,34 @@ jobs:
           Set-Content publish/portable/portable.txt "This file makes Amethyst Toolkit keep its settings and backups in the Data folder next to it. Delete it to use %LOCALAPPDATA%\AmethystToolkit instead."
           Compress-Archive -Path publish/portable/* -DestinationPath "dist/AmethystToolkit-$v-test-portable-win-x64.zip"
 
+      # Measures this build against the latest published release on the same runner: startup time, idle memory and
+      # CPU, and the cost of opening every page. Read-only (pages are only opened). Results go to the job summary.
+      - name: Benchmark against the latest release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force bench/base, bench/new, bench/out | Out-Null
+          $tag = gh release view --repo ${{ github.repository }} --json tagName -q .tagName
+          gh release download $tag --repo ${{ github.repository }} --pattern '*portable-win-x64.zip' --dir bench/dl
+          Expand-Archive (Get-ChildItem bench/dl/*.zip | Select-Object -First 1).FullName bench/base
+          if (-not (Test-Path bench/base/portable.txt)) { Set-Content bench/base/portable.txt 'benchmark' }
+          Expand-Archive "dist/AmethystToolkit-${{ inputs.version }}-test-portable-win-x64.zip" bench/new
+          & tools/bench/Measure-Amethyst.ps1 -Folder bench/base -Label $tag -Runs 5 -OutJson bench/out/before.json -ScreenshotDir bench/out/screens-before | Out-Null
+          & tools/bench/Measure-Amethyst.ps1 -Folder bench/new -Label "${{ inputs.version }} (this build)" -Runs 5 -OutJson bench/out/after.json -ScreenshotDir bench/out/screens-after | Out-Null
+          $table = & tools/bench/Compare-Bench.ps1 -Before bench/out/before.json -After bench/out/after.json
+          $table | Set-Content bench/out/summary.md
+          "## Performance: $tag vs this build`n`n$table" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          Write-Host $table
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ inputs.version }}
+          path: bench/out/*
+          retention-days: 7
+
       - name: Build installer
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
