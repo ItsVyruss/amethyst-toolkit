@@ -41,7 +41,12 @@ jobs:
           $rel = $json | ConvertFrom-Json
           $apbx = @($rel.assets | Where-Object { $_.name -like '*.apbx' })
           if ($apbx.Count -eq 0) { throw "The latest release of $repo ($($rel.tag_name)) has no .apbx asset." }
-          if ($apbx.Count -gt 1) { throw "The latest release of $repo ($($rel.tag_name)) has $($apbx.Count) .apbx assets; expected exactly one." }
+          # Since v1.0.7 a release also carries optional add-on profiles; the main playbook is Amethyst.OS.apbx.
+          if ($apbx.Count -gt 1) {
+              $main = @($apbx | Where-Object { $_.name -match '^Amethyst\.OS(-v?[\d.]+)?\.apbx$' })
+              if ($main.Count -ne 1) { throw "The latest release of $repo ($($rel.tag_name)) has $($apbx.Count) .apbx assets and no single Amethyst.OS.apbx among them." }
+              $apbx = $main
+          }
           $asset = $apbx[0]
           $version = $rel.tag_name.TrimStart('v', 'V')
           if (-not $version) { throw "The latest release of $repo has no version tag." }

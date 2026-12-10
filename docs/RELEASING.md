@@ -49,11 +49,11 @@ SHA256SUMS.txt.sig        (only when signing is set up)
 Every release carries the latest Amethyst OS playbook from [ItsVyruss/Amethyst-OS releases](https://github.com/ItsVyruss/Amethyst-OS/releases). Nothing is stored in this repository; the workflow fetches it each time:
 
 1. It reads the latest **published** release of `ItsVyruss/Amethyst-OS` through the GitHub API, using the workflow's own token (its limit is far higher than the 60 an hour unauthenticated requests get).
-2. That release must have exactly one `.apbx` asset. It's downloaded with `gh release download`.
+2. That release must have one `.apbx` asset, or, when it also carries add-on profiles, exactly one named `Amethyst.OS.apbx` (the main playbook). It's downloaded with `gh release download`.
 3. `ReleaseTool check-playbook` checks it against the SHA-256 digest GitHub publishes for the asset. It then opens it with the app's own `.apbx` reader and requires the official playbook (`<Name>Amethyst</Name>`) with at least one action.
 4. It's attached under its original name, with `-v<release version>` added when the name doesn't already end in the version (`Amethyst.OS.apbx` becomes `Amethyst.OS-v1.0.3.apbx`; `Amethyst-v1.0.4.apbx` stays as it is), and listed in `SHA256SUMS.txt`.
 
-If any step fails (no release, no or several `.apbx` assets, download error, digest mismatch, unreadable archive, wrong playbook), the release fails and nothing is published. To bundle a new playbook, publish its release in Amethyst-OS first, then release the Toolkit.
+If any step fails (no release, no `.apbx` asset or several without one `Amethyst.OS.apbx`, download error, digest mismatch, unreadable archive, wrong playbook), the release fails and nothing is published. To bundle a new playbook, publish its release in Amethyst-OS first, then release the Toolkit.
 
 To run the same check locally:
 
