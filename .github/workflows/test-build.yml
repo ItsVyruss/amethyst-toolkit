@@ -59,8 +59,19 @@ jobs:
           Expand-Archive (Get-ChildItem bench/dl/*.zip | Select-Object -First 1).FullName bench/base
           if (-not (Test-Path bench/base/portable.txt)) { Set-Content bench/base/portable.txt 'benchmark' }
           Expand-Archive "dist/AmethystToolkit-${{ inputs.version }}-test-portable-win-x64.zip" bench/new
-          & tools/bench/Measure-Amethyst.ps1 -Folder bench/base -Label $tag -Runs 5 -OutJson bench/out/before.json -ScreenshotDir bench/out/screens-before | Out-Null
-          & tools/bench/Measure-Amethyst.ps1 -Folder bench/new -Label "${{ inputs.version }} (this build)" -Runs 5 -OutJson bench/out/after.json -ScreenshotDir bench/out/screens-after | Out-Null
+          # Alternate the two builds run by run, so a runner that speeds up or slows down part-way affects both alike.
+          $before = @(); $after = @()
+          for ($i = 1; $i -le 5; $i++) {
+              $shotsB = if ($i -eq 1) { 'bench/out/screens-before' } else { '' }
+              $shotsA = if ($i -eq 1) { 'bench/out/screens-after' } else { '' }
+              & tools/bench/Measure-Amethyst.ps1 -Folder bench/base -Label $tag -Runs 1 -OutJson bench/out/b.json -ScreenshotDir $shotsB | Out-Null
+              $before += @(Get-Content bench/out/b.json -Raw | ConvertFrom-Json)
+              & tools/bench/Measure-Amethyst.ps1 -Folder bench/new -Label "${{ inputs.version }} (this build)" -Runs 1 -OutJson bench/out/a.json -ScreenshotDir $shotsA | Out-Null
+              $after += @(Get-Content bench/out/a.json -Raw | ConvertFrom-Json)
+          }
+          ConvertTo-Json @($before) | Set-Content bench/out/before.json
+          ConvertTo-Json @($after) | Set-Content bench/out/after.json
+          Remove-Item bench/out/a.json, bench/out/b.json
           $table = & tools/bench/Compare-Bench.ps1 -Before bench/out/before.json -After bench/out/after.json
           $table | Set-Content bench/out/summary.md
           "## Performance: $tag vs this build`n`n$table" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY

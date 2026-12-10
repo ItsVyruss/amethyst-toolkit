@@ -11,8 +11,9 @@ $a = Get-Content $Before -Raw | ConvertFrom-Json
 $b = Get-Content $After -Raw | ConvertFrom-Json
 
 function Median($rows, $field) {
-    $v = @($rows | ForEach-Object { [double]$_.$field } | Sort-Object)
-    if ($v.Count -eq 0) { return 0 }
+    # -1 means "not measured" (e.g. an older build that doesn't log its first frame).
+    $v = @($rows | ForEach-Object { [double]$_.$field } | Where-Object { $_ -ge 0 } | Sort-Object)
+    if ($v.Count -eq 0) { return $null }
     if ($v.Count % 2) { return $v[[int][math]::Floor($v.Count / 2)] }
     return ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2
 }
@@ -37,7 +38,9 @@ $metrics = [ordered]@{
 $lines = @("| Metric (median of $(@($b).Count) runs) | $($a[0].label) | $($b[0].label) | Change |", '|---|---:|---:|---:|')
 foreach ($k in $metrics.Keys) {
     $x = Median $a $k; $y = Median $b $k
-    $pct = if ($x -ne 0) { '{0:+0;-0;0}%' -f (($y - $x) / $x * 100) } else { 'n/a' }
-    $lines += "| $($metrics[$k]) | $x | $y | $pct |"
+    $pct = if ($null -ne $x -and $null -ne $y -and $x -ne 0) { '{0:+0;-0;0}%' -f (($y - $x) / $x * 100) } else { 'n/a' }
+    $sx = if ($null -eq $x) { 'not logged' } else { $x }
+    $sy = if ($null -eq $y) { 'not logged' } else { $y }
+    $lines += "| $($metrics[$k]) | $sx | $sy | $pct |"
 }
 $lines -join "`n"
