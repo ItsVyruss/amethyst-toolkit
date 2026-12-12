@@ -328,7 +328,7 @@ public class GpuDebloaterTests
         Assert.False(Directory.Exists(Path.Combine(dir, "Mystery.Part")));
         Assert.True(Directory.Exists(Path.Combine(dir, "HDAudio")));
         Assert.True(Directory.Exists(Path.Combine(dir, "Display.Driver")));
-        Assert.Equal(["Display.Driver", "HDAudio", "NVI2", "PhysX"], Directory.GetDirectories(dir).Select(Path.GetFileName).Order().ToArray());
+        Assert.Equal(["Display.Driver", "HDAudio", "NVI2", "PhysX"], Directory.GetDirectories(dir).Select(d => Path.GetFileName(d)!).Order().ToArray());
     }
 
     [Fact]

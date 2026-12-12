@@ -280,7 +280,7 @@ public static class DriverPackages
             string? name = null;
             try
             {
-                var doc = XDocument.Load(f);
+                var doc = LoadXml(f);
                 if (doc.Root?.Name.LocalName != "Task") continue;
                 XNamespace ns = doc.Root.GetDefaultNamespace();
                 var uri = doc.Root.Element(ns + "RegistrationInfo")?.Element(ns + "URI")?.Value;
@@ -356,9 +356,15 @@ public static class DriverPackages
         if (kept.Length != lines.Length) File.WriteAllLines(path, kept);
     }
 
+    /// <summary>
+    /// Reads XML by the file's actual encoding (byte-order mark or UTF-8). Task files often declare UTF-16 whatever
+    /// they're saved as, which XDocument.Load refuses.
+    /// </summary>
+    private static XDocument LoadXml(string path) => XDocument.Parse(File.ReadAllText(path));
+
     private static void DisableTaskXml(string path)
     {
-        var doc = XDocument.Load(path);
+        var doc = LoadXml(path);
         XNamespace ns = doc.Root!.GetDefaultNamespace();
         var settings = doc.Root.Element(ns + "Settings") ?? new XElement(ns + "Settings");
         if (settings.Parent == null) doc.Root.Add(settings);
