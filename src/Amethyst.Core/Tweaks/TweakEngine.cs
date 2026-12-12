@@ -55,6 +55,8 @@ public sealed class TweakEngine
 
     public TweakResult Apply(Tweak tweak)
     {
+        if (tweak.Retired)
+            return new(tweak.Id, tweak.Name, false, "This tweak was removed from Amethyst and can only be undone. " + tweak.RetiredReason);
         var before = Evaluate(tweak);
         if (before.Status == TweakStatus.Unavailable) return new(tweak.Id, tweak.Name, false, before.Reason ?? "Unavailable");
         var captured = new List<RegistrySnapshot>();

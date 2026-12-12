@@ -71,6 +71,12 @@ public sealed class DefinitionCatalog
             else if (!ids.Add(t.Id)) problems.Add($"{where}: duplicate id");
             if (string.IsNullOrWhiteSpace(t.Name)) problems.Add($"{where}: missing name");
             if (string.IsNullOrWhiteSpace(t.Description)) problems.Add($"{where}: missing description");
+            if (t.Retired)
+            {
+                if (string.IsNullOrWhiteSpace(t.RetiredReason)) problems.Add($"{where}: a retired tweak needs a retiredReason");
+                if (t.Recommended == true) problems.Add($"{where}: a retired tweak cannot be recommended");
+                if (t.Kind != TweakKind.Toggle) problems.Add($"{where}: only toggles can be retired; delete retired actions");
+            }
             if (t.Kind == TweakKind.Toggle)
             {
                 if (!t.Registry.Any() && !t.Services.Any()) problems.Add($"{where}: a toggle needs registry or service changes");
@@ -99,8 +105,12 @@ public sealed class DefinitionCatalog
                 problems.Add($"{c.SourceFile} / {t.Id}: conflicts with unknown id '{conflict}'");
         foreach (var c in categories)
             foreach (var p in c.Presets)
+            {
                 foreach (var id in p.Tweaks.Where(x => !c.Tweaks.Any(t => t.Id == x)))
                     problems.Add($"{c.SourceFile}: preset '{p.Id}' lists '{id}', which is not in this file");
+                foreach (var id in p.Tweaks.Where(x => c.Tweaks.Any(t => t.Id == x && t.Retired)))
+                    problems.Add($"{c.SourceFile}: preset '{p.Id}' lists retired tweak '{id}'");
+            }
         return problems;
     }
 

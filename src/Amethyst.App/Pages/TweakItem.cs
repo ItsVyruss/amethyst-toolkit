@@ -19,7 +19,18 @@ public sealed class TweakItem : Observable
     public string Impact => Tweak.Impact;
     public bool IsAction => Tweak.Kind == TweakKind.Action;
     public bool IsToggle => !IsAction;
-    public bool IsRecommended => Tweak.Recommended == true;
+    public bool IsRecommended => !IsRetired && Tweak.Recommended == true;
+    /// <summary>Removed from Amethyst: shown only while still applied on this PC, and can only be undone.</summary>
+    public bool IsRetired => Tweak.Retired;
+
+    /// <summary>
+    /// The Toolkit holds a backup for this tweak, so it applied it itself. A retired tweak is only offered for undo
+    /// then: the same value set by a playbook (.apbx) is the playbook's to manage, not the Toolkit's.
+    /// </summary>
+    public bool HasBackup { get; set; }
+
+    /// <summary>A retired tweak this PC still has from the Toolkit: listed so it can be undone.</summary>
+    public bool ShowRetired => IsRetired && IsApplied && HasBackup;
     public string RiskText => Tweak.Risk.ToString().ToUpperInvariant();
     public string RiskLabel => Tweak.Risk == Risk.Advanced ? "Advanced" : "Moderate risk";
     public bool ShowRisk => Tweak.Risk != Risk.Safe;
@@ -70,7 +81,7 @@ public sealed class TweakItem : Observable
         _ => "Takes effect immediately.",
     };
 
-    public string RecommendationText => Tweak.Recommended switch
+    public string RecommendationText => IsRetired ? "Removed from Amethyst, undo it: " + Tweak.RetiredReason : Tweak.Recommended switch
     {
         true => "Recommended: apply",
         false => "Recommended: leave off unless you need it",
@@ -83,7 +94,7 @@ public sealed class TweakItem : Observable
         set
         {
             _state = value;
-            _desired = value.Status == TweakStatus.Applied;
+            _desired = IsApplied;
             Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle)); Raise(nameof(CompatibilityText));
             Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow));
         }
@@ -92,7 +103,12 @@ public sealed class TweakItem : Observable
     public bool Desired
     {
         get => _desired;
-        set { if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); PendingChanged?.Invoke(); } }
+        set
+        {
+            // A retired tweak can be switched off (undone) but never on.
+            if (IsRetired && value && !IsApplied) { Raise(); return; }
+            if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); PendingChanged?.Invoke(); }
+        }
     }
 
     public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(DetailsLabel)); } }
@@ -103,15 +119,17 @@ public sealed class TweakItem : Observable
     public bool CanApplyNow => IsToggle && CanToggle && !IsApplied;
     public bool CanRevertNow => IsToggle && CanToggle && IsApplied;
 
-    public bool CanToggle => IsToggle && _state.Status is not (TweakStatus.Unavailable or TweakStatus.Error);
+    public bool CanToggle => IsToggle && _state.Status is not (TweakStatus.Unavailable or TweakStatus.Error) && (!IsRetired || (IsApplied && HasBackup));
 
-    public bool IsApplied => _state.Status == TweakStatus.Applied;
+    /// <summary>Applied. For a retired tweak, partly applied counts too, so its switch is on and can be turned off to undo it.</summary>
+    public bool IsApplied => _state.Status == TweakStatus.Applied || (IsRetired && _state.Status == TweakStatus.Partial);
 
     /// <summary>Pending when the switch differs from reality. Partial counts as "not applied" for the switch.</summary>
     public bool IsPending => IsToggle && CanToggle && _desired != IsApplied;
 
     public string StatusText => IsPending
         ? (_desired ? "Will apply" : "Will undo")
+        : IsRetired && IsApplied ? "Removed from Amethyst: undo recommended"
         : _state.Status switch
         {
             TweakStatus.Applied => "Applied",
@@ -121,7 +139,7 @@ public sealed class TweakItem : Observable
             _ => IsAction ? "" : "Not applied",
         };
 
-    public Brush StatusBrush => IsPending ? Brushes2.Accent : _state.Status switch
+    public Brush StatusBrush => IsPending ? Brushes2.Accent : IsRetired && IsApplied ? Brushes2.Warn : _state.Status switch
     {
         TweakStatus.Applied => Brushes2.Ok,
         TweakStatus.Partial => Brushes2.Warn,

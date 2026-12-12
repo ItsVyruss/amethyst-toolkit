@@ -7,22 +7,26 @@
   "tweaks": [
     {
       "id": "gaming.game-mode",
+      "retired": true,
+      "retiredReason": "Game Mode is already on by default. The tweak wrote a value Windows does not need, and showed \"Not applied\" on PCs where Game Mode was on. Use Settings > Gaming > Game Mode if it was turned off.",
       "name": "Game Mode on",
       "description": "Game Mode makes Windows prioritise the game you're playing and holds back Windows Update installs and notifications while you play.",
       "impact": "On by default in current Windows. Turn it back on here if something turned it off.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "AutoGameModeEnabled", "type": "dword", "value": "1", "default": null }
       ]
     },
     {
       "id": "gaming.game-dvr",
+      "retired": true,
+      "retiredReason": "Background recording is already off by default, so there is nothing running to save. These values also switched off Game Bar captures entirely (not only background recording, as the description said).",
       "name": "Turn off background recording",
       "description": "Disables Xbox Game Bar's background capture (Game DVR), which records gameplay continuously so you can save clips.",
       "impact": "\"Record what happened\" stops working. Manual screenshots and recordings through Game Bar still work.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "registry": [
         { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "type": "dword", "value": "0", "default": "1" },
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", "name": "AppCaptureEnabled", "type": "dword", "value": "0", "default": null }
@@ -42,10 +46,10 @@
     {
       "id": "gaming.hags",
       "name": "Hardware-accelerated GPU scheduling",
-      "description": "Lets the GPU manage its own memory scheduling. Required for DLSS Frame Generation on NVIDIA RTX 40 and 50 series.",
-      "impact": "Usually neutral or slightly better latency. Needs a supported GPU and driver. Takes effect after a restart.",
+      "description": "Lets the GPU schedule its own work instead of Windows. Required for DLSS Frame Generation on NVIDIA RTX 40 and 50 series. Recent drivers already turn it on by default on supported GPUs.",
+      "impact": "Needed for Frame Generation; otherwise the effect depends on the GPU and game and is usually within measurement noise. Needs a supported GPU and driver. Takes effect after a restart.",
       "risk": "moderate",
-      "recommended": true,
+      "recommended": null,
       "restart": "reboot",
       "minBuild": 19041,
       "registry": [
@@ -79,6 +83,8 @@
     },
     {
       "id": "gaming.system-responsiveness",
+      "retired": true,
+      "retiredReason": "SystemResponsiveness only affects threads registered with the multimedia scheduler (MMCSS), mainly audio. It does not raise game frame rates; no measured benefit.",
       "name": "Reserve less CPU for background tasks",
       "description": "Lowers the share of CPU time the multimedia scheduler (MMCSS) holds back for low-priority work from 20% to 10%.",
       "impact": "Can help games and audio software. Background tasks get less CPU while a game runs. Takes effect after a restart.",
@@ -91,6 +97,8 @@
     },
     {
       "id": "gaming.games-priority",
+      "retired": true,
+      "retiredReason": "The MMCSS \"Games\" task only affects games that register with MMCSS, which almost none do. No measured effect on frame rate or latency.",
       "name": "Raise MMCSS priority for games",
       "description": "Gives threads registered as \"Games\" with the multimedia scheduler higher CPU and I/O priority.",
       "impact": "Only affects games that register with MMCSS. Results vary; undo if you notice stutter. Takes effect after a restart.",
@@ -105,6 +113,8 @@
     },
     {
       "id": "gaming.fso",
+      "retired": true,
+      "retiredReason": "Undocumented global values with no demonstrated benefit on Windows 10 2004 and later, where flip-model presentation already gives fullscreen latency. They can break Alt+Tab, overlays and HDR. If one old game needs it, use that game's Properties > Compatibility > Disable fullscreen optimizations.",
       "name": "Disable fullscreen optimizations globally",
       "description": "Makes exclusive-fullscreen games use true exclusive fullscreen instead of Windows' optimised borderless mode.",
       "impact": "Can reduce latency in some older DirectX 9-11 games; can break Alt+Tab, overlays and HDR in others. Prefer per-game compatibility settings if unsure.",

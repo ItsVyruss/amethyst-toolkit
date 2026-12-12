@@ -1,7 +1,7 @@
 {
   "id": "performance",
   "title": "Performance",
-  "description": "Reduce visual overhead and background work. Services are set to Manual or Disabled only where that is safe for a typical desktop.",
+  "description": "Interface responsiveness preferences and two background services with a real cost. Animation and transparency settings are about feel, not frame rate.",
   "group": "windows",
   "order": 2,
   "tweaks": [
@@ -19,11 +19,13 @@
     },
     {
       "id": "performance.startup-delay",
+      "retired": true,
+      "retiredReason": "The delay keeps sign-in from competing with startup apps; removing it only moves the same work earlier. No measurement shows a faster usable desktop. Disable the startup apps themselves on the Startup Apps page instead.",
       "name": "Remove startup app delay",
       "description": "Windows normally waits a few seconds after sign-in before launching startup apps. This removes that wait.",
       "impact": "Startup apps launch immediately, which can make the first seconds after sign-in busier.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize", "name": "StartupDelayInMSec", "type": "dword", "value": "0", "default": null }
       ]
@@ -56,7 +58,7 @@
       "id": "performance.transparency",
       "name": "Turn off transparency effects",
       "description": "Makes the taskbar, Start and window backgrounds solid instead of translucent.",
-      "impact": "Slightly less GPU work for the desktop compositor. Purely visual otherwise.",
+      "impact": "Purely visual. The compositor saving is too small to measure on any GPU that runs Windows 11.",
       "risk": "safe",
       "recommended": null,
       "registry": [
@@ -65,11 +67,13 @@
     },
     {
       "id": "performance.sysmain",
+      "retired": true,
+      "retiredReason": "SysMain's cache lives in standby memory that Windows frees the moment an app needs it, so disabling it does not lower real RAM use; apps you use often just start slower. No measured benefit on SSD systems.",
       "name": "Disable SysMain (Superfetch)",
       "description": "Stops Windows preloading frequently used apps into memory.",
       "impact": "Useful on low-RAM systems or to cut background disk activity. On SSDs with plenty of RAM the difference is small; apps you use often may open slightly slower.",
       "risk": "moderate",
-      "recommended": false,
+      "recommended": null,
       "restart": "reboot",
       "services": [
         { "name": "SysMain", "startup": "disabled", "default": "automatic" }
@@ -79,7 +83,7 @@
       "id": "performance.search-indexing",
       "name": "Disable search indexing",
       "description": "Stops the Windows Search service from indexing your files in the background.",
-      "impact": "Start and File Explorer searches become much slower and Outlook search may stop working. Only worth it if you never search.",
+      "impact": "Removes the resident indexer process and its background disk work. Start and File Explorer searches of file contents become much slower and Outlook search may stop working. Only worth it if you rarely search files.",
       "risk": "advanced",
       "recommended": false,
       "restart": "reboot",
@@ -90,7 +94,7 @@
     {
       "id": "performance.maps-broker",
       "name": "Set Downloaded Maps Manager to manual",
-      "description": "Stops the offline maps service from starting with Windows. It still starts when the Maps app needs it.",
+      "description": "Stops the offline maps service starting automatically with Windows, so it is not loaded in the background. It still starts when the Maps app needs it.",
       "impact": "None for most people.",
       "risk": "safe",
       "recommended": true,
@@ -101,22 +105,26 @@
     },
     {
       "id": "performance.retail-demo",
+      "retired": true,
+      "retiredReason": "The Retail Demo service only starts on shop display PCs. Everywhere else it never runs, so disabling it changed nothing.",
       "name": "Disable Retail Demo service",
       "description": "Disables the service used only for in-store demo machines.",
       "impact": "None outside a shop display.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "services": [
         { "name": "RetailDemo", "startup": "disabled", "default": "manual" }
       ]
     },
     {
       "id": "performance.fax",
+      "retired": true,
+      "retiredReason": "The Fax service is manual-start and only runs while you send or receive a fax. Disabling it saved nothing and only removed the feature.",
       "name": "Disable Fax service",
       "description": "Disables the Windows Fax service.",
       "impact": "You can no longer send or receive faxes through Windows.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "services": [
         { "name": "Fax", "startup": "disabled", "default": "manual" }
       ]

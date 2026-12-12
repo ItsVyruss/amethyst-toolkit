@@ -137,6 +137,8 @@ public partial class TweaksPage : UserControl
     private bool Matches(TweakItem i, string? filter = null, bool ignoreCategory = false)
     {
         if (!ignoreCategory && _category != null && i.CategoryId != _category) return false;
+        // Retired tweaks only appear while they are still applied on this PC, so they can be undone.
+        if (i.IsRetired && !i.ShowRetired) return false;
         var s = i.State.Status;
         var ok = (filter ?? _filter) switch
         {
@@ -303,8 +305,12 @@ public partial class TweaksPage : UserControl
 
     public async Task RefreshAsync()
     {
-        var states = await Task.Run(() => _items.Select(i => _engine.Evaluate(i.Tweak)).ToList());
-        for (var n = 0; n < _items.Count; n++) _items[n].State = states[n];
+        var (states, backups) = await Task.Run(() => (_items.Select(i => _engine.Evaluate(i.Tweak)).ToList(), BackupStore.All()));
+        for (var n = 0; n < _items.Count; n++)
+        {
+            _items[n].HasBackup = backups.ContainsKey(_items[n].Tweak.Id);
+            _items[n].State = states[n];
+        }
         var first = !_read;
         _read = true;
         ApplyFilter();
@@ -350,7 +356,8 @@ public partial class TweaksPage : UserControl
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
         var pending = _items.Where(i => i.IsPending).ToList();
-        await Run(pending.Where(i => i.Desired).Select(i => i.Tweak).ToList(), pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList());
+        // A retired tweak is only ever undone, never applied.
+        await Run(pending.Where(i => i.Desired && !i.IsRetired).Select(i => i.Tweak).ToList(), pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList());
     }
 
     private async void ApplyNow_Click(object sender, RoutedEventArgs e)

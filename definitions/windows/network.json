@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "network.throttling-index",
+      "retired": true,
+      "retiredReason": "NetworkThrottlingIndex only limits packet processing while MMCSS multimedia playback runs, and setting it to off has no measured effect on downloads or game latency on current hardware.",
       "name": "Turn off multimedia network throttling",
       "description": "Windows limits non-multimedia network traffic while audio or video plays. This removes that limit.",
       "impact": "Can help downloads and some games while media is playing. Takes effect after a restart.",
@@ -30,11 +32,13 @@
     },
     {
       "id": "network.wifi-sense",
+      "retired": true,
+      "retiredReason": "This value belongs to Wi-Fi Sense, which Microsoft removed from Windows 10 in 2018. It has no effect on Windows 10 1803 or later and Windows 11.",
       "name": "Don't connect to suggested open hotspots",
       "description": "Stops Windows automatically connecting to open Wi-Fi hotspots it suggests.",
       "impact": "You choose every Wi-Fi network yourself.",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Microsoft\\WcmSvc\\wifinetworkmanager\\config", "name": "AutoConnectAllowedOEM", "type": "dword", "value": "0", "default": null }
       ]
