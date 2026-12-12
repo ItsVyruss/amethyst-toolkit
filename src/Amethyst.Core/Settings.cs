@@ -15,9 +15,23 @@ public sealed class AppSettings
     public string? ScewinPath { get; set; }
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
+    /// <summary>GPU Driver Debloater choices, shared by both of its sections.</summary>
+    public GpuDebloatPreferences GpuDebloat { get; set; } = new();
 
     private static AppSettings? _current;
     public static AppSettings Current => _current ??= Json.Load<AppSettings>(AppPaths.SettingsFile) ?? new AppSettings();
 
     public void Save() => Json.Save(AppPaths.SettingsFile, this);
+}
+
+public sealed class GpuDebloatPreferences
+{
+    /// <summary>"recommended", "minimal" or "custom".</summary>
+    public string Preset { get; set; } = "recommended";
+    /// <summary>Component ids chosen in Custom.</summary>
+    public List<string> Custom { get; set; } = [];
+    public bool CleanInstall { get; set; }
+    public bool DriverOnly { get; set; }
+    public bool DisableBackgroundAfterInstall { get; set; } = true;
+    public bool OfferRestart { get; set; }
 }

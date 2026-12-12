@@ -126,6 +126,8 @@ public partial class MainWindow : Window
         AddHeader("PROFILES");
         AddItem("playbooks", "Playbooks", "", "Import, apply, check and roll back AME playbooks (.apbx).", () => new PlaybooksPage(this));
         AddItem("nvidia", "GPU Profiles", "", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", () => new NvidiaPage(this));
+        AddItem("gpudebloat", "GPU Driver Debloater", "\uE90F",
+            "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", () => new GpuDebloaterPage(this));
 
         AddHeader("SYSTEM");
         AddItem("bios", "BIOS / SCEWIN", "", "Read, back up and change BIOS settings through AMI's SCEWIN.", () => new ScewinPage(this));

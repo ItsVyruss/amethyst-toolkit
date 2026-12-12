@@ -1,0 +1,83 @@
+using System.Diagnostics;
+using Amethyst.Core.Elevation;
+using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Registry;
+using Amethyst.Core.Tweaks;
+
+namespace Amethyst.Core.Gpu;
+
+/// <summary>
+/// Runs the vendor's own signed setup from a prepared package, in the elevated worker, then checks that Windows
+/// reports the new driver. NVIDIA's setup runs silently with its documented switches; AMD's Setup.exe has no
+/// silent switch we can rely on, so its own window opens and the user finishes it there.
+/// </summary>
+public static class DriverInstaller
+{
+    public static async Task<JobResult> InstallAsync(GpuDriverInstallJob job, RegistryAccess registry, IProgress<JobProgress>? progress, CancellationToken ct)
+    {
+        var result = new JobResult();
+        using var gate = GpuDebloater.Acquire();
+
+        // The package must be one Amethyst prepared, and its setup must be the vendor's, unchanged.
+        var folder = Path.GetFullPath(job.PackageFolder);
+        var root = Path.GetFullPath(DriverPackages.PackagesFolder) + Path.DirectorySeparatorChar;
+        if (!folder.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return Fail(result, "The package isn't in Amethyst's package folder. Nothing was installed.");
+        var setup = Path.Combine(folder, job.Vendor == GpuVendor.Nvidia ? "setup.exe" : "Setup.exe");
+        var signature = Authenticode.Verify(setup, Authenticode.ExpectedSigner(job.Vendor));
+        if (!signature.Valid) return Fail(result, "Setup's signature check failed: " + signature.Message);
+
+        var before = GpuDetection.Adapters().FirstOrDefault(a => a.Vendor == job.Vendor);
+        if (before?.VendorDriverVersion is { } current && GpuDetection.CompareVersions(job.Version, current) < 0 && !job.AllowDowngrade)
+            return Fail(result, $"{job.Version} is older than the installed {current}. Downgrading wasn't confirmed, so nothing was installed.");
+
+        progress?.Report(new JobProgress(0, 2, job.Vendor == GpuVendor.Nvidia ? "Installing the driver (the screen may flicker)…" : "AMD's installer is open: finish the installation there…"));
+        int exit;
+        if (job.Vendor == GpuVendor.Nvidia)
+        {
+            // -s silent, -noreboot never restart, -noeula the EULA pages were removed with the app; -clean = clean install.
+            var args = "-s -noreboot -noeula" + (job.Clean ? " -clean" : "");
+            var r = await ProcessRunner.RunAsync(new ProcessStartInfo(setup, args) { WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true },
+                TimeSpan.FromMinutes(60), ct);
+            exit = r.TimedOut ? -1 : r.ExitCode;
+        }
+        else
+        {
+            using var p = Process.Start(new ProcessStartInfo(setup) { WorkingDirectory = folder, UseShellExecute = true })
+                          ?? throw new InvalidOperationException("AMD's setup didn't start.");
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromMinutes(90));
+            try { await p.WaitForExitAsync(timeout.Token); exit = p.ExitCode; }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { exit = -1; }
+        }
+
+        progress?.Report(new JobProgress(1, 2, "Checking the installed driver…"));
+        await Task.Delay(TimeSpan.FromSeconds(3), ct);
+        var after = GpuDetection.Adapters().FirstOrDefault(a => a.Vendor == job.Vendor);
+        var installedNow = after?.VendorDriverVersion is { } v && GpuDetection.CompareVersions(v, job.Version) == 0;
+        string message;
+        bool ok;
+        if (exit == -1) { ok = false; message = "Setup didn't finish in time."; }
+        else if (installedNow) { ok = true; message = $"Windows reports driver {after!.VendorDriverVersion}" + (exit != 0 ? $" (setup exit code {exit}; restart to finish)." : "."); }
+        else if (exit == 0) { ok = false; message = $"Setup finished, but Windows still reports {after?.DisplayVersion ?? "no driver"}. Restart and check again; if it's still the old version, the install didn't complete."; }
+        else { ok = false; message = $"Setup reported error {exit}. Windows reports {after?.DisplayVersion ?? "no driver"}. Your previous driver stays in place unless setup removed it; a restore point was offered before starting."; }
+        result.Results.Add(new TweakResult("gpu.install", $"{(job.Vendor == GpuVendor.Nvidia ? "NVIDIA" : "AMD")} driver {job.Version}", ok, message));
+        Log.Info($"Driver install {job.Vendor} {job.Version}: exit {exit}, {message}");
+
+        // Background components the user also wants off, now that the new driver created them.
+        if (ok && job.DisableAfter.Count > 0)
+        {
+            progress?.Report(new JobProgress(2, 2, "Turning off the background components you selected…"));
+            gate.Dispose();
+            var run = await GpuDebloater.ApplyAsync(job.Vendor, job.DisableAfter, $"After installing {job.Version}", registry, null, ct);
+            result.Data = run.RunId;
+            result.Results.AddRange(run.Changes.Select(c => new TweakResult(c.ComponentId, c.Name, c.Success, c.Message)));
+        }
+        return result;
+    }
+
+    private static JobResult Fail(JobResult r, string message)
+    {
+        r.Results.Add(new TweakResult("gpu.install", "Driver installation", false, message));
+        return r;
+    }
+}

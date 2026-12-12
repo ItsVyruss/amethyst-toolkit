@@ -163,13 +163,28 @@ public static class SystemInfoService
     /// </summary>
     private static List<GpuInfo> DisplayAdapters()
     {
+        var list = new List<GpuInfo>();
+        ForEachDisplayAdapter(key =>
+        {
+            var name = key.GetValue("DriverDesc") as string ?? "";
+            if (name.Length == 0 || name.Contains("Basic Display", StringComparison.OrdinalIgnoreCase)) return;
+            var driver = key.GetValue("DriverVersion") as string ?? "";
+            var isNvidia = (key.GetValue("MatchingDeviceId") as string ?? "").Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase)
+                           || name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase);
+            list.Add(new GpuInfo(name, driver, isNvidia ? NvidiaVersionFromWindows(driver) : null, MemorySize(key)));
+        });
+        return list;
+    }
+
+    /// <summary>Visits the driver key of every display adapter that is present now.</summary>
+    internal static void ForEachDisplayAdapter(Action<RegistryKey> visit)
+    {
         const uint DIGCF_PRESENT = 0x2, DICS_FLAG_GLOBAL = 0x1, DIREG_DRV = 0x2;
         const int KEY_READ = 0x20019;
         var invalid = new IntPtr(-1);
         var classGuid = DisplayClass;
         var set = SetupDiGetClassDevsW(ref classGuid, null, IntPtr.Zero, DIGCF_PRESENT);
         if (set == invalid) throw new InvalidOperationException("SetupDiGetClassDevs failed: " + Marshal.GetLastWin32Error());
-        var list = new List<GpuInfo>();
         try
         {
             var data = new DevInfoData { cbSize = (uint)Marshal.SizeOf<DevInfoData>() };
@@ -179,16 +194,10 @@ public static class SystemInfoService
                 if (hkey == invalid) continue;
                 using var handle = new SafeRegistryHandle(hkey, ownsHandle: true);
                 using var key = RegistryKey.FromHandle(handle);
-                var name = key.GetValue("DriverDesc") as string ?? "";
-                if (name.Length == 0 || name.Contains("Basic Display", StringComparison.OrdinalIgnoreCase)) continue;
-                var driver = key.GetValue("DriverVersion") as string ?? "";
-                var isNvidia = (key.GetValue("MatchingDeviceId") as string ?? "").Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase)
-                               || name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase);
-                list.Add(new GpuInfo(name, driver, isNvidia ? NvidiaVersionFromWindows(driver) : null, MemorySize(key)));
+                visit(key);
             }
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
-        return list;
     }
 
     private static long? MemorySize(RegistryKey key)

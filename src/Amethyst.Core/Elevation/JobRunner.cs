@@ -76,6 +76,28 @@ public static class JobRunner
                     result.Error = r.Error;
                     break;
                 }
+                case GpuDebloatJob g:
+                {
+                    var run = await Gpu.GpuDebloater.ApplyAsync(g.Vendor, g.ComponentIds, g.Title, registry, progress, ct);
+                    result.Results.AddRange(run.Changes.Select(c => new TweakResult(c.ComponentId, c.Name, c.Success, c.Message + (c.RestartRequired ? " (restart required)" : ""))));
+                    result.Data = run.RunId;
+                    break;
+                }
+                case GpuRestoreJob gr:
+                {
+                    var run = await Gpu.GpuDebloater.RestoreAsync(gr.RunId, registry, ct);
+                    result.Results.AddRange(run.Changes.Where(c => c.Success && c.Method is not (Gpu.RemovalMethod.Uninstall or Gpu.RemovalMethod.DeleteFiles))
+                        .Select(c => new TweakResult(c.ComponentId, c.Name, c.Restored, c.Restored ? "Restored." : c.Message)));
+                    result.Data = run.RunId;
+                    break;
+                }
+                case GpuDriverInstallJob gi:
+                {
+                    var r = await Gpu.DriverInstaller.InstallAsync(gi, registry, progress, ct);
+                    result.Results.AddRange(r.Results);
+                    result.Data = r.Data;
+                    break;
+                }
                 case CommandJob c:
                     result.Results.Add(await SystemCommands.RunAsync(c.Kind, c.Args, ct));
                     break;

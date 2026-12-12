@@ -19,6 +19,9 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(CommandJob), "command")]
 [JsonDerivedType(typeof(BiosReadJob), "biosRead")]
 [JsonDerivedType(typeof(BiosApplyJob), "biosApply")]
+[JsonDerivedType(typeof(GpuDebloatJob), "gpuDebloat")]
+[JsonDerivedType(typeof(GpuRestoreJob), "gpuRestore")]
+[JsonDerivedType(typeof(GpuDriverInstallJob), "gpuInstall")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";
@@ -70,6 +73,30 @@ public sealed class CommandJob : OperationJob
 {
     public string Kind { get; set; } = "";
     public Dictionary<string, string> Args { get; set; } = [];
+}
+
+/// <summary>Removes or disables GPU software components. Only ids are sent; the worker scans again and acts on what it finds.</summary>
+public sealed class GpuDebloatJob : OperationJob
+{
+    public Gpu.GpuVendor Vendor { get; set; }
+    public List<string> ComponentIds { get; set; } = [];
+}
+
+public sealed class GpuRestoreJob : OperationJob
+{
+    public string RunId { get; set; } = "";
+}
+
+/// <summary>Installs a driver package Amethyst downloaded, checked and prepared.</summary>
+public sealed class GpuDriverInstallJob : OperationJob
+{
+    public Gpu.GpuVendor Vendor { get; set; }
+    public string PackageFolder { get; set; } = "";
+    public string Version { get; set; } = "";
+    public bool Clean { get; set; }
+    public bool AllowDowngrade { get; set; }
+    /// <summary>Background components to turn off after the driver is installed.</summary>
+    public List<string> DisableAfter { get; set; } = [];
 }
 
 public sealed class JobResult
