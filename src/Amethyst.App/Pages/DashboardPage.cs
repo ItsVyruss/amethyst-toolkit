@@ -63,7 +63,7 @@ public sealed class DashboardPage : UserControl
             var areas = new List<Area>();
             foreach (var cat in MainWindow.TweakCategories())
             {
-                var rows = cat.Tweaks.Where(t => t.Kind == TweakKind.Toggle).Select(t => (t, engine.Evaluate(t))).ToList();
+                var rows = cat.Tweaks.Where(t => t.Kind == TweakKind.Toggle && !t.Retired).Select(t => (t, engine.Evaluate(t))).ToList();
                 if (rows.Count > 0) areas.Add(new Area(cat.Title, cat.Id, cat.Group == "app" ? cat.Id : "optimization", rows));
             }
             var drive = Path.GetPathRoot(Environment.SystemDirectory) is { } r ? new DriveInfo(r) : null;

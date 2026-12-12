@@ -68,7 +68,7 @@ public static class TweakRunner
         int applied = 0, total = 0, todo = 0, attention = 0;
         foreach (var (t, s) in rows)
         {
-            if (t.Kind != TweakKind.Toggle) continue;
+            if (t.Kind != TweakKind.Toggle || t.Retired) continue;
             if (s.Status != TweakStatus.Unavailable) total++;
             if (s.Status == TweakStatus.Applied) applied++;
             if (IsTodo(t, s)) todo++;
