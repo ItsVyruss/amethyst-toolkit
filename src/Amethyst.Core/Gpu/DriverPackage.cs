@@ -128,7 +128,7 @@ public static class DriverPackages
         using var file = new FileStream(installer, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
         var offset = FindSevenZip(file) ?? throw new NotSupportedException("This installer isn't a 7-Zip self-extracting package, so its parts can't be removed before installing.");
         using var slice = new OffsetStream(file, offset);
-        using var archive = SevenZipArchive.OpenArchive(slice, new ReaderOptions { LeaveStreamOpen = true });
+        using var archive = SevenZipArchive.OpenArchive(slice, new SharpCompress.Readers.ReaderOptions { LeaveStreamOpen = true });
         using var reader = archive.ExtractAllEntries();
         while (reader.MoveToNextEntry())
         {
