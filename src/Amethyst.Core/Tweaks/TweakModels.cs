@@ -62,6 +62,13 @@ public sealed class Tweak
     public List<ActionStep> Steps { get; set; } = [];
     /// <summary>Optional confirmation text shown before running (used by actions).</summary>
     public string? Confirm { get; set; }
+    /// <summary>
+    /// Removed from the catalog (no measurable benefit, or it costs Windows functionality). A retired tweak is never
+    /// applied again; the definition stays so a PC that still has it can undo it from its backup.
+    /// </summary>
+    public bool Retired { get; set; }
+    /// <summary>Why it was retired, shown to the user. Required when <see cref="Retired"/> is set.</summary>
+    public string? RetiredReason { get; set; }
 
     [JsonIgnore] public TweakCategory? Category { get; set; }
 

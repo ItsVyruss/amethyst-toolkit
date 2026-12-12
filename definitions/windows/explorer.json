@@ -95,7 +95,7 @@
       "id": "explorer.widgets",
       "name": "Turn off Widgets",
       "description": "Removes the Widgets board and its taskbar button (News and Interests on Windows 10).",
-      "impact": "No weather or news on the taskbar.",
+      "impact": "No weather or news on the taskbar, and the Widgets processes (with their WebView2 helpers) no longer run in the background.",
       "risk": "safe",
       "recommended": true,
       "restart": "explorer",

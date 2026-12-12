@@ -21,8 +21,8 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 
 ```json
 {
-  "id": "gaming.game-dvr",
-  "name": "Turn off background recording",
+  "id": "gaming.mouse-acceleration",
+  "name": "Turn off mouse acceleration",
   "description": "What it does, in one or two plain sentences.",
   "impact": "What the user loses or gains. Be honest about trade-offs.",
   "risk": "safe",
@@ -31,7 +31,7 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
   "minBuild": 19041,
   "conflicts": ["some.other-tweak"],
   "registry": [
-    { "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "type": "dword", "value": "0", "default": "1" }
+    { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "type": "string", "value": "0", "default": "1" }
   ]
 }
 ```
@@ -45,6 +45,15 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 | `minBuild` / `maxBuild` | Windows build range. Outside it the tweak shows as unavailable. Windows 11 starts at 22000. |
 | `conflicts` | Other tweak ids. The user is warned if both are selected. |
 | `confirm` | Optional. An extra confirmation message shown before applying. |
+| `retired` / `retiredReason` | See "Retiring a tweak" below. |
+
+### What belongs here
+
+Only changes with a real mechanism: a resident process or upload that stops, a documented setting, a security fix, or an honestly labelled preference. No registry "performance" myths (MMCSS `SystemResponsiveness` / Games priority, `NetworkThrottlingIndex`, startup delay, global fullscreen-optimization values), no disabling of demand-start services that never run, and no setting Windows already uses by default. Don't claim FPS, latency or RAM gains that weren't measured.
+
+### Retiring a tweak
+
+Never delete a toggle that has been released: a PC that applied it keeps its backup under the tweak's id, and undo needs the definition. Instead set `"retired": true` and a `"retiredReason"` the user will read. A retired tweak is never applied again (the engine refuses), can't be recommended or listed in a preset, and only appears on its page while it is still applied on this PC *and* the Toolkit holds a backup for it (so the Toolkit applied it itself; a playbook that sets the same value is left alone), with its switch on so it can be turned off (undone). Once undone it disappears.
 
 ### Registry entries
 

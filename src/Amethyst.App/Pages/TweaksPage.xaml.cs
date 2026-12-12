@@ -89,6 +89,8 @@ public partial class TweaksPage : UserControl
     private bool Matches(TweakItem i)
     {
         if (_category != null && i.CategoryId != _category) return false;
+        // Retired tweaks only appear while they are still applied on this PC, so they can be undone.
+        if (i.IsRetired && !i.ShowRetired) return false;
         var s = i.State.Status;
         var ok = _filter switch
         {
@@ -224,8 +226,12 @@ public partial class TweaksPage : UserControl
 
     public async Task RefreshAsync()
     {
-        var states = await Task.Run(() => _items.Select(i => _engine.Evaluate(i.Tweak)).ToList());
-        for (var n = 0; n < _items.Count; n++) _items[n].State = states[n];
+        var (states, backups) = await Task.Run(() => (_items.Select(i => _engine.Evaluate(i.Tweak)).ToList(), BackupStore.All()));
+        for (var n = 0; n < _items.Count; n++)
+        {
+            _items[n].HasBackup = backups.ContainsKey(_items[n].Tweak.Id);
+            _items[n].State = states[n];
+        }
         ApplyFilter();
         UpdateCounts();
         UpdatePendingBar();
@@ -258,7 +264,7 @@ public partial class TweaksPage : UserControl
     {
         var pending = _items.Where(i => i.IsPending).ToList();
         if (pending.Count == 0) return;
-        var toApply = pending.Where(i => i.Desired).Select(i => i.Tweak).ToList();
+        var toApply = pending.Where(i => i.Desired && !i.IsRetired).Select(i => i.Tweak).ToList();
         var toUndo = pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList();
 
         var notes = new List<string>();
