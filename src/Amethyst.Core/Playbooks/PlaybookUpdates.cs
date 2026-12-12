@@ -120,7 +120,7 @@ public static class PlaybookUpdates
         digest != null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..] : null;
 }
 
-/// <summary>Version numbers in .apbx file names, e.g. "Amethyst.OS-v1.0.3.apbx" as attached to Toolkit releases.</summary>
+/// <summary>Version numbers in .apbx file names, e.g. "Amethyst.OS-v1.0.3.apbx".</summary>
 public static partial class PlaybookFileName
 {
     [GeneratedRegex(@"[-_ ]v?(?<v>\d+(?:\.\d+){1,3})\.apbx$", RegexOptions.IgnoreCase)]
