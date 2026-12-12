@@ -49,10 +49,27 @@ public static class Native
         var hwnd = new WindowInteropHelper(window).EnsureHandle();
         var on = 1;
         DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));      // DWMWA_USE_IMMERSIVE_DARK_MODE
-        var caption = 0x000B0808;                                  // COLORREF for #08080B
+        var caption = 0x000E0B0B;                                  // COLORREF for #0B0B0E
         DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR (Win11; ignored on Win10)
-        var border = 0x002E2425;                                   // #25242E
+        var border = 0x00322A2A;                                   // #2A2A32
         DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int));  // DWMWA_BORDER_COLOR
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryStatusEx
+    {
+        public uint Length, MemoryLoad;
+        public ulong TotalPhys, AvailPhys, TotalPageFile, AvailPageFile, TotalVirtual, AvailVirtual, AvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx status);
+
+    /// <summary>Physical memory in use and in total, read once (no polling). Null if Windows won't say.</summary>
+    public static (ulong Used, ulong Total)? Memory()
+    {
+        var m = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
+        return GlobalMemoryStatusEx(ref m) && m.TotalPhys > 0 ? (m.TotalPhys - m.AvailPhys, m.TotalPhys) : null;
     }
 
     public static void Open(string target)

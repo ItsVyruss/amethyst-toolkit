@@ -15,8 +15,8 @@ namespace Amethyst.App.Search;
 /// </summary>
 public sealed class SearchPanel : Border
 {
-    private readonly TextBox _box = new() { BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = 14, Padding = new Thickness(0, 2, 0, 2), VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _placeholder = new() { Text = "Search tweaks, playbook entries, GPU profiles, BIOS settings, settings and docs", IsHitTestVisible = false, FontSize = 14 };
+    private readonly TextBox _box = new() { BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = 15, Padding = new Thickness(0), MinHeight = 28, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _placeholder = new() { Text = "Search tweaks, playbook entries, GPU profiles, BIOS settings, settings and docs", IsHitTestVisible = false, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
     private readonly ListBox _list = new() { MaxHeight = 440, Margin = new Thickness(6, 0, 6, 6) };
     private readonly TextBlock _footer = new() { FontSize = 11.5, Margin = new Thickness(16, 8, 16, 10) };
     private readonly Border _divider = new() { Height = 1, Margin = new Thickness(0, 0, 0, 6) };
@@ -28,7 +28,7 @@ public sealed class SearchPanel : Border
 
     public SearchPanel()
     {
-        Width = 640;
+        Width = 680;
         Background = Brushes2.Get("Bg.Raised");
         BorderBrush = Brushes2.Get("Border.Strong");
         BorderThickness = new Thickness(1);
@@ -41,7 +41,7 @@ public sealed class SearchPanel : Border
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
         VirtualizingPanel.SetIsVirtualizing(_list, true);
 
-        var field = new DockPanel { Margin = new Thickness(16, 12, 16, 10) };
+        var field = new DockPanel { Margin = new Thickness(18, 12, 16, 12) };
         var icon = new TextBlock { Text = "", Style = (Style)Application.Current.Resources["Icon"], FontSize = 14, Foreground = Brushes2.Muted, Margin = new Thickness(0, 0, 12, 0) };
         DockPanel.SetDock(icon, Dock.Left);
         field.Children.Add(icon);

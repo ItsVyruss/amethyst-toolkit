@@ -21,6 +21,16 @@ public sealed class TweakItem : Observable
     public bool IsToggle => !IsAction;
     public bool IsRecommended => Tweak.Recommended == true;
     public string RiskText => Tweak.Risk.ToString().ToUpperInvariant();
+    public string RiskLabel => Tweak.Risk == Risk.Advanced ? "Advanced" : "Moderate risk";
+    public bool ShowRisk => Tweak.Risk != Risk.Safe;
+    public string ImpactText => string.IsNullOrWhiteSpace(Tweak.Impact) ? "None noted." : Tweak.Impact;
+
+    public string RiskExplanation => Tweak.Risk switch
+    {
+        Risk.Safe => "Low. Changes a preference and reverts cleanly from its backup.",
+        Risk.Moderate => "Moderate. Turns off something some people rely on; read the trade-off first. Reverts cleanly from its backup.",
+        _ => "Advanced. Can break a feature or depend on your hardware. Apply only if you know you need it; a restore point is offered first.",
+    };
     public Brush RiskBrush => Tweak.Risk switch { Risk.Safe => Brushes2.Muted, Risk.Moderate => Brushes2.Warn, _ => Brushes2.Bad };
     public bool NeedsAdmin => Tweak.RequiresAdmin;
     public string CategoryId => Tweak.Category?.Id ?? "";
@@ -75,16 +85,23 @@ public sealed class TweakItem : Observable
             _state = value;
             _desired = value.Status == TweakStatus.Applied;
             Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle)); Raise(nameof(CompatibilityText));
+            Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow));
         }
     }
 
     public bool Desired
     {
         get => _desired;
-        set { if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); PendingChanged?.Invoke(); } }
+        set { if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); PendingChanged?.Invoke(); } }
     }
 
-    public bool Expanded { get => _expanded; set => Set(ref _expanded, value); }
+    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(DetailsLabel)); } }
+
+    public string DetailsLabel => _expanded ? "Hide details" : "Details";
+
+    /// <summary>"Apply now" / "Revert now" in the details: act on this one tweak immediately.</summary>
+    public bool CanApplyNow => IsToggle && CanToggle && !IsApplied;
+    public bool CanRevertNow => IsToggle && CanToggle && IsApplied;
 
     public bool CanToggle => IsToggle && _state.Status is not (TweakStatus.Unavailable or TweakStatus.Error);
 
@@ -98,9 +115,9 @@ public sealed class TweakItem : Observable
         : _state.Status switch
         {
             TweakStatus.Applied => "Applied",
-            TweakStatus.Partial => "Needs attention: partly applied",
+            TweakStatus.Partial => "Partly applied",
             TweakStatus.Unavailable => "Unsupported",
-            TweakStatus.Error => "Unknown: couldn't read",
+            TweakStatus.Error => "Couldn't read",
             _ => IsAction ? "" : "Not applied",
         };
 
@@ -111,6 +128,31 @@ public sealed class TweakItem : Observable
         TweakStatus.Error => Brushes2.Bad,
         _ => Brushes2.Muted,
     };
+
+    public Brush StatusBackground => IsPending ? Brushes2.Get("Accent.Bg") : _state.Status switch
+    {
+        TweakStatus.Applied => Brushes2.Get("Status.Ok.Bg"),
+        TweakStatus.Partial => Brushes2.Get("Status.Warn.Bg"),
+        TweakStatus.Error => Brushes2.Get("Status.Bad.Bg"),
+        _ => Brushes2.Get("Neutral.Bg"),
+    };
+
+    public bool HasStatus => StatusText.Length > 0;
+
+    public string StatusTooltip => IsPending
+        ? (_desired ? "Staged: applies when you select Apply changes." : "Staged: reverts when you select Apply changes.")
+        : _state.Status switch
+        {
+            TweakStatus.Applied => "In place on this PC, read from the registry.",
+            TweakStatus.Partial => "Needs attention: only some of its values are in place. " + (_state.Reason ?? "Apply it again to finish it."),
+            TweakStatus.Unavailable => "Not available on this PC. " + (_state.Reason ?? ""),
+            TweakStatus.Error => "Couldn't read its current values. " + (_state.Reason ?? ""),
+            _ => "Not in place on this PC.",
+        };
+
+    public string SwitchTooltip => !CanToggle
+        ? "Can't be changed on this PC. See its status."
+        : "On applies it, off reverts it. Changes are staged until you select Apply changes.";
 
     public event Action? PendingChanged;
 }

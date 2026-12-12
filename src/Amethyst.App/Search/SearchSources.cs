@@ -79,10 +79,10 @@ public static class SearchSources
 
     private static IEnumerable<SearchEntry> AppSettingsEntries() =>
     [
-        new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Settings, null, "update github release version"),
+        new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Page, "updates", "update github release version"),
         new("Setting", "Check playbooks for updates when Amethyst opens", "Uses each playbook's own GitHub source", Settings, null, "playbook update"),
         new("Setting", "Offer a System Restore point before risky changes", "Asked before playbooks, moderate and advanced tweaks", Settings, null, "restore point backup"),
-        new("Setting", "Download and install update", "Install a newer Amethyst Toolkit release", Settings, null, "update upgrade"),
+        new("Setting", "Download and install update", "Install a newer Amethyst Toolkit release", Page, "updates", "update upgrade"),
         new("Setting", "Open data folder", "Settings, backups, imported profiles and logs", Settings, null, "backup folder"),
         new("Setting", "Open logs", "Amethyst's log files", Settings, null, "log diagnostics"),
     ];

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private readonly List<TextBlock> _navHeaders = new();
     public AppUpdate? AvailableUpdate { get; private set; }
 
-    private const double SidebarWide = 216, SidebarNarrow = 56;
+    private const double SidebarWide = 232, SidebarNarrow = 60;
 
     /// <summary>One-shot: restarted by each page change, stopped once it fires. Never runs while idle.</summary>
     private readonly System.Windows.Threading.DispatcherTimer _trim =
@@ -100,63 +100,76 @@ public partial class MainWindow : Window
 
     // ---------- Navigation ----------
 
-    private static readonly Dictionary<string, string> AppIcons = new() { ["brave"] = "" };
+    private static readonly Dictionary<string, string> AppIcons = new() { ["brave"] = "\uE774" };
+
+    /// <summary>Windows categories, maintenance and the app modules whose app is installed: everything the
+    /// Tweaks, Pending changes and Applied views cover, and what the dashboard counts.</summary>
+    public static List<TweakCategory> TweakCategories()
+    {
+        var catalog = DefinitionCatalog.Default;
+        return catalog.ByGroup("windows").Concat(catalog.ByGroup("maintenance"))
+            .Concat(catalog.ByGroup("app").Where(c => c.App == null || c.App.DetectPaths.Select(Environment.ExpandEnvironmentVariables).Any(System.IO.File.Exists)))
+            .ToList();
+    }
 
     private void BuildNavigation()
     {
         var catalog = DefinitionCatalog.Default;
         if (catalog.Problems.Count > 0) Log.Warn($"{catalog.Problems.Count} definition problem(s); see earlier log lines.");
 
-        AddItem("dashboard", "Dashboard", "", "What's applied on this PC and what's still recommended.", () => new DashboardPage(this));
+        AddHeader("OVERVIEW");
+        AddItem("dashboard", "Dashboard", "\uE80F", "What's applied on this PC and what still needs attention.", () => new DashboardPage(this));
+        AddItem("sysinfo", "System Information", "\uE7F8", "Hardware and Windows details.", () => new SystemInfoPage());
 
-        AddHeader("OPTIMIZE");
-        var windows = catalog.ByGroup("windows").Concat(catalog.ByGroup("maintenance")).ToList();
-        AddItem("optimization", "Windows Optimization", "",
-            "Privacy, performance, gaming, network, Explorer and update settings, and maintenance actions.",
-            () => new TweaksPage(this, "Windows Optimization",
-                "Every change is backed up and can be undone here. Filter by status, search, or pick a category.", windows));
+        AddHeader("OPTIMIZATION");
+        AddItem("optimization", "Tweaks", "\uE9F5",
+            "Privacy, performance, gaming, network, Explorer and update settings, maintenance actions and app settings.",
+            () => new TweaksPage(this, "Tweaks",
+                "Every change is backed up and can be undone here. Switch tweaks on or off, then apply them together.", TweakCategories()));
+        AddItem("pending", "Pending Changes", "\uE823", "Recommended tweaks that aren't applied on this PC yet, and tweaks that need attention.",
+            () => new TweaksPage(this, "Pending Changes",
+                "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", TweakCategories(), "todo"));
+        AddItem("applied", "Applied Tweaks", "\uE73E", "Tweaks currently in place on this PC.",
+            () => new TweaksPage(this, "Applied Tweaks",
+                "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", TweakCategories(), "applied"));
+        AddItem("startup", "Startup Apps", "\uE7E8", "Programs that start when you sign in.", () => new StartupPage(this));
+        AddItem("power", "Power Plans", "\uE945", "Power plans and processor limits.", () => new PowerPage(this));
+        AddItem("history", "History & Rollback", "\uE81C", "Everything Amethyst changed, and rollback for playbook runs.", () => new HistoryPage(this));
+
+        AddHeader("TOOLS");
+        AddItem("playbooks", "Debloat Playbooks", "\uE8F1", "Import, apply, check and roll back AME Windows debloat playbooks (.apbx).", () => new PlaybooksPage(this));
+        AddItem("nvidia", "NVIDIA Inspector", "\uE7F4", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", () => new NvidiaPage(this));
+        AddItem("gpudebloat", "GPU Driver Debloat", "\uE90F",
+            "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", () => new GpuDebloaterPage(this));
+        AddItem("bios", "BIOS / SCEWIN", "\uE950", "Read, back up and change BIOS settings through AMI's SCEWIN.", () => new ScewinPage(this));
         foreach (var cat in catalog.ByGroup("app"))
         {
             var c = cat;
-            AddItem(c.Id, c.Title, AppIcons.GetValueOrDefault(c.Id, ""), c.Description, () => new TweaksPage(this, c));
+            AddItem(c.Id, c.Title, AppIcons.GetValueOrDefault(c.Id, "\uE71D"), c.Description, () => new TweaksPage(this, c));
         }
-        AddItem("startup", "Startup Apps", "", "Programs that start when you sign in.", () => new StartupPage(this));
-        AddItem("power", "Power Plans", "", "Power plans and processor limits.", () => new PowerPage(this));
 
-        AddHeader("PROFILES");
-        AddItem("playbooks", "Playbooks", "", "Import, apply, check and roll back AME playbooks (.apbx).", () => new PlaybooksPage(this));
-        AddItem("nvidia", "GPU Profiles", "", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", () => new NvidiaPage(this));
-        AddItem("gpudebloat", "GPU Driver Debloater", "\uE90F",
-            "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", () => new GpuDebloaterPage(this));
-
-        AddHeader("SYSTEM");
-        AddItem("bios", "BIOS / SCEWIN", "", "Read, back up and change BIOS settings through AMI's SCEWIN.", () => new ScewinPage(this));
-        AddItem("sysinfo", "System Information", "", "Hardware and Windows details.", () => new SystemInfoPage());
-        AddItem("history", "History", "", "Everything Amethyst changed, and rollback for playbook runs.", () => new HistoryPage(this));
-
-        _pages["settings"] = () => new SettingsPage(this);
-        _nav["settings"] = SettingsNav;
-        _pageInfo.Add(("settings", "Settings", "Updates, restore points, data folder and about."));
-        SettingsNav.Tag = "";
-        SettingsNav.Name = "settings";
+        AddItem("settings", "Settings", "\uE713", "Launch checks, restore points and the data folder.", () => new SettingsPage(this), NavBottom);
+        AddItem("updates", "Updates", "\uE895", "Check for and install Amethyst Toolkit updates from GitHub.", () => new UpdatesPage(this), NavBottom);
+        AddItem("about", "About", "\uE946", "Version, license, privacy and links.", () => new AboutPage(this), NavBottom);
     }
 
     private void AddHeader(string text)
     {
-        var header = new TextBlock { Text = text, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(20, 16, 0, 6) };
+        var header = new TextBlock { Text = text, Tag = text, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(22, _navHeaders.Count == 0 ? 4 : 18, 0, 6) };
         _navHeaders.Add(header);
         NavPanel.Children.Add(header);
     }
 
-    private void AddItem(string key, string title, string icon, string description, Func<UserControl> factory)
+    private void AddItem(string key, string title, string icon, string description, Func<UserControl> factory, Panel? into = null)
     {
-        var rb = new RadioButton { Content = title, Tag = icon, Style = (Style)FindResource("NavItem"), Name = key.Replace("-", "_"), ToolTip = title };
+        var rb = new RadioButton { Content = title, Tag = icon, Style = (Style)FindResource("NavItem"), Name = key.Replace("-", "_"), ToolTip = description.Length > 0 ? $"{title}\n{description}" : title };
+        ToolTipService.SetInitialShowDelay(rb, 600);
         System.Windows.Automation.AutomationProperties.SetName(rb, title);
         rb.Checked += Nav_Checked;
         _pages[key] = factory;
         _nav[key] = rb;
         _pageInfo.Add((key, title, description));
-        NavPanel.Children.Add(rb);
+        (into ?? NavPanel).Children.Add(rb);
     }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -204,10 +217,17 @@ public partial class MainWindow : Window
         BrandText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         Brand.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         CollapseButton.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
-        CollapseButton.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
+        CollapseButton.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 11, 0);
         CollapseButton.Content = collapsed ? "" : "";
         CollapseButton.ToolTip = collapsed ? "Expand sidebar" : "Collapse sidebar";
-        foreach (var h in _navHeaders) h.Visibility = collapsed ? Visibility.Hidden : Visibility.Visible;
+        // Collapsed: group labels give way to a thin divider so the groups stay visible.
+        foreach (var h in _navHeaders)
+        {
+            h.Text = collapsed ? "" : (string)h.Tag;
+            h.Height = collapsed ? 1 : double.NaN;
+            h.Background = collapsed ? Brushes2.Get("Border") : null;
+            h.Margin = collapsed ? new Thickness(18, h == _navHeaders[0] ? 4 : 12, 18, 11) : new Thickness(22, h == _navHeaders[0] ? 4 : 18, 0, 6);
+        }
         VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         var width = collapsed ? SidebarNarrow : SidebarWide;
         if (animate && Motion.Enabled)
@@ -225,27 +245,30 @@ public partial class MainWindow : Window
 
     // ---------- Top bar ----------
 
-    /// <summary>The status line in the top bar. The dashboard passes its counts once it has evaluated the tweaks.</summary>
+    /// <summary>
+    /// The status pill in the top bar and the Pending Changes count in the sidebar. Called with counts whenever a
+    /// page has just read every tweak (the dashboard, the tweak views), so there is nothing to poll.
+    /// </summary>
     public void SetStatus((int Applied, int Total, int Recommended)? tweaks)
     {
         var who = Admin.IsElevated ? "Administrator" : "Standard user";
         if (tweaks is { } t)
         {
-            StatusText.Text = $"{t.Applied} of {t.Total} tweaks applied  ·  {who}";
+            StatusText.Text = t.Recommended == 0 ? $"Optimized  ·  {who}" : $"{t.Recommended} change{(t.Recommended == 1 ? "" : "s")} pending  ·  {who}";
             StatusDot.Fill = t.Recommended == 0 ? Brushes2.Ok : Brushes2.Get("Accent");
-            StatusPanel.ToolTip = t.Recommended == 0 ? "Every recommended tweak is applied." : $"{t.Recommended} recommended tweak(s) not applied yet. See the dashboard.";
+            StatusPanel.ToolTip = (t.Recommended == 0 ? "Every recommended tweak is applied." : $"{t.Recommended} recommended tweak(s) are not applied yet. Open Pending Changes to review them.")
+                                  + $"\n{t.Applied} of {t.Total} tweaks applied.\nAmethyst is running as {who.ToLowerInvariant()}; administrator rights are asked for only when a change needs them.";
+            Shell.SetBadge(_nav["pending"], t.Recommended > 0 ? t.Recommended.ToString() : null);
         }
         else
         {
             StatusText.Text = $"{WindowsVersion.DisplayVersion} build {WindowsVersion.Build}  ·  {who}";
             StatusDot.Fill = Brushes2.Muted;
-            StatusPanel.ToolTip = null;
+            StatusPanel.ToolTip = "Amethyst is running as " + who.ToLowerInvariant() + "; administrator rights are asked for only when a change needs them.";
         }
     }
 
-    private void SettingsButton_Click(object sender, RoutedEventArgs e) => Navigate("settings");
-
-    private void UpdateBadge_Click(object sender, RoutedEventArgs e) => Navigate("settings");
+    private void UpdateBadge_Click(object sender, RoutedEventArgs e) => Navigate("updates");
 
     private void Notify_Click(object sender, RoutedEventArgs e)
     {
@@ -259,7 +282,7 @@ public partial class MainWindow : Window
     {
         NotifyList.Children.Clear();
         var items = new List<(string Title, string Detail, Action Open)>();
-        if (AvailableUpdate != null) items.Add(($"Amethyst Toolkit {AvailableUpdate.Version} is available", "Open Settings to see what's new and install it.", () => Navigate("settings")));
+        if (AvailableUpdate != null) items.Add(($"Amethyst Toolkit {AvailableUpdate.Version} is available", "Open Updates to see what's new and install it.", () => Navigate("updates")));
         try
         {
             foreach (var p in PlaybookLibrary.All())
@@ -274,15 +297,15 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log.Warn("Notifications: " + ex.Message); }
 
         NotifyDot.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        NotifyList.Children.Add(new TextBlock { Text = "Notifications", Style = (Style)FindResource("SectionTitle"), Margin = new Thickness(14, 0, 14, 6) });
+        NotifyList.Children.Add(new TextBlock { Text = "Notifications", Style = (Style)FindResource("SectionTitle"), Margin = new Thickness(16, 2, 16, 8) });
         if (items.Count == 0)
-            NotifyList.Children.Add(new TextBlock { Text = "Nothing needs your attention.", Foreground = Brushes2.Muted, Margin = new Thickness(14, 4, 14, 6) });
+            NotifyList.Children.Add(new TextBlock { Text = "Nothing needs your attention.", Foreground = Brushes2.Muted, Margin = new Thickness(16, 2, 16, 6) });
         foreach (var (title, detail, open) in items)
         {
-            var b = new Button { Style = (Style)FindResource("Ghost"), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 0, 6, 0), Padding = new Thickness(8, 6, 8, 6) };
+            var b = new Button { Style = (Style)FindResource("Ghost"), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 0, 6, 2), Padding = new Thickness(10, 8, 10, 8), HorizontalAlignment = HorizontalAlignment.Stretch };
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = title, Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.Normal, TextWrapping = TextWrapping.Wrap });
-            sp.Children.Add(new TextBlock { Text = detail, Foreground = Brushes2.Muted, FontWeight = FontWeights.Normal, FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = detail, Foreground = Brushes2.Muted, FontWeight = FontWeights.Normal, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
             b.Content = sp;
             b.Click += (_, _) => { NotifyPopup.IsOpen = false; open(); };
             NotifyList.Children.Add(b);
@@ -419,7 +442,8 @@ public partial class MainWindow : Window
             AppSettings.Current.Save();
             var skipped = AvailableUpdate != null && quiet && AppSettings.Current.SkippedVersion == AvailableUpdate.Version;
             UpdateBadge.Visibility = AvailableUpdate != null && !skipped ? Visibility.Visible : Visibility.Collapsed;
-            if (AvailableUpdate != null) UpdateBadgeText.Text = $"Amethyst Toolkit {AvailableUpdate.Version} is available.";
+            if (AvailableUpdate != null) UpdateBadgeText.Text = $"Amethyst Toolkit {AvailableUpdate.Version} is available. Your settings and backups are kept when you update.";
+            Shell.SetBadge(_nav["updates"], AvailableUpdate != null ? "New" : null);
             if (PageHost.Content is DashboardPage d) d.Refresh();
             RefreshNotifications();
             return AvailableUpdate;

@@ -381,7 +381,7 @@ public sealed class ScewinPage : UserControl
             if (dlg.ShowDialog(_main) == true) BiosPresets.Export(p, dlg.FileName);
         }));
         if (!p.Bundled)
-            buttons.Children.Add(Layout.Button("Delete", "Ghost", (_, _) =>
+            buttons.Children.Add(Layout.Button("Delete", "Danger", (_, _) =>
             {
                 if (!Dialog.Confirm(_main, "Delete this preset?", p.Title, "Delete", DialogKind.Warning)) return;
                 BiosPresets.DeleteCustom(p);
@@ -741,7 +741,7 @@ public sealed class ScewinPage : UserControl
             restore.IsEnabled = _current != null;
             btns.Children.Add(restore);
             btns.Children.Add(Layout.Button("Export…", "Ghost", (_, _) => ExportScript(BiosStore.BackupPath(b.Id), "nvram-backup-" + b.Created.ToString("yyyyMMdd-HHmm"))));
-            btns.Children.Add(Layout.Button("Delete", "Ghost", (_, _) =>
+            btns.Children.Add(Layout.Button("Delete", "Danger", (_, _) =>
             {
                 if (!Dialog.Confirm(_main, "Delete this backup?", $"{b.Created:g} · {b.Note}. It's removed from Amethyst's data folder and can't be recovered.", "Delete", DialogKind.Warning)) return;
                 BiosStore.DeleteBackup(b.Id);

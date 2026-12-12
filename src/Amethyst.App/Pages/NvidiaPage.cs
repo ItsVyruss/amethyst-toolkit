@@ -136,7 +136,7 @@ public sealed class NvidiaPage : UserControl
         buttons.Children.Add(Layout.Button("Export…", "Secondary", (_, _) => Export(item)));
         buttons.Children.Add(Layout.Button("Compare with…", "Secondary", (_, _) => Compare(item)));
         buttons.Children.Add(Layout.Button("Export current driver values…", "Ghost", (_, _) => ExportFromDriver(), "Saves what your driver currently has for these profiles, e.g. as a personal backup."));
-        if (!item.Bundled) buttons.Children.Add(Layout.Button("Remove", "Ghost", (_, _) => Remove(item)));
+        if (!item.Bundled) buttons.Children.Add(Layout.Button("Remove", "Danger", (_, _) => Remove(item)));
         head.Children.Add(buttons);
         _detail.Children.Add(head);
 
@@ -308,7 +308,7 @@ public sealed class NvidiaPage : UserControl
             g.Children.Add(info);
             if (!b.RolledBack)
             {
-                var btn = Layout.Button("Roll back", "Secondary", async (_, _) =>
+                var btn = Layout.Button("Roll back", "Danger", async (_, _) =>
                 {
                     if (!Dialog.Confirm(_main, "Roll back these NVIDIA settings?", "Settings are returned to the values they had before this apply. Profiles Amethyst created are removed.", "Roll back")) return;
                     var result = await Jobs.RunAsync(_main, new NvidiaRollbackJob { Title = "NVIDIA rollback", BackupId = b.Id }, needsAdmin: true, wantsRestorePoint: false);

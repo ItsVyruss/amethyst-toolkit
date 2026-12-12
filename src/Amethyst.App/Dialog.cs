@@ -20,7 +20,7 @@ public sealed class Dialog : Window
         Owner = owner is { IsVisible: true } ? owner : null;
         WindowStartupLocation = Owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen;
         SizeToContent = SizeToContent.Height;
-        Width = 480;
+        Width = 520;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = Owner == null;
         Background = Brushes2.Get("Bg.Window");
@@ -38,15 +38,15 @@ public sealed class Dialog : Window
             _ => ("\uE946", Brushes2.Accent),
         };
 
-        var root = new StackPanel { Margin = new Thickness(20, 18, 20, 16) };
+        var root = new StackPanel { Margin = new Thickness(24, 22, 24, 20) };
         var head = new DockPanel { LastChildFill = true };
-        var icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["Font.Icons"], FontSize = 16, Foreground = brush, Margin = new Thickness(0, 1, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+        var icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["Font.Icons"], FontSize = 18, Foreground = brush, Margin = new Thickness(0, 1, 14, 0), VerticalAlignment = VerticalAlignment.Top };
         DockPanel.SetDock(icon, Dock.Left);
         head.Children.Add(icon);
         var text = new StackPanel();
-        text.Children.Add(new TextBlock { Text = title, Style = (Style)Application.Current.Resources["SectionTitle"] });
+        text.Children.Add(new TextBlock { Text = title, Style = (Style)Application.Current.Resources["SectionTitle"], FontSize = 15, TextWrapping = TextWrapping.Wrap });
         if (!string.IsNullOrWhiteSpace(message))
-            text.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Foreground = Brushes2.Get("Text") });
+            text.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes2.Get("Text") });
         head.Children.Add(text);
         root.Children.Add(head);
 
@@ -62,38 +62,39 @@ public sealed class Dialog : Window
                 });
             root.Children.Add(new Border
             {
-                Style = (Style)Application.Current.Resources["Panel"], Margin = new Thickness(26, 12, 0, 0), Padding = new Thickness(10, 8, 10, 4),
+                Style = (Style)Application.Current.Resources["Panel"], Margin = new Thickness(32, 14, 0, 0), Padding = new Thickness(12, 10, 12, 6),
                 Child = new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = items },
             });
         }
 
         if (input != null)
         {
-            _input = new TextBox { Text = input, Margin = new Thickness(26, 12, 0, 0) };
+            _input = new TextBox { Text = input, Margin = new Thickness(32, 14, 0, 0) };
             root.Children.Add(_input);
             Loaded += (_, _) => { _input.Focus(); _input.SelectAll(); };
         }
         CheckBox? ack = null;
         if (acknowledge != null)
         {
-            ack = new CheckBox { Content = new TextBlock { Text = acknowledge, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(26, 14, 0, 0) };
+            ack = new CheckBox { Content = new TextBlock { Text = acknowledge, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(32, 16, 0, 0) };
             root.Children.Add(ack);
         }
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         if (secondary != null)
         {
-            var cancel = new Button { Content = secondary, Style = (Style)Application.Current.Resources["Secondary"], IsCancel = true, MinWidth = 84 };
+            var cancel = new Button { Content = secondary, Style = (Style)Application.Current.Resources["Secondary"], IsCancel = true, MinWidth = 96 };
             cancel.Click += (_, _) => { _result = false; Close(); };
             buttons.Children.Add(cancel);
         }
         if (middle != null)
         {
-            var alt = new Button { Content = middle, Style = (Style)Application.Current.Resources["Secondary"], MinWidth = 84, Margin = new Thickness(8, 0, 0, 0) };
+            var alt = new Button { Content = middle, Style = (Style)Application.Current.Resources["Secondary"], MinWidth = 96, Margin = new Thickness(8, 0, 0, 0) };
             alt.Click += (_, _) => { _middle = true; Close(); };
             buttons.Children.Add(alt);
         }
-        var ok = new Button { Content = primary ?? "OK", Style = (Style)Application.Current.Resources["Primary"], IsDefault = true, MinWidth = 84, Margin = new Thickness(8, 0, 0, 0) };
+        var destructive = kind is DialogKind.Warning or DialogKind.Error && secondary != null;
+        var ok = new Button { Content = primary ?? "OK", Style = (Style)Application.Current.Resources[destructive ? "Danger" : "Primary"], IsDefault = true, MinWidth = 96, Margin = new Thickness(8, 0, 0, 0) };
         if (secondary == null) ok.IsCancel = true;
         ok.Click += (_, _) => { _result = true; Close(); };
         if (ack != null)
@@ -104,8 +105,13 @@ public sealed class Dialog : Window
             ack.Click += (_, _) => ok.IsEnabled = ack.IsChecked == true;
         }
         buttons.Children.Add(ok);
-        root.Children.Add(buttons);
-        Content = root;
+        // Actions sit in a footer band, separated from the message: the decision is always in the same place.
+        var footer = new Border { Background = Brushes2.Get("Bg.Surface"), BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(24, 14, 24, 14), Child = buttons };
+        var layout = new DockPanel();
+        DockPanel.SetDock(footer, Dock.Bottom);
+        layout.Children.Add(footer);
+        layout.Children.Add(root);
+        Content = layout;
         Loaded += (_, _) => Motion.Reveal(root, 120);
     }
 

@@ -16,10 +16,10 @@ public sealed class DnsSection : UserControl
         _main = main;
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = "DNS servers", Style = (Style)FindResource("SectionTitle") });
-        panel.Children.Add(new TextBlock { Text = "Choose which resolver each connected adapter uses (IPv4). Changing DNS needs administrator rights.", Style = (Style)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 3, 0, 10) });
+        panel.Children.Add(new TextBlock { Text = "Choose which resolver each connected adapter uses (IPv4). Changing DNS needs administrator rights.", Style = (Style)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 4, 0, 10) });
         panel.Children.Add(new Border { Style = (Style)FindResource("Panel"), Child = _rows });
         Content = panel;
-        Margin = new Thickness(0, 0, 0, 22);
+        Margin = new Thickness(0, 0, 0, 24);
         Loaded += async (_, _) => await LoadAsync();
     }
 
@@ -45,7 +45,7 @@ public sealed class DnsSection : UserControl
     private UIElement Row(NetworkAdapter a)
     {
         var current = a.DhcpDns ? DnsService.Presets[0] : DnsService.Presets.FirstOrDefault(p => p.Servers.Length > 0 && p.Servers.SequenceEqual(a.DnsServers.Take(p.Servers.Length)));
-        var grid = new Grid { Margin = new Thickness(16, 10, 16, 10) };
+        var grid = new Grid { Margin = new Thickness(16, 12, 16, 12) };
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var info = new StackPanel();
@@ -56,7 +56,7 @@ public sealed class DnsSection : UserControl
             Style = (Style)FindResource("Muted"), FontSize = 12,
         });
         grid.Children.Add(info);
-        var combo = new ComboBox { Width = 190, Height = 28, VerticalAlignment = VerticalAlignment.Center, DisplayMemberPath = "Name" };
+        var combo = new ComboBox { Width = 220, VerticalAlignment = VerticalAlignment.Center, DisplayMemberPath = "Name" };
         foreach (var p in DnsService.Presets) combo.Items.Add(p);
         if (current == null) combo.Items.Add(new DnsPreset("custom", "Custom (" + string.Join(", ", a.DnsServers) + ")", a.DnsServers.ToArray(), ""));
         combo.SelectedItem = current ?? combo.Items[^1];

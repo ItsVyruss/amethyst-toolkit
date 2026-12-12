@@ -13,12 +13,12 @@ public sealed class SystemInfoPage : UserControl
 
     public SystemInfoPage()
     {
-        var (root, body, actions) = Layout.Page("System Info", "Hardware and Windows details, read once when you open this page.");
-        actions.Children.Add(Layout.Button("Copy to clipboard", "Secondary", (_, _) => { if (_info != null) Clipboard.SetText(Text(_info)); }));
+        var (root, body, actions) = Layout.Page("System Information", "Hardware and Windows details, read once when you open this page.");
+        actions.Children.Add(Layout.Button("Copy to clipboard", "Secondary", (s, _) => { if (_info != null) { Clipboard.SetText(Text(_info)); ((Button)s).Content = "Copied"; } }, "Copy every line as plain text, e.g. for a support request", "\uE8C8"));
         Content = root;
         Loaded += async (_, _) =>
         {
-            body.Children.Add(Layout.Muted("Reading..."));
+            body.Children.Add(Layout.Empty("Reading this PC…", "\uE895"));
             _info = await Task.Run(SystemInfoService.Collect);
             body.Children.Clear();
             var rows = Rows(_info).ToList();

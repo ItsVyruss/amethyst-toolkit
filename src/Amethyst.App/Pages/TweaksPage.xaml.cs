@@ -1,19 +1,20 @@
-using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using Amethyst.Core.Elevation;
-using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Pages;
 
 /// <summary>
-/// Tweak manager for one or more definition files: Windows Optimization (every Windows category and maintenance
-/// action, grouped) and each app module. Search, status filters and a category picker narrow the list; the
-/// switches stage changes that are applied together, so several changes share one administrator prompt and one
-/// restore point. Every status comes from reading the PC (TweakEngine.Evaluate), never from what was clicked.
+/// Tweak manager for one or more definition files: the Tweaks view (every Windows category, maintenance and the
+/// installed app modules), its Pending Changes and Applied views, and each app module's own page. Search, status
+/// filters and the category rail narrow the list. Switches stage changes that are applied together, so several
+/// changes share one administrator prompt and one restore point; each tweak's details also offer Apply now /
+/// Revert now for just that one. Every status comes from reading the PC (TweakEngine.Evaluate), never from what
+/// was clicked.
 /// </summary>
 public partial class TweaksPage : UserControl
 {
@@ -24,22 +25,30 @@ public partial class TweaksPage : UserControl
     private readonly TweakEngine _engine = new();
     private readonly ListCollectionView _view;
     private readonly Dictionary<string, RadioButton> _chips = new();
+    private readonly Dictionary<string, (RadioButton Button, TextBlock Count)> _rail = new();
     private string _filter = "all";
     private string? _category;
     private string[] _words = [];
     private string? _showId;
     private bool _loaded;
+    private bool _busy;
+    private bool _read; // set once the PC has been read; until then the list would show every tweak as not applied
 
-    private static readonly (string Key, string Label)[] FilterNames =
+    private static readonly (string Key, string Label, string Tip)[] FilterNames =
     [
-        ("all", "All"), ("applied", "Applied"), ("notApplied", "Not applied"), ("recommended", "Recommended"),
-        ("attention", "Needs attention"), ("restart", "Restart required"), ("unsupported", "Unsupported"),
+        ("all", "All", "Every tweak in this view"),
+        ("todo", "Recommended to apply", "Recommended tweaks that aren't fully in place on this PC"),
+        ("applied", "Applied", "In place on this PC"),
+        ("notApplied", "Not applied", "Not in place on this PC"),
+        ("attention", "Needs attention", "Partly applied, or its values couldn't be read"),
+        ("restart", "Restart required", "Takes effect after a restart, sign-out or Explorer restart"),
+        ("unsupported", "Unsupported", "Not available on this PC or Windows build"),
     ];
 
     /// <summary>An app module page (one definition file).</summary>
     public TweaksPage(MainWindow main, TweakCategory category) : this(main, category.Title, category.Description, [category]) { }
 
-    public TweaksPage(MainWindow main, string title, string description, IReadOnlyList<TweakCategory> categories)
+    public TweaksPage(MainWindow main, string title, string description, IReadOnlyList<TweakCategory> categories, string initialFilter = "all")
     {
         InitializeComponent();
         _main = main;
@@ -53,20 +62,23 @@ public partial class TweaksPage : UserControl
         _view = new ListCollectionView(_items) { Filter = o => o is TweakItem i && Matches(i) };
         List.ItemsSource = _view;
 
-        foreach (var (key, label) in FilterNames)
+        foreach (var (key, label, tip) in FilterNames)
         {
-            var chip = new RadioButton { Style = (Style)FindResource("FilterChip"), GroupName = "filter_" + GetHashCode(), IsChecked = key == "all", Tag = key, Content = label };
+            var chip = new RadioButton { Style = (Style)FindResource("FilterChip"), GroupName = "filter_" + GetHashCode(), Tag = key, Content = label, ToolTip = tip };
             System.Windows.Automation.AutomationProperties.SetName(chip, label);
             chip.Checked += (_, _) => { _filter = key; ApplyFilter(); };
             _chips[key] = chip;
             Filters.Children.Add(chip);
         }
+        _filter = _chips.ContainsKey(initialFilter) ? initialFilter : "all";
+        _chips[_filter].IsChecked = true;
 
-        if (categories.Count > 1)
+        if (categories.Count > 1) BuildRail();
+        else
         {
-            CategoryBox.Visibility = Visibility.Visible;
-            CategoryBox.ItemsSource = new[] { "All categories" }.Concat(categories.Select(c => c.Title)).ToList();
-            CategoryBox.SelectedIndex = 0;
+            RailColumn.Width = new GridLength(0);
+            RailScroller.Visibility = Visibility.Collapsed;
+            Scroller.Padding = new Thickness(32, 0, 32, 32);
         }
 
         var isActions = _items.All(i => i.IsAction);
@@ -75,6 +87,14 @@ public partial class TweaksPage : UserControl
         if (categories.Count == 1 && categories[0].Id == "network") ExtraSection.Content = new DnsSection(main);
         if (categories.Count == 1 && categories[0].App != null) BuildAppBanner(categories[0].App!);
         ApplyFilter();
+
+        // Ctrl+F jumps to this page's search; Escape clears it.
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; }
+            else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused && SearchBox.Text.Length > 0) { SearchBox.Clear(); e.Handled = true; }
+        };
+
         Loaded += async (_, _) =>
         {
             if (_loaded) return;
@@ -84,16 +104,45 @@ public partial class TweaksPage : UserControl
         };
     }
 
+    // ---------- Category rail ----------
+
+    private void BuildRail()
+    {
+        AddRailItem(null, "All categories");
+        foreach (var c in _categories) AddRailItem(c.Id, c.Title);
+        _rail[""].Button.IsChecked = true;
+    }
+
+    private void AddRailItem(string? id, string title)
+    {
+        var count = new TextBlock { FontSize = 12, Foreground = Brushes2.Muted, VerticalAlignment = VerticalAlignment.Center };
+        var row = new DockPanel();
+        DockPanel.SetDock(count, Dock.Right);
+        row.Children.Add(count);
+        row.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        var rb = new RadioButton { Style = (Style)FindResource("RailItem"), Content = row, GroupName = "rail_" + GetHashCode(), ToolTip = title };
+        System.Windows.Automation.AutomationProperties.SetName(rb, title);
+        rb.Checked += (_, _) => { _category = id; ApplyFilter(); UpdateCounts(); };
+        _rail[id ?? ""] = (rb, count);
+        Rail.Children.Add(rb);
+    }
+
+    private void SelectCategory(string? id)
+    {
+        if (_rail.TryGetValue(id ?? "", out var r)) r.Button.IsChecked = true;
+    }
+
     // ---------- Filtering ----------
 
-    private bool Matches(TweakItem i)
+    private bool Matches(TweakItem i, string? filter = null, bool ignoreCategory = false)
     {
-        if (_category != null && i.CategoryId != _category) return false;
+        if (!ignoreCategory && _category != null && i.CategoryId != _category) return false;
         var s = i.State.Status;
-        var ok = _filter switch
+        var ok = (filter ?? _filter) switch
         {
             "applied" => i.IsToggle && s == TweakStatus.Applied,
             "notApplied" => i.IsToggle && s is TweakStatus.NotApplied or TweakStatus.Partial,
+            "todo" => TweakRunner.IsTodo(i.Tweak, i.State),
             "recommended" => i.IsRecommended,
             "attention" => s is TweakStatus.Partial or TweakStatus.Error,
             "restart" => i.RequiresRestart,
@@ -112,9 +161,36 @@ public partial class TweaksPage : UserControl
         if (_categories.Count > 1 && _category == null) _view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TweakItem.CategoryTitle)));
         _view.Refresh();
         var shown = _view.Count;
-        EmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = _words.Length > 0 ? "Nothing on this page matches your search and filter." : "Nothing here matches this filter.";
-        List.BorderThickness = new Thickness(0, shown > 0 && _view.GroupDescriptions.Count == 0 ? 1 : 0, 0, 0);
+        ListPanel.Visibility = shown == 0 || !_read ? Visibility.Collapsed : Visibility.Visible;
+        EmptyState.Visibility = shown == 0 || !_read ? Visibility.Visible : Visibility.Collapsed;
+        EmptyAction.Visibility = Visibility.Collapsed;
+        if (!_read)
+        {
+            EmptyGlyph.Text = "\uE895";
+            EmptyText.Text = "Reading the current state of each tweak from this PC…";
+        }
+        else if (shown == 0)
+        {
+            if (_words.Length > 0)
+            {
+                EmptyGlyph.Text = "";
+                EmptyText.Text = $"Nothing here matches \"{SearchBox.Text.Trim()}\".";
+                EmptyAction.Content = "Clear search";
+                EmptyAction.Visibility = Visibility.Visible;
+            }
+            else if (_filter == "todo")
+            {
+                EmptyGlyph.Text = "";
+                EmptyText.Text = _category == null ? "Nothing pending. Every recommended tweak is applied on this PC." : "Nothing pending in this category.";
+            }
+            else
+            {
+                EmptyGlyph.Text = "";
+                EmptyText.Text = "Nothing in this view matches the filter.";
+                EmptyAction.Content = "Show all";
+                EmptyAction.Visibility = Visibility.Visible;
+            }
+        }
         // DNS servers live with the Network category.
         if (_categories.Count > 1)
         {
@@ -124,15 +200,28 @@ public partial class TweaksPage : UserControl
         }
     }
 
+    private void EmptyAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (_words.Length > 0) SearchBox.Clear();
+        else _chips["all"].IsChecked = true;
+    }
+
     private void UpdateCounts()
     {
-        foreach (var (key, label) in FilterNames)
+        if (!_read) return; // counts before the first read would all say "not applied"
+        foreach (var (key, label, _) in FilterNames)
         {
-            var saved = _filter;
-            _filter = key;
-            var n = _items.Count(i => (_category == null || i.CategoryId == _category) && Matches(i));
-            _filter = saved;
+            var n = _items.Count(i => Matches(i, key));
             _chips[key].Content = n > 0 || key == "all" ? $"{label}  {n}" : label;
+        }
+        foreach (var (id, (_, count)) in _rail)
+        {
+            var inCat = _items.Where(i => id.Length == 0 || i.CategoryId == id).ToList();
+            var todo = inCat.Count(i => TweakRunner.IsTodo(i.Tweak, i.State));
+            count.Text = todo > 0 ? todo.ToString() : inCat.Count(i => Matches(i, null, ignoreCategory: true)).ToString();
+            count.Foreground = todo > 0 ? Brushes2.Accent : Brushes2.Muted;
+            count.FontWeight = todo > 0 ? FontWeights.SemiBold : FontWeights.Normal;
+            count.ToolTip = todo > 0 ? $"{todo} recommended not applied" : "Shown with the current filter";
         }
     }
 
@@ -140,14 +229,6 @@ public partial class TweaksPage : UserControl
     {
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         _words = SearchBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        ApplyFilter();
-        UpdateCounts();
-    }
-
-    private void Category_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        var index = CategoryBox.SelectedIndex;
-        _category = index <= 0 ? null : _categories[index - 1].Id;
         ApplyFilter();
         UpdateCounts();
     }
@@ -160,9 +241,7 @@ public partial class TweaksPage : UserControl
     {
         if (id.StartsWith("category:", StringComparison.Ordinal))
         {
-            var cat = id["category:".Length..];
-            var index = _categories.ToList().FindIndex(c => c.Id == cat);
-            if (index >= 0 && _categories.Count > 1) CategoryBox.SelectedIndex = index + 1;
+            SelectCategory(id["category:".Length..]);
             return;
         }
         var item = _items.FirstOrDefault(i => i.Tweak.Id == id);
@@ -170,7 +249,7 @@ public partial class TweaksPage : UserControl
         SearchBox.Text = "";
         _chips["all"].IsChecked = true;
         // Show just its category: the user sees the tweak among its neighbours, and the list isn't grouped.
-        if (_categories.Count > 1) CategoryBox.SelectedIndex = _categories.ToList().FindIndex(c => c.Id == item.CategoryId) + 1;
+        if (_categories.Count > 1) SelectCategory(item.CategoryId);
         foreach (var i in _items) i.Highlighted = false;
         item.Expanded = true;
         item.Highlighted = true;
@@ -178,7 +257,7 @@ public partial class TweaksPage : UserControl
         if (_loaded) ScrollTo(id);
     }
 
-    /// <summary>Opens the page on one status filter (e.g. "recommended" from the dashboard).</summary>
+    /// <summary>Opens the page on one status filter (e.g. "attention" from the dashboard).</summary>
     public void ShowFilter(string key)
     {
         if (_chips.TryGetValue(key, out var chip)) chip.IsChecked = true;
@@ -206,7 +285,7 @@ public partial class TweaksPage : UserControl
         AppNote.Text = string.Join(" ", new[] { app.RestartHint, app.PolicyNote }.Where(s => !string.IsNullOrWhiteSpace(s)));
         foreach (var preset in _categories[0].Presets)
         {
-            var b = new Button { Content = "Preset: " + preset.Name, Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 0), ToolTip = preset.Description };
+            var b = new Button { Content = "Preset: " + preset.Name, Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 8, 0), ToolTip = preset.Description + " Nothing changes until you apply." };
             var p = preset;
             b.Click += (_, _) =>
             {
@@ -215,7 +294,7 @@ public partial class TweaksPage : UserControl
             };
             PresetPanel.Children.Add(b);
         }
-        var clear = new Button { Content = "Restore all defaults", Style = (Style)FindResource("Ghost"), ToolTip = "Undo every change on this page" };
+        var clear = new Button { Content = "Restore all defaults", Style = (Style)FindResource("Ghost"), ToolTip = "Switch off every tweak on this page. Nothing changes until you apply." };
         clear.Click += (_, _) => { foreach (var i in _items.Where(i => i.CanToggle)) i.Desired = false; };
         PresetPanel.Children.Add(clear);
     }
@@ -226,9 +305,18 @@ public partial class TweaksPage : UserControl
     {
         var states = await Task.Run(() => _items.Select(i => _engine.Evaluate(i.Tweak)).ToList());
         for (var n = 0; n < _items.Count; n++) _items[n].State = states[n];
+        var first = !_read;
+        _read = true;
         ApplyFilter();
+        if (first) Motion.Reveal(ListPanel, 120);
         UpdateCounts();
         UpdatePendingBar();
+        // The multi-category views cover what the dashboard counts, so they keep the top bar and badge current.
+        if (_categories.Count > 1)
+        {
+            var (applied, total, todo, _) = TweakRunner.Count(_items.Select(i => (i.Tweak, i.State)));
+            _main.SetStatus((applied, total, todo));
+        }
     }
 
     private void UpdatePendingBar()
@@ -240,13 +328,18 @@ public partial class TweaksPage : UserControl
         if (!was) Motion.Reveal(PendingBar);
         var apply = pending.Count(i => i.Desired);
         var undo = pending.Count - apply;
-        PendingText.Text = string.Join(", ", new[] { apply > 0 ? $"{apply} to apply" : null, undo > 0 ? $"{undo} to revert" : null }.Where(s => s != null));
-        PendingHint.Text = pending.Any(i => i.NeedsAdmin) ? "Windows will ask for administrator permission." : "No administrator rights needed.";
+        PendingText.Text = $"{pending.Count} change{(pending.Count == 1 ? "" : "s")} staged: " +
+                           string.Join(", ", new[] { apply > 0 ? $"{apply} to apply" : null, undo > 0 ? $"{undo} to revert" : null }.Where(s => s != null));
+        var restart = Jobs.RestartNote(pending.Select(i => i.Tweak));
+        PendingHint.Text = (pending.Any(i => i.NeedsAdmin) ? "Windows will ask for administrator permission." : "No administrator rights needed.") + (restart.Length > 0 ? "  " + restart : "");
+        ApplyButton.Content = pending.Count == 1 ? "Apply change" : $"Apply {pending.Count} changes";
     }
 
     private void Recommended_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var i in _items.Where(i => i.CanToggle && i.IsRecommended && Matches(i))) i.Desired = true;
+        var n = 0;
+        foreach (var i in _items.Where(i => i.CanToggle && i.IsRecommended && !i.Desired && Matches(i))) { i.Desired = true; n++; }
+        if (n == 0) Dialog.Show(_main, "Nothing to select", "Every recommended tweak in this view is already applied or selected.");
     }
 
     private void Discard_Click(object sender, RoutedEventArgs e)
@@ -257,47 +350,46 @@ public partial class TweaksPage : UserControl
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
         var pending = _items.Where(i => i.IsPending).ToList();
-        if (pending.Count == 0) return;
-        var toApply = pending.Where(i => i.Desired).Select(i => i.Tweak).ToList();
-        var toUndo = pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList();
+        await Run(pending.Where(i => i.Desired).Select(i => i.Tweak).ToList(), pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList());
+    }
 
-        var notes = new List<string>();
-        foreach (var t in toApply.Where(t => t.Risk != Risk.Safe)) notes.Add($"{t.Risk}: {t.Name}. {t.Impact}");
-        var applyingIds = toApply.Select(t => t.Id).ToHashSet();
-        var appliedIds = _items.Where(i => i.IsApplied).Select(i => i.Tweak.Id).Concat(applyingIds).ToHashSet();
-        foreach (var t in toApply)
-            foreach (var c in t.Conflicts.Where(appliedIds.Contains))
-                notes.Add($"Conflict: {t.Name} conflicts with {DefinitionCatalog.Default.Find(c)?.Name ?? c}.");
-        var risky = toApply.Any(t => t.Risk != Risk.Safe) || pending.Any(i => i.NeedsAdmin);
-        if (risky && Amethyst.Core.AppSettings.Current.CreateRestorePoints) notes.Add("You'll be asked whether to create a System Restore point first.");
-        notes.Add("Original values are backed up so each change can be undone here.");
+    private async void ApplyNow_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is TweakItem item) await Run([item.Tweak], []);
+    }
 
-        var summary = string.Join("\n", toApply.Select(t => "Apply: " + t.Name).Concat(toUndo.Select(t => "Undo: " + t.Name)));
-        if (!Dialog.Confirm(_main, $"Apply {pending.Count} change{(pending.Count == 1 ? "" : "s")}?", summary, "Apply", DialogKind.Question, notes)) return;
+    private async void RevertNow_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is TweakItem item) await Run([], [item.Tweak]);
+    }
 
-        await RunJob(new TweakJob { Title = $"{_area}: {pending.Count} change(s)", Apply = toApply.Select(t => t.Id).ToList(), Undo = toUndo.Select(t => t.Id).ToList() },
-            pending.Any(i => i.NeedsAdmin), risky, Jobs.RestartNote(toApply.Concat(toUndo)));
+    private async Task Run(IReadOnlyList<Tweak> apply, IReadOnlyList<Tweak> undo)
+    {
+        if (_busy) return;
+        SetBusy(true);
+        try
+        {
+            if (!await TweakRunner.RunAsync(_main, _area, apply, undo, _items.Where(i => i.IsApplied).Select(i => i.Tweak.Id))) return;
+            await RefreshAsync();
+        }
+        finally { SetBusy(false); }
     }
 
     private async void Run_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as Button)?.Tag is not TweakItem item) return;
+        if ((sender as Button)?.Tag is not TweakItem item || _busy) return;
         var t = item.Tweak;
         var message = t.Confirm ?? $"{t.Description}\n\n{t.Impact}";
-        if (!Dialog.Confirm(_main, t.Name, message, "Run", t.Risk == Risk.Safe ? DialogKind.Question : DialogKind.Warning, [t.Steps.Select(s => s.Describe()).Aggregate((a, b) => a + "\n" + b)])) return;
-        await RunJob(new ActionJob { Title = t.Name, TweakId = t.Id }, t.RequiresAdmin, false, null);
-    }
-
-    private async Task RunJob(OperationJob job, bool needsAdmin, bool restorePoint, string? note)
-    {
+        if (!Dialog.Confirm(_main, t.Name, message, "Run", t.Risk == Risk.Safe ? DialogKind.Question : DialogKind.Warning, [string.Join("\n", t.Steps.Select(s => s.Describe()))])) return;
         SetBusy(true);
         try
         {
-            var result = await Jobs.RunAsync(_main, job, needsAdmin, restorePoint);
+            var job = new ActionJob { Title = t.Name, TweakId = t.Id };
+            var result = await Jobs.RunAsync(_main, job, t.RequiresAdmin, false);
             if (result == null) return;
-            var outcome = result.AllSucceeded ? OperationOutcome.Success : result.Results.Any(r => r.Success) ? OperationOutcome.Partial : OperationOutcome.Failed;
-            OperationHistory.Add(_area, job.Title, outcome, string.Join("; ", result.Results.Where(r => !r.Success).Select(r => $"{r.Name}: {r.Message}")));
-            Jobs.ShowResults(_main, job.Title, result, string.IsNullOrEmpty(note) ? null : note);
+            var outcome = result.AllSucceeded ? Amethyst.Core.Infrastructure.OperationOutcome.Success : result.Results.Any(r => r.Success) ? Amethyst.Core.Infrastructure.OperationOutcome.Partial : Amethyst.Core.Infrastructure.OperationOutcome.Failed;
+            Amethyst.Core.Infrastructure.OperationHistory.Add(_area, job.Title, outcome, string.Join("; ", result.Results.Where(r => !r.Success).Select(r => $"{r.Name}: {r.Message}")));
+            Jobs.ShowResults(_main, job.Title, result);
         }
         finally
         {
@@ -308,15 +400,22 @@ public partial class TweaksPage : UserControl
 
     private void SetBusy(bool busy)
     {
+        _busy = busy;
         Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         List.IsEnabled = !busy;
-        ApplyButton.IsEnabled = DiscardButton.IsEnabled = !busy;
+        ApplyButton.IsEnabled = DiscardButton.IsEnabled = RecommendedButton.IsEnabled = !busy;
+        if (busy) ApplyButton.Content = "Applying…"; else UpdatePendingBar();
     }
 
     private async void RestartExplorer_Click(object sender, RoutedEventArgs e)
     {
-        if (!Dialog.Confirm(_main, "Restart Explorer?", "The taskbar and open File Explorer windows will close and reopen. Unsaved work in other apps is not affected.", "Restart")) return;
-        var r = await Elevated.RunAsync(new CommandJob { Title = "Restart Explorer", Kind = "restartExplorer" }, needsAdmin: false);
-        if (!r.AllSucceeded) Jobs.ShowResults(_main, "Restart Explorer", r);
+        if (!Dialog.Confirm(_main, "Restart Explorer?", "The taskbar and open File Explorer windows will close and reopen. Unsaved work in other apps is not affected.", "Restart Explorer")) return;
+        ExplorerButton.IsEnabled = false;
+        try
+        {
+            var r = await Elevated.RunAsync(new CommandJob { Title = "Restart Explorer", Kind = "restartExplorer" }, needsAdmin: false);
+            if (!r.AllSucceeded) Jobs.ShowResults(_main, "Restart Explorer", r);
+        }
+        finally { ExplorerButton.IsEnabled = true; }
     }
 }

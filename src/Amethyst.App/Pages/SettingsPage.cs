@@ -6,116 +6,168 @@ using Amethyst.Core.Updates;
 
 namespace Amethyst.App.Pages;
 
+/// <summary>App preferences: launch checks, restore points and the data folder. Each switch saves immediately.</summary>
 public sealed class SettingsPage : UserControl
 {
-    private readonly MainWindow _main;
-    private readonly StackPanel _updateBox = new() { Margin = new Thickness(16, 12, 16, 14) };
-    private readonly ProgressBar _progress = new() { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed, Maximum = 1 };
-
     public SettingsPage(MainWindow main)
     {
-        _main = main;
-        var (root, body, _) = Layout.Page("Settings", "");
+        var (root, body, _) = Layout.Page("Settings", "Changes save as soon as you make them.");
         Content = root;
         var s = AppSettings.Current;
 
-        body.Children.Add(Layout.Section("Updates", 0));
+        body.Children.Add(Layout.Section("Launch", 0));
+        var launch = new StackPanel();
+        launch.Children.Add(SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
+            s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
+        launch.Children.Add(SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",
+            s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
+        body.Children.Add(Layout.Panel(launch));
+
+        body.Children.Add(Layout.Section("Safety"));
+        body.Children.Add(Layout.Panel(SwitchRow("Offer a System Restore point before risky changes",
+            "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backup of every value it changes either way.",
+            s.CreateRestorePoints, v => s.CreateRestorePoints = v, last: true)));
+
+        body.Children.Add(Layout.Section("Data"));
+        var data = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(buttons, Dock.Right);
+        buttons.Children.Add(Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot), icon: "\uE838"));
+        buttons.Children.Add(Layout.Button("Open logs", "Secondary", (_, _) => Native.OpenFolder(App.LogFolder), icon: "\uE9F9"));
+        data.Children.Add(buttons);
+        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
+        text.Children.Add(new TextBlock { Text = "Settings, backups, imported profiles and logs", Foreground = Brushes2.Get("Text.Strong") });
+        text.Children.Add(new TextBlock { Text = AppPaths.DataRoot, Style = (Style)FindResource("Mono"), Foreground = Brushes2.Muted, Margin = new Thickness(0, 4, 0, 0) });
+        text.Children.Add(Layout.Muted("Updates never touch this folder.", 12));
+        data.Children.Add(text);
+        body.Children.Add(Layout.Panel(data));
+    }
+
+    /// <summary>A preference row: label and explanation on the left, a switch on the right. The whole row toggles it.</summary>
+    public static Border SwitchRow(string label, string help, bool value, Action<bool> set, bool last = false)
+    {
+        var g = new Grid { Margin = new Thickness(16, 14, 16, 14) };
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
+        text.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Get("Text.Strong") });
+        text.Children.Add(new TextBlock { Text = help, Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left });
+        g.Children.Add(text);
+        var sw = new CheckBox { Style = (Style)Application.Current.Resources["Switch"], IsChecked = value, VerticalAlignment = VerticalAlignment.Center, ToolTip = value ? "On" : "Off" };
+        System.Windows.Automation.AutomationProperties.SetName(sw, label);
+        sw.Click += (_, _) => { set(sw.IsChecked == true); sw.ToolTip = sw.IsChecked == true ? "On" : "Off"; AppSettings.Current.Save(); };
+        Grid.SetColumn(sw, 1);
+        g.Children.Add(sw);
+        var row = new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Background = Brushes2.Get("Bg.Surface"), Child = g, Cursor = System.Windows.Input.Cursors.Hand };
+        // Clicking the text flips the switch too: a bigger target than the 44 px switch alone.
+        text.MouseLeftButtonUp += (_, _) => { sw.IsChecked = sw.IsChecked != true; set(sw.IsChecked == true); sw.ToolTip = sw.IsChecked == true ? "On" : "Off"; AppSettings.Current.Save(); };
+        return row;
+    }
+}
+
+/// <summary>App self-update from GitHub Releases: check, read the notes, download, verify and install.</summary>
+public sealed class UpdatesPage : UserControl
+{
+    private readonly MainWindow _main;
+    private readonly StackPanel _updateBox = new() { Margin = new Thickness(16, 16, 16, 16) };
+    private readonly ProgressBar _progress = new() { Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed, Maximum = 1, Height = 6 };
+    private readonly TextBlock _progressText = new() { FontSize = 12, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+
+    public UpdatesPage(MainWindow main)
+    {
+        _main = main;
+        var (root, body, _) = Layout.Page("Updates", "Amethyst Toolkit updates itself from its GitHub Releases. Your settings, backups and imported profiles are kept.");
+        Content = root;
         body.Children.Add(Layout.Panel(_updateBox));
         RenderUpdate(main.AvailableUpdate, null);
 
-        body.Children.Add(Layout.Section("General", 22));
-        var general = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
-        general.Children.Add(Check("Check for Amethyst Toolkit updates when the app opens", s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v,
-            "One request to GitHub at launch. Nothing runs in the background."));
-        general.Children.Add(Check("Check imported playbooks for updates when the app opens", s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v,
-            "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to."));
-        general.Children.Add(Check("Offer a System Restore point before risky changes", s.CreateRestorePoints, v => s.CreateRestorePoints = v,
-            "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backups either way."));
-        body.Children.Add(Layout.Panel(general));
-
-        body.Children.Add(Layout.Section("Data", 22));
-        var data = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
-        data.Children.Add(Layout.Muted($"Settings, backups, imported profiles and logs are stored in {AppPaths.DataRoot}. Updates never touch this folder."));
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-8, 10, 0, 0) };
-        buttons.Children.Add(Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot)));
-        buttons.Children.Add(Layout.Button("Open logs", "Secondary", (_, _) => Native.OpenFolder(App.LogFolder)));
-        data.Children.Add(buttons);
-        body.Children.Add(Layout.Panel(data));
-
-        body.Children.Add(Layout.Section("About", 22));
-        var about = new StackPanel();
-        about.Children.Add(Layout.Row("Version", AppInfo.Version + (AppPaths.IsPortable ? " (portable)" : AppPaths.IsInstalled ? " (installed)" : "")));
-        about.Children.Add(Layout.Row("License", "MIT. Free and open source."));
-        about.Children.Add(Layout.Row("Source", "github.com/" + AppInfo.Repository));
-        about.Children.Add(Layout.Row("Privacy", "No telemetry, accounts or tracking. Network access only for update checks you can turn off.", last: true));
-        body.Children.Add(Layout.Panel(about));
-        var links = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-8, 10, 0, 0) };
-        links.Children.Add(Layout.Button("GitHub", "Ghost", (_, _) => Native.Open("https://github.com/" + AppInfo.Repository)));
-        links.Children.Add(Layout.Button("amethystoc.net", "Ghost", (_, _) => Native.Open(AppInfo.Website)));
-        links.Children.Add(Layout.Button("Third-party notices", "Ghost", (_, _) => Dialog.Show(_main, "Third-party software",
-            "Amethyst Toolkit uses SharpCompress (MIT), YamlDotNet (MIT) and Microsoft .NET libraries (MIT). NVIDIA driver settings are written through NVIDIA's NVAPI, the same interface NVIDIA Profile Inspector (MIT) uses. .apbx support follows the published AME Wizard playbook format.")));
-        body.Children.Add(links);
-    }
-
-    private static CheckBox Check(string label, bool value, Action<bool> set, string help)
-    {
-        var content = new StackPanel();
-        content.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Get("Text") });
-        content.Children.Add(new TextBlock { Text = help, Foreground = Brushes2.Muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
-        var cb = new CheckBox { IsChecked = value, Content = content, Margin = new Thickness(0, 4, 0, 8) };
-        cb.Click += (_, _) => { set(cb.IsChecked == true); AppSettings.Current.Save(); };
-        return cb;
+        body.Children.Add(Layout.Section("Automatic checks"));
+        var s = AppSettings.Current;
+        var launch = new StackPanel();
+        launch.Children.Add(SettingsPage.SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
+            s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
+        launch.Children.Add(SettingsPage.SwitchRow("Check imported playbooks for updates when the app opens", "Playbook updates are shown on the Debloat Playbooks page and in notifications.",
+            s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
+        body.Children.Add(Layout.Panel(launch));
+        var verify = Layout.Muted("Updates come only from GitHub Releases and are checked against the release's SHA-256 checksums (and its signature, when one is published) before anything runs.", 12);
+        verify.Margin = new Thickness(0, 12, 0, 0);
+        body.Children.Add(verify);
     }
 
     private void RenderUpdate(AppUpdate? update, string? error)
     {
         _updateBox.Children.Clear();
         var head = new DockPanel();
-        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(actions, Dock.Right);
         head.Children.Add(actions);
-        var text = new StackPanel();
+        var icon = new TextBlock
+        {
+            Text = update != null ? "\uE896" : error != null ? "\uEA39" : "\uE73E", Style = (Style)FindResource("Icon"), FontSize = 20, Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top,
+            Foreground = update != null ? Brushes2.Accent : error != null ? Brushes2.Bad : AppSettings.Current.LastUpdateCheck != null ? Brushes2.Ok : Brushes2.Muted,
+        };
+        DockPanel.SetDock(icon, Dock.Left);
+        head.Children.Add(icon);
+        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
         head.Children.Add(text);
         _updateBox.Children.Add(head);
 
-        text.Children.Add(new TextBlock { Text = $"Installed: {AppInfo.Version}", Foreground = Brushes2.Get("Text.Strong") });
-        if (error != null)
-            text.Children.Add(new TextBlock { Text = error, Foreground = Brushes2.Bad, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        else if (update == null)
-            text.Children.Add(Layout.Muted(AppSettings.Current.LastUpdateError is { } err ? "Last check failed: " + err : AppSettings.Current.LastUpdateCheck is { } t ? $"You have the latest version (checked {t:g})." : "Not checked yet."));
-        else
+        if (update != null)
         {
-            text.Children.Add(new TextBlock { Text = $"Available: {update.Version}{(update.Published is { } p ? $" (released {p:d})" : "")}", Foreground = Brushes2.Accent, Margin = new Thickness(0, 3, 0, 0) });
+            text.Children.Add(new TextBlock { Text = $"Amethyst Toolkit {update.Version} is available", Style = (Style)FindResource("SectionTitle") });
+            text.Children.Add(Layout.Muted($"You have {AppInfo.Version}{(update.Published is { } p ? $"  ·  released {p:d}" : "")}", 12.5));
             actions.Children.Add(Layout.Button("Skip this version", "Ghost", (_, _) =>
             {
                 AppSettings.Current.SkippedVersion = update.Version; AppSettings.Current.Save();
                 Dialog.Show(_main, "Skipped", $"You won't be reminded about {update.Version} at launch. You can still install it here.");
-            }));
-            actions.Children.Add(Layout.Button("Download and install", "Primary", async (s, _) => await InstallAsync(update, (Button)s)));
+            }, "Don't remind me about this version at launch"));
+            actions.Children.Add(Layout.Button("Check again", "Secondary", async (s, _) => await CheckAsync((Button)s)));
+            actions.Children.Add(Layout.Button("Download and install", "Primary", async (s, _) => await InstallAsync(update, (Button)s), icon: "\uE896"));
         }
-        actions.Children.Insert(0, Layout.Button("Check now", "Secondary", async (s, _) => await CheckAsync((Button)s)));
+        else
+        {
+            text.Children.Add(new TextBlock
+            {
+                Text = error != null ? "Couldn't check for updates" : AppSettings.Current.LastUpdateCheck != null && AppSettings.Current.LastUpdateError == null ? "You're up to date" : "Not checked yet",
+                Style = (Style)FindResource("SectionTitle"),
+            });
+            text.Children.Add(Layout.Muted($"Installed: {AppInfo.Version}{(AppPaths.IsPortable ? " (portable)" : AppPaths.IsInstalled ? " (installed)" : "")}", 12.5));
+            if (error != null)
+                text.Children.Add(new TextBlock { Text = error, Foreground = Brushes2.Bad, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            else if (AppSettings.Current.LastUpdateError is { } err)
+                text.Children.Add(new TextBlock { Text = "Last check failed: " + err, Foreground = Brushes2.Warn, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            else if (AppSettings.Current.LastUpdateCheck is { } t)
+                text.Children.Add(Layout.Muted($"Last checked {t:g}", 12.5));
+            actions.Children.Add(Layout.Button("Check now", "Primary", async (s, _) => await CheckAsync((Button)s), icon: "\uE895"));
+        }
+
         if (update != null && !string.IsNullOrWhiteSpace(update.Notes))
         {
-            _updateBox.Children.Add(new TextBlock { Text = "Release notes", Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 14, 0, 4) });
+            _updateBox.Children.Add(new TextBlock { Text = "WHAT'S NEW", Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(34, 18, 0, 6) });
             _updateBox.Children.Add(new Border
             {
-                Background = Brushes2.Get("Bg.Input"), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 8, 10, 8),
-                Child = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = NotesView.Render(update.Notes) },
+                Background = Brushes2.Get("Bg.Input"), BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(34, 0, 0, 0),
+                Child = new ScrollViewer { MaxHeight = 320, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = NotesView.Render(update.Notes) },
             });
-            _updateBox.Children.Add(new Button { Content = "View release on GitHub", Style = (Style)FindResource("Link"), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left });
-            ((Button)_updateBox.Children[^1]).Click += (_, _) => Native.Open(update.ReleaseUrl);
+            var link = new Button { Content = "View release on GitHub", Style = (Style)FindResource("Link"), Margin = new Thickness(34, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            link.Click += (_, _) => Native.Open(update.ReleaseUrl);
+            _updateBox.Children.Add(link);
         }
-        _updateBox.Children.Add(Layout.Muted("Updates come only from GitHub Releases and are checked against the release's SHA-256 checksums before anything runs.", 11.5));
-        ((FrameworkElement)_updateBox.Children[^1]).Margin = new Thickness(0, 12, 0, 0);
+        _progress.Margin = new Thickness(34, 14, 0, 0);
+        _progressText.Margin = new Thickness(34, 6, 0, 0);
+        _progressText.Foreground = Brushes2.Muted;
         _updateBox.Children.Add(_progress);
+        _updateBox.Children.Add(_progressText);
     }
 
     private async Task CheckAsync(Button button)
     {
         button.IsEnabled = false;
+        var label = button.Content;
+        button.Content = "Checking…";
         try { RenderUpdate(await _main.CheckForAppUpdateAsync(quiet: false), null); }
         catch (Exception ex) { RenderUpdate(null, ex.Message); }
-        finally { button.IsEnabled = true; }
+        finally { button.IsEnabled = true; button.Content = label; }
     }
 
     private async Task InstallAsync(AppUpdate update, Button button)
@@ -125,10 +177,12 @@ public sealed class SettingsPage : UserControl
                     ? "The installer will run silently and reopen the app. Your settings and imported profiles are kept."
                     : "The app will close, replace its files and reopen. Your settings and imported profiles are kept.", "Install")) return;
         button.IsEnabled = false;
-        _progress.Visibility = Visibility.Visible;
+        _progress.Visibility = _progressText.Visibility = Visibility.Visible;
+        _progressText.Text = "Downloading…";
         try
         {
-            var file = await AppUpdater.DownloadAsync(update, new Progress<double>(p => _progress.Value = p));
+            var file = await AppUpdater.DownloadAsync(update, new Progress<double>(p => { _progress.Value = p; _progressText.Text = $"Downloading… {p:P0}"; }));
+            _progressText.Text = "Verified. Installing…";
             OperationHistory.Add("Updates", $"Downloaded and verified {update.Version}", OperationOutcome.Success);
             AppUpdater.Install(update, file);
             Application.Current.Shutdown();
@@ -139,7 +193,41 @@ public sealed class SettingsPage : UserControl
             OperationHistory.Add("Updates", $"Update to {update.Version}", OperationOutcome.Failed, ex.Message);
             Dialog.Show(_main, "Update not installed", ex.Message, DialogKind.Error);
             button.IsEnabled = true;
-            _progress.Visibility = Visibility.Collapsed;
+            _progress.Visibility = _progressText.Visibility = Visibility.Collapsed;
         }
+    }
+}
+
+/// <summary>Version, license, privacy and links.</summary>
+public sealed class AboutPage : UserControl
+{
+    public AboutPage(MainWindow main)
+    {
+        var (root, body, actions) = Layout.Page("About", "A free, open-source Windows optimization utility from Amethyst OC. Open it, make the changes you want, close it.");
+        actions.Children.Add(Layout.Button("GitHub", "Secondary", (_, _) => Native.Open("https://github.com/" + AppInfo.Repository), icon: "\uE71B"));
+        actions.Children.Add(Layout.Button("amethystoc.net", "Secondary", (_, _) => Native.Open(AppInfo.Website), icon: "\uE774"));
+        Content = root;
+
+        var about = new StackPanel();
+        about.Children.Add(Layout.Row("Version", AppInfo.Version + (AppPaths.IsPortable ? " (portable)" : AppPaths.IsInstalled ? " (installed)" : "")));
+        about.Children.Add(Layout.Row("License", "MIT. Free and open source."));
+        about.Children.Add(Layout.Row("Source", "github.com/" + AppInfo.Repository));
+        about.Children.Add(Layout.Row("Data folder", AppPaths.DataRoot));
+        about.Children.Add(Layout.Row("Privacy", "No telemetry, accounts or tracking. The only network traffic is the update checks, which you can turn off.", last: true));
+        body.Children.Add(Layout.Panel(about));
+
+        body.Children.Add(Layout.Section("Safety"));
+        var safety = new StackPanel();
+        safety.Children.Add(Layout.Row("Backups", "Registry values are backed up before each change, and every tweak can be undone from the same switch."));
+        safety.Children.Add(Layout.Row("Administrator rights", "Asked for only when a change needs them, through a short-lived elevated copy of the app."));
+        safety.Children.Add(Layout.Row("Results", "Checked after each change. Partial results and failures are reported as such, never as success."));
+        safety.Children.Add(Layout.Row("Never touched", "Windows Defender, the Firewall and security updates. Windows Update is never blocked.", last: true));
+        body.Children.Add(Layout.Panel(safety));
+
+        var notices = new Button { Content = "Third-party notices", Style = (Style)FindResource("Link"), Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        notices.Click += (_, _) => Dialog.Show(main, "Third-party software",
+            "Amethyst Toolkit uses SharpCompress (MIT), YamlDotNet (MIT) and Microsoft .NET libraries (MIT). NVIDIA driver settings are written through NVIDIA's NVAPI, the same interface NVIDIA Profile Inspector (MIT) uses. .apbx support follows the published AME Wizard playbook format.");
+        body.Children.Add(notices);
+        body.Children.Add(Layout.Muted("Amethyst Toolkit is not affiliated with Microsoft, NVIDIA, AMD, Brave Software or Ameliorated LLC.", 12));
     }
 }

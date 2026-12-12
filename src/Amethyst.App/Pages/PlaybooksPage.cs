@@ -185,7 +185,7 @@ public sealed class PlaybooksPage : UserControl
         var buttons = new WrapPanel { Margin = new Thickness(8, 4, 16, 14) };
         buttons.Children.Add(Layout.Button($"Apply v{entry.ActiveVersion}", "Primary", async (_, _) => await ApplyAsync(entry, willRun.Count, unsupported, irreversible)));
         buttons.Children.Add(Layout.Button("Open folder", "Ghost", (_, _) => Native.OpenFolder(PlaybookLibrary.VersionDir(entry.Id, entry.ActiveVersion))));
-        buttons.Children.Add(Layout.Button("Remove playbook", "Ghost", (_, _) => Remove(entry)));
+        buttons.Children.Add(Layout.Button("Remove playbook", "Danger", (_, _) => Remove(entry)));
         _detail.Children.Add(buttons);
 
         _detail.Children.Add(Block("HISTORY", HistoryBlock(entry)));
@@ -301,7 +301,7 @@ public sealed class PlaybooksPage : UserControl
     {
         var sp = new StackPanel();
         var row = new WrapPanel();
-        var combo = new ComboBox { Width = 200, Height = 28, Margin = new Thickness(0, 0, 8, 6) };
+        var combo = new ComboBox { Width = 220, Margin = new Thickness(0, 0, 8, 6) };
         foreach (var v in entry.Versions.OrderByDescending(v => v.Version, Comparer<string>.Create(VersionCompare.Compare)))
             combo.Items.Add(new ComboBoxItem { Content = $"v{v.Version}{(v.Version == entry.ActiveVersion ? "  (active)" : "")}  ·  {v.Imported:d}", Tag = v.Version });
         combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == entry.ActiveVersion);
@@ -415,7 +415,7 @@ public sealed class PlaybooksPage : UserControl
                     ShowDetail();
                 }));
             if (!run.RolledBack && run.Rollback.Count > 0)
-                btns.Children.Add(Layout.Button("Roll back", "Secondary", async (_, _) =>
+                btns.Children.Add(Layout.Button("Roll back", "Danger", async (_, _) =>
                 {
                     if (!Dialog.Confirm(_main, "Roll back this run?", $"{run.Rollback.Count} registry, service and task change(s) will be restored to their earlier values. Commands, deleted files and removed apps can't be restored.", "Roll back", DialogKind.Warning)) return;
                     var result = await Jobs.RunAsync(_main, new PlaybookRollbackJob { Title = $"Roll back {run.Title}", RunId = run.RunId }, needsAdmin: true, wantsRestorePoint: false);
