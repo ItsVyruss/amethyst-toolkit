@@ -22,7 +22,6 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(GpuDebloatJob), "gpuDebloat")]
 [JsonDerivedType(typeof(GpuRestoreJob), "gpuRestore")]
 [JsonDerivedType(typeof(GpuDriverInstallJob), "gpuInstall")]
-[JsonDerivedType(typeof(SequenceJob), "sequence")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";
@@ -100,36 +99,8 @@ public sealed class GpuDriverInstallJob : OperationJob
     public List<string> DisableAfter { get; set; } = [];
 }
 
-/// <summary>
-/// Several jobs run one after another in one worker, so they share one administrator prompt and one restore point.
-/// Each step runs exactly as it would on its own. Between steps the runner checks <see cref="CancelFile"/>: once it
-/// exists, the steps not yet started are reported as not run. A step that has started always finishes.
-/// </summary>
-public sealed class SequenceJob : OperationJob
-{
-    public List<SequenceStep> Steps { get; set; } = [];
-    /// <summary>A file the app creates to ask for the remaining steps to be skipped.</summary>
-    public string? CancelFile { get; set; }
-}
-
-public sealed class SequenceStep
-{
-    public string Id { get; set; } = "";
-    public OperationJob Job { get; set; } = null!;
-}
-
-public sealed class SequenceStepResult
-{
-    public string Id { get; set; } = "";
-    /// <summary>False when the step was not started because cancellation was requested first.</summary>
-    public bool Ran { get; set; }
-    public JobResult Result { get; set; } = new();
-}
-
 public sealed class JobResult
 {
-    /// <summary>A <see cref="SequenceJob"/>'s per-step results, in order.</summary>
-    public List<SequenceStepResult>? Steps { get; set; }
     public bool RestorePointFailed { get; set; }
     public string? RestorePointMessage { get; set; }
     public List<TweakResult> Results { get; set; } = [];

@@ -127,11 +127,6 @@ public partial class MainWindow : Window
         AddItem("dashboard", "Dashboard", "\uE80F", "What's applied on this PC and what still needs attention.", () => new DashboardPage(this));
         AddItem("sysinfo", "System Information", "\uE7F8", "Hardware and Windows details.", () => new SystemInfoPage());
 
-        AddHeader("ONE-CLICK");
-        AddItem("oneclick", "One-Click Optimization", "\uE768",
-            "Detects this PC, proposes every supported optimization, runs them in one go and reports. Manual pages stay fully available.",
-            () => new OneClickPage(this));
-
         AddHeader("OPTIMIZATION");
         AddItem("optimization", "Tweaks", "\uE9F5",
             "Privacy, performance, gaming, network, Explorer and update settings, maintenance actions and app settings.",
