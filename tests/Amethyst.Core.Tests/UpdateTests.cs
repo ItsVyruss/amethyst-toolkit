@@ -87,3 +87,58 @@ public class UpdateTests
         await Assert.ThrowsAsync<GitHubException>(() => client.DownloadAsync("https://example.com/x", Path.GetTempFileName()));
     }
 }
+
+[Collection("registry")]
+public class GitHubRetryTests
+{
+    [Theory]
+    [InlineData(503, true)]
+    [InlineData(502, true)]
+    [InlineData(404, false)]
+    public async Task Release_check_retries_once_after_a_server_error(int firstStatus, bool expectRetry)
+    {
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        using var listener = new System.Net.HttpListener();
+        listener.Prefixes.Add($"http://localhost:{port}/");
+        listener.Start();
+        var requests = 0;
+        var server = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                System.Net.HttpListenerContext ctx;
+                try { ctx = await listener.GetContextAsync(); } catch { return; }
+                var n = Interlocked.Increment(ref requests);
+                ctx.Response.StatusCode = n == 1 ? firstStatus : 200;
+                var body = Encoding.UTF8.GetBytes(n == 1 ? "{}" : """{"tag_name":"v9.9.9","name":"x","body":"","html_url":"","assets":[]}""");
+                await ctx.Response.OutputStream.WriteAsync(body);
+                ctx.Response.Close();
+            }
+        });
+        var oldBase = GitHubClient.ApiBase; var oldDelay = GitHubClient.RetryDelay;
+        GitHubClient.ApiBase = $"http://localhost:{port}";
+        GitHubClient.RetryDelay = TimeSpan.FromMilliseconds(10);
+        try
+        {
+            if (expectRetry)
+            {
+                var release = await new GitHubClient().LatestReleaseAsync("o", "r");
+                Assert.Equal("v9.9.9", release.Tag);
+                Assert.Equal(2, requests);
+            }
+            else
+            {
+                await Assert.ThrowsAsync<GitHubException>(() => new GitHubClient().LatestReleaseAsync("o", "r"));
+                Assert.Equal(1, requests);
+            }
+        }
+        finally
+        {
+            GitHubClient.ApiBase = oldBase; GitHubClient.RetryDelay = oldDelay;
+            listener.Stop();
+        }
+    }
+}

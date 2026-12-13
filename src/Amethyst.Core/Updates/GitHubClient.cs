@@ -66,9 +66,32 @@ public sealed class GitHubClient
         return bits.Length == 2 && bits.All(b => b.Length > 0) ? (bits[0], bits[1]) : null;
     }
 
+    /// <summary>Wait before the one retry of a release check that hit a transient failure. Tests shorten it.</summary>
+    internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
+
     public async Task<GitHubRelease> LatestReleaseAsync(string owner, string repo, CancellationToken ct = default)
     {
-        using var response = await SendAsync($"{ApiBase}/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}/releases/latest", ct);
+        var url = $"{ApiBase}/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}/releases/latest";
+        HttpResponseMessage response;
+        try
+        {
+            response = await SendAsync(url, ct);
+        }
+        catch (GitHubException ex)
+        {
+            // A dropped connection or a slow answer is often gone a moment later; try once more before reporting it.
+            Log.Info($"Release check for {owner}/{repo} failed ({ex.Message}); retrying once");
+            await Task.Delay(RetryDelay, ct);
+            response = await SendAsync(url, ct);
+        }
+        if ((int)response.StatusCode is 500 or 502 or 503 or 504)
+        {
+            Log.Info($"Release check for {owner}/{repo}: GitHub returned {(int)response.StatusCode}; retrying once");
+            response.Dispose();
+            await Task.Delay(RetryDelay, ct);
+            response = await SendAsync(url, ct);
+        }
+        using var _ = response;
         if (response.StatusCode == HttpStatusCode.NotFound)
             throw new GitHubException($"No published release was found for {owner}/{repo}.");
         await ThrowIfFailed(response);
