@@ -187,6 +187,14 @@ public sealed class UpdatesPage : UserControl
             AppUpdater.Install(update, file);
             Application.Current.Shutdown();
         }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            // The installer's administrator prompt was declined.
+            Log.Info("Update: the installer's permission prompt was declined");
+            Dialog.Show(_main, "Update cancelled", "Windows' permission prompt was declined, so nothing was installed. Choose Download and install to try again.");
+            button.IsEnabled = true;
+            _progress.Visibility = _progressText.Visibility = Visibility.Collapsed;
+        }
         catch (Exception ex)
         {
             Log.Error("Update failed", ex);
