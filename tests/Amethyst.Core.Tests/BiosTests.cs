@@ -248,7 +248,12 @@ public class BiosTests
         var secure = Assert.Single(check.Changes, c => c.Name == "Secure Boot");
         Assert.False(secure.Include);
         Assert.True(secure.OptIn);
-        Assert.All(check.Changes.Where(c => c.Name != "Secure Boot"), c => Assert.True(c.Include));
+        Assert.Equal(BiosPresets.SecurityOptIn, secure.OptInReason);
+        // Power Down Enable decides how memory is trained: an imported preset offers it unticked, with the reason.
+        var training = Assert.Single(check.Changes, c => c.Name == "Power Down Enable");
+        Assert.False(training.Include);
+        Assert.Equal(BiosPresets.OverclockOptIn, training.OptInReason);
+        Assert.All(check.Changes.Where(c => c.Name is not ("Secure Boot" or "Power Down Enable")), c => Assert.True(c.Include));
     }
 
     [Fact]

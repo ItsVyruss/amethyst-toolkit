@@ -230,7 +230,14 @@ public static class BiosPresets
                 {
                     // Presets never switch security features off by default: such changes start unticked in the review,
                     // judged by the setting's name and by the section the preset's author put it in.
-                    if (entry.OptIn || BiosRisks.IsSecurity(c.Name) || entry.Section?.Contains("security", StringComparison.OrdinalIgnoreCase) == true) { c.Include = false; c.OptIn = true; }
+                    // Overclocking settings (clocks, voltages, power limits, memory timings and training) in an imported or
+                    // custom preset start unticked too: a wrong value can stop the PC from booting. Bundled presets were
+                    // reviewed setting by setting, and the match is broad on purpose, so it isn't applied to them.
+                    var reason = BiosRisks.IsSecurity(c.Name) || entry.Section?.Contains("security", StringComparison.OrdinalIgnoreCase) == true ? SecurityOptIn
+                        : !preset.Bundled && BiosRisks.IsOverclock(c.Name) ? OverclockOptIn
+                        : entry.OptIn ? PresetOptIn
+                        : null;
+                    if (reason != null) { c.Include = false; c.OptIn = true; c.OptInReason = reason; }
                     changes.Add(c);
                 }
             }
@@ -261,6 +268,10 @@ public static class BiosPresets
             Summary = blocker ?? $"{usableEntries} of {entries.Count} settings found · {changeCount} change{(changeCount == 1 ? "" : "s")} needed",
         };
     }
+
+    public const string SecurityOptIn = "Left out by default because it weakens a security protection (e.g. TPM off can trigger BitLocker recovery). Tick it only if you mean to.";
+    public const string OverclockOptIn = "Left out by default because it's a clock, voltage, power-limit or memory-timing setting. A value that doesn't suit this hardware can stop the PC from booting. Tick it only if you know it does.";
+    public const string PresetOptIn = "Left out by default: the preset marks it as only for some PCs. Read its note, and tick it if it applies to yours.";
 
     internal static string Normal(string name) => NvramScript.CleanName(name).ToLowerInvariant();
 

@@ -18,8 +18,10 @@ public sealed class BiosChange
     public BiosRisk Risk { get; set; }
     public string? RiskReason { get; set; }
     public bool Include { get; set; } = true;
-    /// <summary>A preset change that weakens a security protection, so it starts unticked until you choose it.</summary>
+    /// <summary>A preset change that starts unticked until you choose it (see <see cref="OptInReason"/>).</summary>
     public bool OptIn { get; set; }
+    /// <summary>Why an <see cref="OptIn"/> change was left out by default, shown in the review.</summary>
+    public string? OptInReason { get; set; }
 
     public string Describe() => $"{Name}: {From} → {To}";
 

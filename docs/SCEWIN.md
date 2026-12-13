@@ -120,6 +120,11 @@ Built-in presets are in `profiles/bios/*.json` and compiled into the app. There 
 
 **Security changes are opt-in.** Any preset change that switches off a security protection (named as one, or listed under a "Security" section by its author) starts **unticked** in Review & apply, with a note saying why. It's only written if you tick it.
 
+**Overclocking settings from imported presets are opt-in.** In an imported or custom preset, a change to a clock, ratio,
+voltage, power limit, PBO/EXPO/XMP, memory timing or memory-training setting (the same broad match `preserveOverclocks`
+uses) also starts **unticked**, with a note that a value that doesn't suit the hardware can stop the PC from booting.
+Bundled presets were reviewed setting by setting, so the broad match doesn't untick their entries.
+
 You can import presets as Amethyst `.json`, or as text, the format other SCEWIN tools use:
 
 ```

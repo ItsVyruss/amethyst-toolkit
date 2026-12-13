@@ -96,6 +96,27 @@ public class AmdProfileTests
     }
 
     [Fact]
+    public void An_imported_preset_offers_overclocking_settings_unticked_with_a_reason()
+    {
+        var current = NvramScript.Parse(BiosTests.Fixture());
+        var preset = new BiosPreset
+        {
+            Platform = "AMD",
+            Settings = [new() { Name = "CPU Base Clock", Value = "101" }, new() { Name = "Global C-state Control", Value = "Disabled" }],
+        };
+        var changes = BiosPresets.Check(preset, current, Ryzen).Changes;
+        var clock = Assert.Single(changes, c => c.Name == "CPU Base Clock");
+        Assert.False(clock.Include);
+        Assert.True(clock.OptIn);
+        Assert.Equal(BiosPresets.OverclockOptIn, clock.OptInReason);
+        Assert.All(changes.Where(c => c.Name != "CPU Base Clock"), c => Assert.True(c.Include));
+
+        // Bundled presets were reviewed setting by setting: the broad match doesn't untick their entries.
+        preset.Bundled = true;
+        Assert.True(BiosPresets.Check(preset, current, Ryzen).Changes.Single(c => c.Name == "CPU Base Clock").Include);
+    }
+
+    [Fact]
     public void An_opt_in_entry_is_offered_unticked()
     {
         var current = NvramScript.Parse(BiosTests.Fixture());

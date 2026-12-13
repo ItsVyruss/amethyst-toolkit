@@ -595,7 +595,7 @@ public sealed class ScewinPage : UserControl
             text.Children.Add(line);
             text.Children.Add(RiskLine(c));
             if (!c.Include && c.OptIn)
-                text.Children.Add(Text("Left out by default because it weakens a security protection (e.g. TPM off can trigger BitLocker recovery). Tick it only if you mean to.", Brushes2.Warn, 11.5));
+                text.Children.Add(Text(c.OptInReason ?? BiosPresets.SecurityOptIn, Brushes2.Warn, 11.5));
             text.Children.Add(Text($"{c.Source}  ·  {c.Key}", Brushes2.Muted, 11));
             Grid.SetColumn(text, 1);
             g.Children.Add(text);
