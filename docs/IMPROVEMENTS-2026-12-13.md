@@ -74,6 +74,16 @@ and a placebo-tweak audit, so most components needed nothing. What follows is wh
   as an error. It's now an info message saying nothing was installed and how to retry.
 - File: `src/Amethyst.App/Pages/SettingsPage.cs`.
 
+### 7. BIOS page: every dropped file is imported
+- **Bug:** dropping several files on the BIOS page and choosing "Review differences" for a SCEWIN script stopped
+  there: the remaining files weren't imported and nothing was reported. The review now opens after all of them are
+  imported and listed.
+- File: `src/Amethyst.App/Pages/ScewinPage.cs`. Build only; no unit test (UI code).
+
+## Merge
+
+Fast-forwarded into local `main` (owner asked for the call to be made without them). Not pushed.
+
 ## Performance
 
 Portable Release builds, 3 runs each, measured back to back on this PC (median):
@@ -116,7 +126,5 @@ earlier performance pass already worked on. Not pursued further.
 
 - **Hardware/VM verification** of anything that writes Windows, NVIDIA or BIOS state is still outstanding, as in the
   previous audit. No VM was available.
-- `ScewinPage.ImportFiles` stops processing the remaining dropped files if you choose "Review differences" for a
-  SCEWIN script among several. Rare; left as is.
 - Release signing key: still unset (owner's decision, see `STABILITY_AUDIT.md`).
 - `RELEASE_NOTES.md` still holds the 0.3.0 notes. Suggested lines for the next release are in the commit messages above.

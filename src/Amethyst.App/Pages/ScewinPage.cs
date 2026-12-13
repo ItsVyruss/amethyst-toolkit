@@ -908,6 +908,7 @@ public sealed class ScewinPage : UserControl
         static bool Mine(string f) => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
         var list = files.ToList();
         var messages = list.Where(f => !Mine(f)).Select(f => $"Skipped: {Path.GetFileName(f)}. This page imports SCEWIN scripts (.txt) and presets (.json, .txt).").ToList();
+        BiosSnapshotInfo? review = null;
         foreach (var f in list.Where(Mine))
         {
             try
@@ -916,11 +917,9 @@ public sealed class ScewinPage : UserControl
                 {
                     var info = BiosStore.ImportBackup(f);
                     messages.Add($"{Path.GetFileName(f)}: saved under Backups ({info.Count:N0} settings).");
-                    if (_current != null && Dialog.Confirm(_main, "Compare with your BIOS?", $"{Path.GetFileName(f)} is a SCEWIN settings file. Review how it differs from your current settings? Nothing is written until you apply.", "Review differences"))
-                    {
-                        ReviewRestore(info);
-                        return;
-                    }
+                    // Remember the choice and keep going, so the other dropped files are still imported and listed.
+                    if (review == null && _current != null && Dialog.Confirm(_main, "Compare with your BIOS?", $"{Path.GetFileName(f)} is a SCEWIN settings file. Review how it differs from your current settings? Nothing is written until you apply.", "Review differences"))
+                        review = info;
                 }
                 else
                 {
@@ -935,8 +934,10 @@ public sealed class ScewinPage : UserControl
         }
         RenderTabs();
         RenderTab();
-        if (messages.Count > 0)
+        // With a review chosen and nothing else to report, go straight to it, as before.
+        if (messages.Count > 0 && !(review != null && messages.Count == 1))
             Dialog.Show(_main, "Import", "Nothing has been written to the BIOS.", messages.Any(m => m.StartsWith("Failed") || m.StartsWith("Skipped")) ? DialogKind.Warning : DialogKind.Success, messages);
+        if (review != null) ReviewRestore(review);
     }
 
     private static bool IsScript(string path)
