@@ -59,7 +59,7 @@
       "kind": "action",
       "risk": "moderate",
       "confirm": "After cleanup you won't be able to uninstall updates that are already installed. Continue?",
-      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /StartComponentCleanup", "admin": true, "timeoutMinutes": 60 } ]
+      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /StartComponentCleanup", "admin": true, "timeoutMinutes": 60, "successCodes": [0, 3010] } ]
     },
     {
       "id": "maintenance.flush-dns",
@@ -86,7 +86,7 @@
       "impact": "Needs internet access. Can take 10 to 30 minutes.",
       "kind": "action",
       "risk": "safe",
-      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /RestoreHealth", "admin": true, "timeoutMinutes": 90 } ]
+      "steps": [ { "exe": "dism.exe", "args": "/Online /Cleanup-Image /RestoreHealth", "admin": true, "timeoutMinutes": 90, "successCodes": [0, 3010] } ]
     }
   ]
 }

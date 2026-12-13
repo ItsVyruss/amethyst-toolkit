@@ -166,6 +166,8 @@ public sealed class TweakEngine
                 if (!step.SuccessCodes.Contains(result.ExitCode))
                     return new(tweak.Id, tweak.Name, false, $"{step.Describe()} exited with code {result.ExitCode}. {Tail(result.Combined)}");
                 messages.Add(Tail(result.Output));
+                // ERROR_SUCCESS_REBOOT_REQUIRED, e.g. from DISM: it worked, and Windows needs a restart to finish.
+                if (result.ExitCode == 3010) messages.Add("Restart Windows to finish.");
             }
             catch (Exception ex)
             {
@@ -177,9 +179,10 @@ public sealed class TweakEngine
         return new(tweak.Id, tweak.Name, true, string.IsNullOrWhiteSpace(summary) ? "Completed" : summary);
     }
 
-    private static string Tail(string text)
+    internal static string Tail(string text)
     {
-        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // sfc writes UTF-16 when its output is redirected; read as UTF-8 that leaves a NUL after every character.
+        var lines = text.Replace("\0", "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return string.Join(" ", lines.TakeLast(2));
     }
 
