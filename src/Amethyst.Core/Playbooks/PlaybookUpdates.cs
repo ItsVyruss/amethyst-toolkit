@@ -106,7 +106,8 @@ public static class PlaybookUpdates
                 throw new InvalidDataException("The downloaded playbook does not match GitHub's published checksum. It was discarded and nothing was changed.");
             if (update.Size > 0 && new FileInfo(file).Length != update.Size)
                 throw new InvalidDataException("The downloaded playbook is incomplete. It was discarded and nothing was changed.");
-            var result = PlaybookLibrary.Import(file, "github", update.ReleaseUrl, versionLabel: update.Version, expectedId: entry.Id);
+            // Off the caller's thread: extracting can take a moment, and the caller is usually the UI.
+            var result = await Task.Run(() => PlaybookLibrary.Import(file, "github", update.ReleaseUrl, versionLabel: update.Version, expectedId: entry.Id), ct);
             Log.Info($"Downloaded {entry.Title} {update.Version} from {update.Repository ?? update.ReleaseUrl}");
             return result;
         }

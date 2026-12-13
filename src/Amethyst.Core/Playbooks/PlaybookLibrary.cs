@@ -122,7 +122,12 @@ public static class PlaybookLibrary
     /// </summary>
     public static ImportResult Import(string apbxPath, string source = "file", string? sourceDetail = null, string? versionLabel = null, string? expectedId = null)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(apbxPath))).ToLowerInvariant();
+        // Streamed: playbooks can be hundreds of MB, and reading one whole just to hash it doubled peak memory.
+        string hash;
+        using (var stream = File.OpenRead(apbxPath)) hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        // The same file is already here: say so without extracting it again.
+        if (All().FirstOrDefault(p => (expectedId == null || p.Id == expectedId) && p.Versions.Any(v => v.Sha256 == hash)) is { } known)
+            return new ImportResult(known, known.Versions.First(v => v.Sha256 == hash).Version, false, true);
         var staging = Path.Combine(AppPaths.Sub("playbooks", "_staging"), Guid.NewGuid().ToString("N"));
         try
         {

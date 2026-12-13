@@ -470,15 +470,27 @@ public sealed class PlaybooksPage : UserControl
         Dialog.Show(_main, "Is the playbook still applied?", heading, report.Reverted.Count == 0 && report.Unknown.Count == 0 ? DialogKind.Success : DialogKind.Warning, lines);
     }
 
-    public void ImportFiles(IEnumerable<string> files)
+    private bool _importing;
+
+    /// <summary>Imports off the UI thread: extracting a large playbook takes a moment, and the window stays responsive.</summary>
+    public async void ImportFiles(IEnumerable<string> files)
     {
-        var messages = new List<string>();
+        var list = files.ToList();
+        var messages = list.Where(f => !f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase))
+            .Select(f => $"Skipped: {Path.GetFileName(f)}. Only .apbx playbooks can be imported here.").ToList();
+        if (_importing)
+        {
+            Dialog.Show(_main, "Import in progress", "Wait for the current import to finish, then try again.");
+            return;
+        }
+        _importing = true;
+        SetBusy(true);
         string? last = null;
-        foreach (var f in files.Where(f => f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)))
+        foreach (var f in list.Where(f => f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)))
         {
             try
             {
-                var r = PlaybookLibrary.Import(f);
+                var r = await Task.Run(() => PlaybookLibrary.Import(f));
                 last = r.Entry.Id;
                 messages.Add(r.AlreadyHad ? $"{r.Entry.Title} v{r.Version} was already imported."
                     : r.NewPlaybook ? $"Imported {r.Entry.Title} v{r.Version}."
@@ -486,9 +498,11 @@ public sealed class PlaybooksPage : UserControl
             }
             catch (Exception ex) { messages.Add($"Failed: {Path.GetFileName(f)}. {ex.Message}"); }
         }
+        _importing = false;
+        SetBusy(false);
         LoadList(last);
         if (messages.Count > 0)
-            Dialog.Show(_main, "Import", "Nothing has been applied.", messages.Any(m => m.StartsWith("Failed")) ? DialogKind.Warning : DialogKind.Success, messages);
+            Dialog.Show(_main, "Import", "Nothing has been applied.", messages.Any(m => m.StartsWith("Failed") || m.StartsWith("Skipped")) ? DialogKind.Warning : DialogKind.Success, messages);
     }
 
     private void PickAndImport()

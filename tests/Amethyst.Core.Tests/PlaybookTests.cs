@@ -142,6 +142,30 @@ public class PlaybookTests
     }
 
     [Fact]
+    public void Solid_archive_with_many_files_extracts_every_file_quickly()
+    {
+        if (SevenZip() == null) return;
+        using var env = new TestEnv();
+        var src = MakePlaybook(Path.Combine(env.DataDir, "many"), "1.0", env.RegKey);
+        var extra = Path.Combine(src, "Configuration", "Extra", "Deep");
+        Directory.CreateDirectory(extra);
+        // Entry-by-entry extraction re-decompressed the solid block for every file: quadratic in the file count.
+        for (var i = 0; i < 600; i++) File.WriteAllText(Path.Combine(extra, $"f{i}.txt"), string.Concat(Enumerable.Repeat($"file {i};", 2000)));
+        var apbx = Pack(src, Path.Combine(env.DataDir, "many.apbx"), encryptHeaders: true);
+
+        var dest = Path.Combine(env.DataDir, "out");
+        var sw = Stopwatch.StartNew();
+        ApbxArchive.Extract(apbx, dest);
+        sw.Stop();
+
+        var expected = Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(src, f)).OrderBy(f => f).ToList();
+        var actual = Directory.EnumerateFiles(dest, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(dest, f)).OrderBy(f => f).ToList();
+        Assert.Equal(expected, actual);
+        foreach (var rel in expected) Assert.Equal(File.ReadAllBytes(Path.Combine(src, rel)), File.ReadAllBytes(Path.Combine(dest, rel)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(20), $"Extracting took {sw.Elapsed.TotalSeconds:0.0} s");
+    }
+
+    [Fact]
     public async Task Import_apply_rollback_and_update_diff()
     {
         if (SevenZip() == null) return; // archives can't be built without 7-Zip
