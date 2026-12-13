@@ -101,6 +101,9 @@ public static class JobRunner
                 case CommandJob c:
                     result.Results.Add(await SystemCommands.RunAsync(c.Kind, c.Args, ct));
                     break;
+                case SequenceJob s:
+                    result.Steps = await RunSequenceAsync(s, ct, progress);
+                    break;
                 default:
                     result.Error = "Unknown job type";
                     break;
@@ -112,6 +115,46 @@ public static class JobRunner
             result.Error = TweakEngine.Friendly(ex);
         }
         return result;
+    }
+
+    private static async Task<List<SequenceStepResult>> RunSequenceAsync(SequenceJob s, CancellationToken ct, IProgress<JobProgress>? progress)
+    {
+        var results = new List<SequenceStepResult>();
+        for (var i = 0; i < s.Steps.Count; i++)
+        {
+            var step = s.Steps[i];
+            if (ct.IsCancellationRequested || s.CancelFile != null && File.Exists(s.CancelFile))
+            {
+                results.Add(new SequenceStepResult { Id = step.Id, Ran = false });
+                continue;
+            }
+            if (step.Job is SequenceJob)
+            {
+                results.Add(new SequenceStepResult { Id = step.Id, Ran = false, Result = new JobResult { Error = "A sequence can't contain another sequence." } });
+                continue;
+            }
+            // Same user, data folder and (already created) restore point as the sequence itself.
+            step.Job.UserSid ??= s.UserSid;
+            step.Job.DataRoot ??= s.DataRoot;
+            step.Job.CreateRestorePoint = false;
+            progress?.Report(new JobProgress(i * StepScale, s.Steps.Count * StepScale, step.Job.Title));
+            var inner = progress == null ? null : new StepProgress(progress, i, s.Steps.Count, step.Job.Title);
+            Log.Info($"Sequence '{s.Title}': step {i + 1} of {s.Steps.Count}, {step.Job.Title}");
+            results.Add(new SequenceStepResult { Id = step.Id, Ran = true, Result = await RunAsync(step.Job, ct, inner) });
+        }
+        progress?.Report(new JobProgress(s.Steps.Count * StepScale, s.Steps.Count * StepScale, null));
+        return results;
+    }
+
+    /// <summary>Progress units per sequence step: Done / StepScale is the index of the running step.</summary>
+    public const int StepScale = 1000;
+
+    /// <summary>Maps a step's own progress into the sequence's, naming the step.</summary>
+    private sealed class StepProgress(IProgress<JobProgress> outer, int index, int count, string title) : IProgress<JobProgress>
+    {
+        public void Report(JobProgress p) => outer.Report(new JobProgress(
+            index * StepScale + (int)(p.Fraction * (StepScale - 1)), count * StepScale,
+            string.IsNullOrWhiteSpace(p.Step) ? title : $"{title}: {p.Step}"));
     }
 
     private static bool Find(string id, out Tweak? tweak) => (tweak = DefinitionCatalog.Default.Find(id)) != null;

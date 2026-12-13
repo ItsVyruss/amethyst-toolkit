@@ -63,21 +63,8 @@ public static class TweakRunner
     }
 
     /// <summary>The counts the dashboard, the top bar and the Pending Changes badge share.</summary>
-    public static (int Applied, int Total, int Todo, int Attention) Count(IEnumerable<(Tweak Tweak, TweakState State)> rows)
-    {
-        int applied = 0, total = 0, todo = 0, attention = 0;
-        foreach (var (t, s) in rows)
-        {
-            if (t.Kind != TweakKind.Toggle || t.Retired) continue;
-            if (s.Status != TweakStatus.Unavailable) total++;
-            if (s.Status == TweakStatus.Applied) applied++;
-            if (IsTodo(t, s)) todo++;
-            if (s.Status is TweakStatus.Partial or TweakStatus.Error) attention++;
-        }
-        return (applied, total, todo, attention);
-    }
+    public static (int Applied, int Total, int Todo, int Attention) Count(IEnumerable<(Tweak Tweak, TweakState State)> rows) => TweakSelection.Count(rows);
 
     /// <summary>A recommended toggle that isn't fully in place: what "Pending Changes" lists.</summary>
-    public static bool IsTodo(Tweak t, TweakState s) =>
-        t.Kind == TweakKind.Toggle && t.Recommended == true && s.Status is TweakStatus.NotApplied or TweakStatus.Partial;
+    public static bool IsTodo(Tweak t, TweakState s) => TweakSelection.IsTodo(t, s);
 }

@@ -122,8 +122,31 @@ earlier performance pass already worked on. Not pursued further.
 - Startup Apps: changes go through StartupApproved, so they're reversible.
 - Playbook parsing: 60,000 actions parse in 0.4–1.2 s, so parsing on selection stays synchronous.
 
+## Addendum: One-Click Optimization
+
+Added on request as its own sidebar category; details in `docs/ONE_CLICK.md`.
+
+- **What it is:** a page that reads the PC and shows:
+  - hardware, Windows, GPU driver, CPU platform, board/BIOS, SCEWIN and playbook status;
+  - a step-by-step plan with reasons and warnings;
+  - hand-offs, previously applied changes and run history.
+
+  **OPTIMIZE EVERYTHING** confirms the full list, then runs it with live per-step progress, a between-steps stop, and
+  a saved, exportable report.
+- **Same engine:** each step is an existing job (`PlaybookApplyJob`, `TweakJob`, `GpuDebloatJob`, `ActionJob`). The
+  new `SequenceJob` runs them in one elevated worker, so the user sees one administrator prompt and one restore point.
+  The "recommended and not applied" rule moved to `TweakSelection` and is shared with the manual pages. It now also
+  excludes retired tweaks, which were never meant to be applied.
+- **Never automatic:** BIOS writes, driver installs, NVIDIA profiles, preference tweaks, irreversible GPU removals and
+  choosing between several unofficial playbooks. These are reported and linked to their pages.
+- **Tests:** 17 new (planner rules, sequence serialisation and cancellation, the runner with fake jobs, history and
+  report). 211/211 pass. Debug and Release builds have 0 warnings.
+- **Not verified:** the page was **not opened**, because the owner asked that no windows open overnight, and no run
+  was executed against this PC. Before release, open the page, check the layout, and do one run in a VM.
+
 ## Not done / needs follow-up
 
+- **One-Click Optimization:** open the page once and do a full run in a VM (see the addendum).
 - **Hardware/VM verification** of anything that writes Windows, NVIDIA or BIOS state is still outstanding, as in the
   previous audit. No VM was available.
 - Release signing key: still unset (owner's decision, see `STABILITY_AUDIT.md`).
