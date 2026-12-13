@@ -35,7 +35,9 @@ public class NvidiaTests
         </ArrayOfProfile>
         """;
 
-    private static byte[] Utf16(string s) => System.Text.Encoding.Unicode.GetPreamble().Concat(System.Text.Encoding.Unicode.GetBytes(s)).ToArray();
+    internal static string SampleNip => Sample;
+
+    internal static byte[] Utf16(string s) => System.Text.Encoding.Unicode.GetPreamble().Concat(System.Text.Encoding.Unicode.GetBytes(s)).ToArray();
 
     [Fact]
     public void Parses_profile_inspector_files()
@@ -159,5 +161,47 @@ public class NvidiaTests
         var again = Assert.Single(NipFile.Load(path));
         Assert.Equal("cod26.txt", again.FindFiles["cod.exe"]);
         Assert.Equal(NipValueType.Qword, again.Settings[0].Type);
+    }
+}
+
+[Collection("registry")]
+public class NvidiaImportTests
+{
+    [Fact]
+    public void Import_reports_duplicates_and_recovers_a_deleted_file()
+    {
+        using var env = new TestEnv();
+        var src = Path.Combine(env.DataDir, "My profile.nip");
+        Directory.CreateDirectory(env.DataDir);
+        File.WriteAllBytes(src, NvidiaTests.Utf16(NvidiaTests.SampleNip));
+
+        var first = NvidiaLibrary.Import(src, out var already);
+        Assert.False(already);
+        Assert.True(File.Exists(first.Path));
+
+        var again = NvidiaLibrary.Import(src, out already);
+        Assert.True(already);
+        Assert.Equal(first.Id, again.Id);
+        Assert.Equal(first.Path, again.Path);
+        Assert.Single(NvidiaLibrary.Imported());
+
+        // The library copy was deleted outside Amethyst: importing the file again brings it back.
+        File.Delete(first.Path);
+        Assert.Empty(NvidiaLibrary.Imported());
+        var restored = NvidiaLibrary.Import(src, out already);
+        Assert.False(already);
+        Assert.True(File.Exists(restored.Path));
+        Assert.Single(NvidiaLibrary.Imported());
+    }
+
+    [Fact]
+    public void Import_refuses_files_far_larger_than_a_profile()
+    {
+        using var env = new TestEnv();
+        Directory.CreateDirectory(env.DataDir);
+        var big = Path.Combine(env.DataDir, "big.nip");
+        using (var f = File.Create(big)) f.SetLength(NvidiaLibrary.MaxImportBytes + 1);
+        Assert.Throws<InvalidDataException>(() => NvidiaLibrary.Import(big));
+        Assert.Empty(NvidiaLibrary.Imported());
     }
 }

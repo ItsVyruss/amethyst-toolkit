@@ -91,14 +91,31 @@ public static class NvidiaLibrary
     }
 
     /// <summary>Validates and copies a .nip into the library. Importing never applies anything.</summary>
-    public static NipLibraryItem Import(string sourcePath)
+    public static NipLibraryItem Import(string sourcePath) => Import(sourcePath, out _);
+
+    /// <summary>Real .nip exports are a few KB to a few hundred KB; anything far larger isn't one.</summary>
+    public const long MaxImportBytes = 16 * 1024 * 1024;
+
+    /// <summary>As <see cref="Import(string)"/>; <paramref name="alreadyImported"/> is set when the same file was already in the library.</summary>
+    public static NipLibraryItem Import(string sourcePath, out bool alreadyImported)
     {
+        alreadyImported = false;
+        var length = new FileInfo(sourcePath).Length;
+        if (length > MaxImportBytes)
+            throw new InvalidDataException($"The file is {length / 1048576.0:0.#} MB, far larger than any NVIDIA Profile Inspector export.");
         var bytes = File.ReadAllBytes(sourcePath);
         var profiles = NipFile.Parse(bytes); // throws with a clear message if invalid
         var hash = Hash(bytes);
         var items = Json.Load<List<NipLibraryItem>>(ImportIndex) ?? [];
-        var existing = items.FirstOrDefault(i => i.Sha256 == hash);
-        if (existing != null) return existing;
+        var existing = items.FirstOrDefault(i => i.Sha256 == hash && File.Exists(System.IO.Path.Combine(AppPaths.NvidiaImported, i.FileName)));
+        if (existing != null)
+        {
+            alreadyImported = true;
+            existing.Path = System.IO.Path.Combine(AppPaths.NvidiaImported, existing.FileName);
+            return existing;
+        }
+        // An index entry whose file was deleted outside Amethyst: drop it and import again.
+        items.RemoveAll(i => i.Sha256 == hash);
 
         var baseName = System.IO.Path.GetFileNameWithoutExtension(sourcePath);
         var fileName = Safe(baseName) + ".nip";

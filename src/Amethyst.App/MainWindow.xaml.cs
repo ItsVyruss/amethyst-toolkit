@@ -76,6 +76,12 @@ public partial class MainWindow : Window
         {
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files) OpenFiles(files);
         };
+        // Show the "no drop" cursor for anything Amethyst can't open, instead of accepting it and doing nothing.
+        DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Any(CanOpen) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
         PreviewKeyDown += OnWindowKey;
     }
 
@@ -406,8 +412,18 @@ public partial class MainWindow : Window
     // ---------- Files and startup ----------
 
     /// <summary>Imports dropped or command-line files on the page that owns them. Importing never applies anything.</summary>
+    private bool CanOpen(string file) =>
+        file.EndsWith(".nip", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)
+        || PageHost.Content is ScewinPage && (file.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+
     public void OpenFiles(string[] files)
     {
+        if (!files.Any(CanOpen))
+        {
+            Dialog.Show(this, "Nothing to import", "Drop .apbx playbooks or NVIDIA Profile Inspector .nip files onto Amethyst. BIOS setting files (.txt, .json) can be dropped on the BIOS / SCEWIN page.",
+                DialogKind.Info, files.Select(f => "Skipped: " + System.IO.Path.GetFileName(f)));
+            return;
+        }
         var nip = files.Where(f => f.EndsWith(".nip", StringComparison.OrdinalIgnoreCase)).ToArray();
         var apbx = files.Where(f => f.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (nip.Length > 0) { Navigate("nvidia"); (PageHost.Content as NvidiaPage)?.ImportFiles(nip); }

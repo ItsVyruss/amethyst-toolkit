@@ -201,15 +201,24 @@ public sealed class NvidiaPage : UserControl
 
     public void ImportFiles(IEnumerable<string> files)
     {
-        var problems = new List<string>();
+        var list = files.ToList();
+        var problems = list.Where(f => !f.EndsWith(".nip", StringComparison.OrdinalIgnoreCase))
+            .Select(f => $"Skipped: {Path.GetFileName(f)}. Only .nip files can be imported here.").ToList();
+        var notes = new List<string>();
         string? last = null;
-        foreach (var f in files.Where(f => f.EndsWith(".nip", StringComparison.OrdinalIgnoreCase)))
+        foreach (var f in list.Where(f => f.EndsWith(".nip", StringComparison.OrdinalIgnoreCase)))
         {
-            try { last = NvidiaLibrary.Import(f).Id; }
+            try
+            {
+                var item = NvidiaLibrary.Import(f, out var already);
+                last = item.Id;
+                if (already) notes.Add($"{Path.GetFileName(f)} is already in the library as \"{item.Title}\".");
+            }
             catch (Exception ex) { problems.Add($"Failed: {Path.GetFileName(f)}. {ex.Message}"); }
         }
         LoadLibrary(last);
-        if (problems.Count > 0) Dialog.Show(_main, "Some files were not imported", "Only valid NVIDIA Profile Inspector files can be imported.", DialogKind.Warning, problems);
+        if (problems.Count > 0) Dialog.Show(_main, "Some files were not imported", "Only valid NVIDIA Profile Inspector files can be imported. Nothing was applied.", DialogKind.Warning, problems.Concat(notes).ToList());
+        else if (notes.Count > 0) Dialog.Show(_main, "Already imported", "Nothing new was added and nothing was applied.", DialogKind.Info, notes);
     }
 
     private void PickAndImport()

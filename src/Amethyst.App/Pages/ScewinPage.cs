@@ -905,8 +905,10 @@ public sealed class ScewinPage : UserControl
     /// </summary>
     public void ImportFiles(IEnumerable<string> files)
     {
-        var messages = new List<string>();
-        foreach (var f in files.Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)))
+        static bool Mine(string f) => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+        var list = files.ToList();
+        var messages = list.Where(f => !Mine(f)).Select(f => $"Skipped: {Path.GetFileName(f)}. This page imports SCEWIN scripts (.txt) and presets (.json, .txt).").ToList();
+        foreach (var f in list.Where(Mine))
         {
             try
             {
@@ -934,7 +936,7 @@ public sealed class ScewinPage : UserControl
         RenderTabs();
         RenderTab();
         if (messages.Count > 0)
-            Dialog.Show(_main, "Import", "Nothing has been written to the BIOS.", messages.Any(m => m.StartsWith("Failed")) ? DialogKind.Warning : DialogKind.Success, messages);
+            Dialog.Show(_main, "Import", "Nothing has been written to the BIOS.", messages.Any(m => m.StartsWith("Failed") || m.StartsWith("Skipped")) ? DialogKind.Warning : DialogKind.Success, messages);
     }
 
     private static bool IsScript(string path)
