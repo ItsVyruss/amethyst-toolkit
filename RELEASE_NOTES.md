@@ -1,4 +1,12 @@
-## Amethyst Toolkit 0.4.0
+## Amethyst Toolkit 0.4.1
+
+A maintenance release, built with the latest Amethyst OS playbook. There are no app changes from 0.4.0.
+
+- The download carries the latest Amethyst OS playbook (v1.0.8) in an **Amethyst OS Playbook** folder next to the app.
+
+If you're updating from before 0.4.0, here's what 0.4.0 brought:
+
+### Amethyst Toolkit 0.4.0
 
 The Amethyst OS playbook now comes inside the download, there's one portable download instead of an installer, and playbook imports are much faster.
 
