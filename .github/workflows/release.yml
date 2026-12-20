@@ -81,7 +81,7 @@ jobs:
         env:
           AMETHYST_SIGNING_KEY: ${{ secrets.AMETHYST_SIGNING_KEY }}
         run: |
-          $files = Get-ChildItem dist -File | ForEach-Object FullName
+          $files = @(Get-ChildItem dist -File | ForEach-Object FullName)
           dotnet run --project tools/ReleaseTool -c Release -- checksums dist/SHA256SUMS.txt @files
           if ($LASTEXITCODE -ne 0) { throw "checksums failed" }
           if ($env:AMETHYST_SIGNING_KEY) {
@@ -99,4 +99,4 @@ jobs:
           if (-not (Test-Path $notes)) { $notes = $null }
           $ghArgs = @("${{ github.ref_name }}", "--title", "Amethyst Toolkit ${{ steps.ver.outputs.version }}")
           if ($notes) { $ghArgs += @("--notes-file", $notes) } else { $ghArgs += "--generate-notes" }
-          gh release create @ghArgs (Get-ChildItem dist -File | ForEach-Object FullName)
+          gh release create @ghArgs @(Get-ChildItem dist -File | ForEach-Object FullName)
