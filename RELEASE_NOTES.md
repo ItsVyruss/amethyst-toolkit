@@ -1,10 +1,29 @@
-## Amethyst Toolkit 0.4.2
+## Amethyst Toolkit 0.4.3
 
-A new **Network Optimization** section in the sidebar shows what your network is doing, measures it, and changes only what your hardware supports. Every change can be undone.
+The sidebar is reorganized by what you want to do, so related tools sit together and every page is easier to find.
 
 - The download carries the latest Amethyst OS playbook (v1.0.8) in an **Amethyst OS Playbook** folder next to the app.
 
-### Network Optimization
+### Navigation
+
+- **New groups.**
+  - **Overview:** Dashboard, System Information and History & Rollback.
+  - **Windows:** Tweaks, Pending Changes, Applied Tweaks, Startup Apps and Power Plans.
+  - **Network:** check first, then change, then undo.
+  - **Hardware:** NVIDIA Profiles, GPU Driver Debloat and BIOS Settings.
+  - **Debloat & Apps:** Playbooks and app pages such as Brave.
+- **One name per page.** Each page has the same title in the sidebar and in its header. For example, DNS was "DNS Optimization" in its header, and NVIDIA Profiles was "NVIDIA Inspector" in the sidebar.
+- **Find your way around.** Each page header shows its group and links to related pages. For example, DNS links to Network Diagnostics and Latency.
+- **Better search.** Ctrl+K results show which group a page is in. Common words find the right page, such as "cloudflare", "winsock" or "scewin".
+- **DNS is in one place.** The DNS picker on the Tweaks page's Network category is gone. Network → DNS replaces it and records every change so it can be undone. The Network category now links straight to DNS, TCP/IP and Network Profiles.
+
+If you're updating from before 0.4.2, here's what 0.4.2 brought:
+
+### Amethyst Toolkit 0.4.2
+
+A new **Network Optimization** section in the sidebar shows what your network is doing, measures it, and changes only what your hardware supports. Every change can be undone.
+
+#### Network Optimization
 
 - **Network Diagnostics.** See every adapter's driver, link speed, addresses, gateway, DNS and Wi-Fi signal. **Run diagnostics** tells you whether a problem is your adapter, your router, DNS or your internet provider. A server that blocks ping isn't treated as an outage.
 - **Network Adapter, Ethernet and Wi-Fi.** These pages show the settings your driver actually offers, its current values and what each does. Every setting explains what it helps, what it costs and how measurable the benefit is. Ethernet-only and Wi-Fi-only settings are kept apart.
