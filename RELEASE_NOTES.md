@@ -1,34 +1,31 @@
-## Amethyst Toolkit 0.3.0
+## Amethyst Toolkit 0.4.0
 
-A rebuilt interface, a GPU Driver Debloater, a cleaner Windows Optimization list with placebo tweaks retired, and a conservative AMD BIOS profile that never touches overclocks.
+The Amethyst OS playbook now comes inside the download, there's one portable download instead of an installer, and playbook imports are much faster.
 
-### New interface
+### Amethyst OS playbook included
 
-- A dark charcoal and amethyst theme across every page, with consistent buttons, dialogs and states.
-- A collapsible, sectioned sidebar with new **Pending Changes**, **Applied Tweaks**, **Updates** and **About** pages.
-- A rebuilt dashboard: a banner showing the changes that are left, summary tiles and resources.
-- Tweaks have a category rail, filters and expandable details that explain risk and impact. **Apply now** and **Revert now** act on a single tweak straight away.
+- The download carries the latest Amethyst OS playbook (v1.0.8) in an **Amethyst OS Playbook** folder next to the app.
+- On first start it's added to the Playbooks page automatically. Nothing is applied until you choose to apply it.
+- It's added only once: if you remove it, it doesn't come back. If you already have Amethyst OS in the app, your copy is left alone and keeps updating from GitHub.
 
-### GPU Driver Debloater (Profiles)
+### One portable download
 
-- Scans NVIDIA and AMD software, services, scheduled tasks, startup entries, settings and leftover files.
-- Has **Recommended**, **Minimal** and **Custom** presets. Removal goes through the vendor's own uninstallers, or disables items reversibly with a backup. Anything reversible can be restored.
-- **Fresh install**: finds the driver on NVIDIA's or AMD's own site and downloads it only from official hosts, with resume. It checks the signature, leaves out the components you don't want, runs the vendor's setup and checks the installed version afterwards. It never restarts without asking.
+- Releases are now a single portable zip. Unzip the folder anywhere and run `AmethystToolkit.exe`. Settings and backups stay in a `Data` folder next to it.
+- There is no installer any more. Copies installed with an earlier setup keep working, update from the zip, and keep their settings and backups where they were.
 
-### Windows Optimization: placebo tweaks retired
+### Faster, clearer imports
 
-- 11 tweaks with no measured benefit, or with a wrong description, are retired: startup delay, SysMain, Retail Demo, Fax, Game Mode (already on by default), background recording, MMCSS SystemResponsiveness and Games priority, global fullscreen optimizations, NetworkThrottlingIndex and Wi-Fi Sense (removed from Windows in 2018).
-- If Amethyst applied one of them on your PC, it stays listed until you undo it. Values set by a playbook are left alone. Retired tweaks can't be applied again or recommended, and they no longer count on the dashboard.
-- Corrected descriptions for HAGS (no longer recommended), transparency, Widgets, search indexing and the Maps service.
+- Importing a large playbook is much faster: a 1,500-file test playbook went from 101 seconds to under 1 second. Imports no longer freeze the window.
+- Dropping files on the app now says what happened to each one: imported, already there, skipped and why. Files the app can't open show a no-drop cursor.
+- NVIDIA profile files that are too large to be real profiles are refused instead of being read.
+- The BIOS page imports every dropped file, even when one of them opens a review.
 
-### BIOS: conservative AMD profile
+### Fixes
 
-- The AMD preset is replaced with a small, researched set: CPPC and preferred cores on, prefetchers kept on, DF C-states off, PCIe ASPM, L1SS, CLKREQ# and PSPP off, NVMe D3Cold off, and network boot skipped. Resizable BAR is opt-in.
-- It no longer changes BCLK, SATA mode, security, onboard devices or PCIe link speed.
-- The app now refuses any clock, voltage, PBO, EXPO, timing or memory-training setting, even if a preset lists one. Every setting and the reason for it is documented in `docs/AMD_BIOS_PROFILE.md`.
+- Maintenance: a DISM repair that needs a restart now says so, instead of being reported as a failure. System File Checker output is readable.
+- Updates: a release check retries once after a temporary network or GitHub error. Declining the permission prompt during an update counts as a cancel, not an error.
+- BIOS: in imported or custom presets, overclocking-related settings start unticked, so you opt in to each one.
 
 ### Unchanged
 
-APBX import and reapply, NVIDIA profiles, Startup Apps, Power Plans, updates, and all your settings, backups and history carry over as they are. Releases no longer bundle the Amethyst OS playbook; it comes from the Amethyst OS repository, and the app keeps it up to date from there.
-
-Update from **Settings → Download and install**. The download is checked against `SHA256SUMS.txt` before it runs, and your settings, backups and imported profiles are kept.
+Tweaks, the GPU Driver Debloater, NVIDIA profiles and History & Rollback work as in 0.3.0.
