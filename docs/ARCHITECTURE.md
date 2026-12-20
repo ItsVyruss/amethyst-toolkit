@@ -20,7 +20,8 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
-| `Power/`, `Network/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), DNS per adapter, startup apps (same mechanism as Task Manager), hardware summary |
+| `Network/` | Network Optimization: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
+| `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary |
 
 ## How a tweak is applied
 
@@ -71,7 +72,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `history.json` (recent operations), `backups/`, `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 
