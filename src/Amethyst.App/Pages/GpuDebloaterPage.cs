@@ -40,7 +40,7 @@ public sealed class GpuDebloaterPage : UserControl
     public GpuDebloaterPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("GPU Driver Debloater",
+        var (root, body, actions) = Layout.Page("GPU Driver Debloat",
             "Remove optional NVIDIA and AMD software from your installed driver, or install a fresh driver without it. The driver itself is always kept, and every reversible change can be restored here.");
         _scanButton = Layout.Button("Scan system", "Primary", async (_, _) => await ScanAsync(), "Reads installed GPU software, services, scheduled tasks and startup entries. Changes nothing.");
         actions.Children.Add(_scanButton);

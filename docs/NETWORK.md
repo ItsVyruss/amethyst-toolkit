@@ -1,6 +1,6 @@
 # Network Optimization
 
-The **Network Optimization** section of the sidebar configures and measures the PC's network. It follows three rules:
+The **Network** group of the sidebar configures and measures the PC's network. It follows three rules:
 
 1. **Real settings only.** Every setting is a real driver property or a Windows setting, read from the system and written through a supported interface. Switches that do nothing aren't shown.
 2. **Measure, don't promise.** Each setting says how measurable its benefit is, and the Latency and Diagnostics pages let you measure before and after.
@@ -8,17 +8,19 @@ The **Network Optimization** section of the sidebar configures and measures the 
 
 ## Pages
 
+The pages are listed in sidebar order: check first, then change, then undo. Each page's header links to related pages. See [ARCHITECTURE.md](ARCHITECTURE.md#navigation).
+
 | Page | What it does |
 |---|---|
 | Network Diagnostics | Shows each adapter's model, driver version and date, MAC, link speed, connection type, IPv4/IPv6 addresses, gateway, DNS, Wi-Fi signal, network profile and error counters, plus the system TCP settings. **Run diagnostics** tests the gateway, external connectivity (ping and HTTPS), DNS (Windows' resolver, the configured servers and public resolvers), web access (Windows' own connectivity check), packet loss and latency consistency. It then says whether a problem lies with the adapter, the router, DNS or upstream. |
-| Network Profiles | Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom. You always see a preview of each change (from → to) and of anything skipped before it's applied. |
-| Network Adapter | Settings that wired and wireless adapters share: RSS, RSS queues, RSC, interrupt moderation, checksum offload, LSO, receive/transmit buffers, selective suspend, packet coalescing, ARP/NS offload, wake-on-LAN, and "Allow the computer to turn off this device". |
-| TCP/IP | Receive-window auto-tuning, ECN, congestion provider, system RSS/RSC, the IPv4/IPv6 configuration of each adapter, IPv6 binding, network profile (Private/Public), and an MTU check. |
-| DNS | Current servers per adapter. Set Cloudflare, Google, Quad9 or OpenDNS (IPv4, optionally IPv6), custom servers, or automatic. **Restore previous**, flush cache, test resolution and compare resolvers. |
 | Latency and Responsiveness | Baseline latency to the router and three public resolvers (average, min, max, jitter, loss), and latency under load (bufferbloat grade). |
 | Network Stability | Per-adapter checks: packet errors and discards, forced link speed, a slow link on a gigabit adapter, EEE/green Ethernet, Windows power-off, DHCP lease, static IP, Wi-Fi power saving and roaming. Also shows disconnect counts from the event logs (7 days) and runs a DNS reliability test. |
-| Wi-Fi | Connection details from the WLAN API: SSID, signal (dBm and quality), band, channel, frequency, PHY standard, link rates, security, BSSID, and the standards the adapter supports. Below them are the Wi-Fi-only properties and the power plan's wireless power-saving mode. |
+| Network Profiles | Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom. You always see a preview of each change (from → to) and of anything skipped before it's applied. |
+| DNS | Current servers per adapter. Set Cloudflare, Google, Quad9 or OpenDNS (IPv4, optionally IPv6), custom servers, or automatic. **Restore previous**, flush cache, test resolution and compare resolvers. |
+| TCP/IP | Receive-window auto-tuning, ECN, congestion provider, system RSS/RSC, the IPv4/IPv6 configuration of each adapter, IPv6 binding, network profile (Private/Public), and an MTU check. |
+| Network Adapter | Settings that wired and wireless adapters share: RSS, RSS queues, RSC, interrupt moderation, checksum offload, LSO, receive/transmit buffers, selective suspend, packet coalescing, ARP/NS offload, wake-on-LAN, and "Allow the computer to turn off this device". |
 | Ethernet | Ethernet-only properties: speed and duplex, flow control, jumbo frames, EEE, green Ethernet / power saving, Gigabit Lite, Intel ULP and SIPS, and VLAN ID. |
+| Wi-Fi | Connection details from the WLAN API: SSID, signal (dBm and quality), band, channel, frequency, PHY standard, link rates, security, BSSID, and the standards the adapter supports. Below them are the Wi-Fi-only properties and the power plan's wireless power-saving mode. |
 | Advanced Network Settings | Every advanced property the driver exposes, including vendor settings with no notes. Choices come only from the driver's own list. |
 | Reset and Recovery | The change history, with Undo per setting and per run, **Restore original settings**, **Export backup**, the recovery commands, and steps for an adapter that disappears. |
 

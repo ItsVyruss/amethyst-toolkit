@@ -18,7 +18,8 @@ public static class SearchSources
     public const string Page = "page", Optimization = "optimization", Playbook = "playbook", Gpu = "nvidia",
         BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
 
-    public static List<SearchEntry> Build(IEnumerable<(string Key, string Title, string Description)> pages)
+    /// <param name="pages">Sidebar pages: key, title, description, the sidebar group (null for the footer) and extra keywords.</param>
+    public static List<SearchEntry> Build(IEnumerable<(string Key, string Title, string Description, string? Section, string Keywords)> pages)
     {
         var list = new List<SearchEntry>();
         void Safe(string what, Action add)
@@ -27,7 +28,9 @@ public static class SearchSources
             catch (Exception ex) { Log.Warn($"Search: skipped {what}: {ex.Message}"); }
         }
 
-        foreach (var (key, title, description) in pages) list.Add(new("Page", title, description, Page, key));
+        // "Page · Network": results say where in the sidebar the page lives, and the group's name is searchable too.
+        foreach (var (key, title, description, section, keywords) in pages)
+            list.Add(new(section == null ? "Page" : "Page · " + GroupLabel(section), title, description, Page, key, $"{keywords} {section}".Trim()));
 
         Safe("tweaks", () =>
         {
@@ -77,6 +80,11 @@ public static class SearchSources
         return list;
     }
 
+    /// <summary>"DEBLOAT & APPS" → "Debloat & Apps".</summary>
+    internal static string GroupLabel(string header) =>
+        string.Join(' ', header.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.Length > 1 ? char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant() : w));
+
     private static IEnumerable<SearchEntry> AppSettingsEntries() =>
     [
         new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Page, "updates", "update github release version"),
@@ -95,6 +103,7 @@ public static class SearchSources
             new("Documentation", "Amethyst Toolkit overview", "What the app does and how to use it (GitHub)", Url, root + "README.md", "readme help"),
             new("Documentation", "Playbooks (.apbx)", "How Amethyst reads, applies and rolls back playbooks (GitHub)", Url, root + "docs/APBX_PROFILES.md", "apbx ame playbook help"),
             new("Documentation", "NVIDIA profiles", "How .nip profiles are applied and backed up (GitHub)", Url, root + "docs/NVIDIA_PROFILES.md", "nip inspector gpu help"),
+            new("Documentation", "Network Optimization", "How the network pages read, change, measure and undo settings (GitHub)", Url, root + "docs/NETWORK.md", "network dns tcp adapter wifi ethernet latency help"),
             new("Documentation", "BIOS settings with SCEWIN", "Reading, backing up and changing BIOS settings (GitHub)", Url, root + "docs/SCEWIN.md", "bios nvram ami help"),
             new("Documentation", "Adding tweaks", "How tweak definition files are written (GitHub)", Url, root + "docs/ADDING_TWEAKS.md", "definitions json help"),
             new("Documentation", "Adding app modules", "Settings pages for apps such as Brave (GitHub)", Url, root + "docs/ADDING_APP_MODULES.md", "brave app help"),

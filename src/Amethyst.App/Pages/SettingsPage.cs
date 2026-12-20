@@ -86,7 +86,7 @@ public sealed class UpdatesPage : UserControl
         var launch = new StackPanel();
         launch.Children.Add(SettingsPage.SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
             s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
-        launch.Children.Add(SettingsPage.SwitchRow("Check imported playbooks for updates when the app opens", "Playbook updates are shown on the Debloat Playbooks page and in notifications.",
+        launch.Children.Add(SettingsPage.SwitchRow("Check imported playbooks for updates when the app opens", "Playbook updates are shown on the Playbooks page and in notifications.",
             s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
         body.Children.Add(Layout.Panel(launch));
         var verify = Layout.Muted("Updates come only from GitHub Releases and are checked against the release's SHA-256 checksums (and its signature, when one is published) before anything runs.", 12);

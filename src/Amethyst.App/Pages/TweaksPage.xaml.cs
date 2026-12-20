@@ -56,6 +56,7 @@ public partial class TweaksPage : UserControl
         _area = title;
         TitleText.Text = title;
         DescriptionText.Text = description;
+        PageContext.Decorate(HeaderText, title);
         _items = categories.SelectMany(c => c.Tweaks).Select(t => new TweakItem(t)).ToList();
         foreach (var i in _items) i.PendingChanged += UpdatePendingBar;
 
@@ -84,7 +85,7 @@ public partial class TweaksPage : UserControl
         var isActions = _items.All(i => i.IsAction);
         RecommendedButton.Visibility = isActions || !_items.Any(i => i.IsRecommended) ? Visibility.Collapsed : Visibility.Visible;
         ExplorerButton.Visibility = _items.Any(i => i.Tweak.Restart == RestartRequirement.Explorer) ? Visibility.Visible : Visibility.Collapsed;
-        if (categories.Count == 1 && categories[0].Id == "network") ExtraSection.Content = new DnsSection(main);
+        if (categories.Count == 1 && categories[0].Id == "network") ExtraSection.Content = NetworkPointer();
         if (categories.Count == 1 && categories[0].App != null) BuildAppBanner(categories[0].App!);
         ApplyFilter();
 
@@ -193,13 +194,33 @@ public partial class TweaksPage : UserControl
                 EmptyAction.Visibility = Visibility.Visible;
             }
         }
-        // DNS servers live with the Network category.
+        // The Network category points to the Network section, where DNS and adapter settings live.
         if (_categories.Count > 1)
         {
             var network = _category == "network";
-            if (network && ExtraSection.Content == null) ExtraSection.Content = new DnsSection(_main);
+            if (network && ExtraSection.Content == null) ExtraSection.Content = NetworkPointer();
             else if (!network) ExtraSection.Content = null;
         }
+    }
+
+    /// <summary>
+    /// Shown with the Network tweaks: these are Windows-wide registry settings, while DNS servers, TCP/IP and adapter
+    /// settings have their own pages (with per-change history and undo) in the Network section.
+    /// </summary>
+    private UIElement NetworkPointer()
+    {
+        var links = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (key, label) in new[] { ("netdns", "DNS"), ("nettcp", "TCP/IP"), ("netprofiles", "Network Profiles") })
+        {
+            var link = new Button { Content = label, Style = (Style)FindResource("Link"), Margin = new Thickness(12, 0, 0, 0), ToolTip = $"Open {label}" };
+            link.Click += (_, _) => _main.Navigate(key);
+            links.Children.Add(link);
+        }
+        return new Border
+        {
+            Margin = new Thickness(0, 0, 0, 24),
+            Child = Layout.Notice("DNS servers, TCP/IP and network adapter settings are on the Network pages in the sidebar, where every change is recorded and can be undone. The tweaks below are Windows-wide.", Tone.Neutral, links),
+        };
     }
 
     private void EmptyAction_Click(object sender, RoutedEventArgs e)

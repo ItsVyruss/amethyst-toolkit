@@ -32,11 +32,11 @@ public sealed class NetSettingsPage : UserControl
         _scope = scope;
         var (title, description) = scope switch
         {
-            NetPageScope.Adapter => ("Network Adapter Optimization",
+            NetPageScope.Adapter => ("Network Adapter",
                 "Driver settings that apply to wired and wireless adapters alike: RSS, RSC, interrupt moderation, offloads, buffers and power management. Only what your adapter's driver offers is shown, with its current value."),
-            NetPageScope.Ethernet => ("Ethernet Optimization",
+            NetPageScope.Ethernet => ("Ethernet",
                 "Settings that only exist on wired adapters: link speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet. Keep Auto Negotiation unless you're working around a faulty cable."),
-            NetPageScope.WiFi => ("Wi-Fi Optimization",
+            NetPageScope.WiFi => ("Wi-Fi",
                 "Your Wi-Fi connection (signal, channel, band, supported standards) and the settings only wireless adapters have. Amethyst never changes your router."),
             _ => ("Advanced Network Settings",
                 "Every advanced property the driver exposes, including vendor settings Amethyst has no notes for. Values are limited to the choices the driver itself offers."),

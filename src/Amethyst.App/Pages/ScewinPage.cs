@@ -54,7 +54,7 @@ public sealed class ScewinPage : UserControl
     public ScewinPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("BIOS Settings (SCEWIN)",
+        var (root, body, actions) = Layout.Page("BIOS Settings",
             "Read, back up and change motherboard BIOS settings through AMI's SCEWIN, including options the setup screen hides. Changes are previewed, backed up first, and checked by reading them back.");
         _read = Layout.Button("Read BIOS settings", "Primary", async (_, _) => await ReadAsync());
         actions.Children.Add(_read);
