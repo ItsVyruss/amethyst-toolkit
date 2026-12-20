@@ -4,7 +4,7 @@ using Amethyst.Core.Infrastructure;
 namespace Amethyst.Core.Playbooks;
 
 /// <summary>
-/// The Amethyst OS playbook shipped inside a release (a "Playbooks" folder next to the exe). On a fresh copy it is
+/// The Amethyst OS playbook shipped inside a release (an "Amethyst OS Playbook" folder next to the exe). On a fresh copy it is
 /// imported into the library once, so it's on the Playbooks page straight away. Importing never applies anything.
 /// </summary>
 /// <remarks>
@@ -18,7 +18,9 @@ public static class BundledPlaybooks
     private static readonly object Gate = new();
     private static Task? _ready;
 
-    public static string Folder => Path.Combine(AppPaths.ExeDirectory, "Playbooks");
+    public const string FolderName = "Amethyst OS Playbook";
+
+    public static string Folder => Path.Combine(AppPaths.ExeDirectory, FolderName);
 
     private static string MarkerPath => Path.Combine(AppPaths.Playbooks, "bundled.json");
 

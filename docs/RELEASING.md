@@ -28,8 +28,8 @@ Releases are built by GitHub Actions from a version tag. Installed copies of the
 5. The **Release** workflow:
    - runs the tests
    - publishes a self-contained single-file build
-   - zips the portable build (with `portable.txt`)
-   - builds the Inno Setup installer
+   - bundles the latest Amethyst OS playbook (below)
+   - zips the portable build (with `portable.txt`). This is the only download: there is no installer.
    - writes `SHA256SUMS.txt`, signs it if the secret is set
    - creates the GitHub release with all the assets
 
@@ -37,7 +37,6 @@ Release assets (names must not change, because the app looks for them exactly):
 
 ```
 AmethystToolkit-1.2.3-portable-win-x64.zip
-AmethystToolkit-1.2.3-setup-win-x64.exe
 SHA256SUMS.txt
 SHA256SUMS.txt.sig        (only when signing is set up)
 ```
@@ -54,7 +53,7 @@ straight away:
 - The Release workflow downloads the latest published Amethyst-OS release's `Amethyst.OS.apbx` and checks it with
   `ReleaseTool check-playbook`: it must match GitHub's sha256 digest, open with the app's reader, be the official
   playbook and contain actions. If any check fails, there is no release.
-- It's saved as `Playbooks/Amethyst.OS-v<version>.apbx` next to the exe, in both the portable zip and the installer.
+- It's saved as `Amethyst OS Playbook/Amethyst.OS-v<version>.apbx` next to the exe in the portable zip.
 - On first start the app imports it into the library in the background (`BundledPlaybooks`). Importing never
   applies anything. Each bundled file is offered once, so a playbook the user removed doesn't come back. It's
   skipped when the library already has the official playbook, which keeps updating from GitHub.
@@ -72,8 +71,8 @@ dotnet run --project tools/ReleaseTool -- check-playbook playbook-download/Ameth
 
 1. It fetches `releases/latest` and compares the tag (minus the `v`) with its own version.
 2. It shows an update badge in the sidebar. Settings shows the version, the release notes, **Download and install** and **Skip this version**. Nothing happens until you choose, so you can simply leave it for later.
-3. On Install, it downloads `SHA256SUMS.txt` and checks the signature if the app has a public key. Then it downloads the package for its build type (installer for installed copies, zip for portable) and checks the SHA-256. A mismatch deletes the file and stops.
-4. Installed copies run the setup silently, and the setup relaunches the app. Portable copies swap in the new exe and relaunch. The `Data` folder is never touched.
+3. On Install, it downloads `SHA256SUMS.txt` and checks the signature if the app has a public key. Then it downloads the portable zip (a copy installed by an older setup takes a setup exe if a release still has one) and checks the SHA-256. A mismatch deletes the file and stops.
+4. The new exe swaps itself in and relaunches. The `Data` folder is never touched, and a copy installed by an older setup doesn't receive `portable.txt`, so it keeps its data in `%LOCALAPPDATA%\AmethystToolkit`.
 
 Pre-releases and drafts are ignored, because `releases/latest` only returns published, non-prerelease releases.
 
@@ -83,8 +82,5 @@ Pre-releases and drafts are ignored, because `releases/latest` only returns publ
 dotnet publish src/Amethyst.App -c Release -p:Version=1.2.3 -o publish/app
 ```
 
-The installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php):
-
-```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.3 /DSourceDir="$PWD\publish\app" /DOutputDir="$PWD\dist" installer\AmethystToolkit.iss
-```
+Add `portable.txt` next to the exe to make it a portable copy, and the latest playbook in an `Amethyst OS Playbook`
+folder (see above) to test the first-start import.

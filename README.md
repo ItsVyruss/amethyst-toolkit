@@ -27,13 +27,13 @@ Download from the [latest release](https://github.com/ItsVyruss/amethyst-toolkit
 
 | File | What it is |
 |---|---|
-| `AmethystToolkit-x.y.z-setup-win-x64.exe` | Installer. Per-user, no admin needed to install. Adds a Start menu entry. |
-| `AmethystToolkit-x.y.z-portable-win-x64.zip` | Portable. Unzip anywhere. Settings and backups are kept in a `Data` folder next to the exe. |
-| `SHA256SUMS.txt` | Checksums for both. |
+| `AmethystToolkit-x.y.z-portable-win-x64.zip` | The app. Unzip the folder anywhere and run `AmethystToolkit.exe`. Settings and backups are kept in a `Data` folder next to it. The latest Amethyst OS playbook is included in `Amethyst OS Playbook` and appears on the Playbooks page on first start. |
+| `SHA256SUMS.txt` | Checksum for the zip. |
 
 Requires Windows 10 (build 19041 or later) or Windows 11, x64. The .NET runtime is bundled, so nothing else needs to be installed.
 
-Installed builds keep their data in `%LOCALAPPDATA%\AmethystToolkit`. Updates never touch that folder (or the portable `Data` folder).
+There is no installer. Copies installed by an older setup keep working, keep their data in
+`%LOCALAPPDATA%\AmethystToolkit`, and update from the zip. Updates never touch that folder or the portable `Data` folder.
 
 ## Build from source
 
@@ -57,7 +57,6 @@ profiles/bios/      Built-in BIOS (SCEWIN) presets.
 src/Amethyst.Core/  Engine: registry, tweaks, elevation, NVIDIA, playbooks, BIOS, updates.
 src/Amethyst.App/   WPF interface.
 tests/              xUnit tests for the engine.
-installer/          Inno Setup script for the installer build.
 tools/              Release tool (checksums, signing) and icon generator.
 docs/               Architecture and contributor guides.
 ```

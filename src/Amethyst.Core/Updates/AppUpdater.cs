@@ -22,7 +22,8 @@ public sealed class AppUpdate
 public sealed class UpdateVerificationException(string message) : Exception(message);
 
 /// <summary>
-/// Self-update from GitHub Releases. A release must contain the portable zip and/or the setup exe plus a
+/// Self-update from GitHub Releases. Releases ship only the portable zip (older ones also had a setup exe, which
+/// installed copies still prefer when it's there). A release must contain a package plus a
 /// SHA256SUMS.txt; if a signing key is configured in <see cref="AppInfo"/>, SHA256SUMS.txt.sig too.
 /// Nothing downloaded is run or extracted until its SHA-256 matches. Settings, imported profiles and
 /// backups live outside the program folder, so updates never touch them.
@@ -172,6 +173,7 @@ public static class AppUpdater
         var created = new List<string>();
         var ok = false;
         var oldStillOpen = false;
+        var targetIsPortable = File.Exists(Path.Combine(target, "portable.txt"));
         try
         {
             try
@@ -187,7 +189,7 @@ public static class AppUpdater
             foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {
                 var rel = Path.GetRelativePath(source, file);
-                if (rel.StartsWith("Data" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!Copies(rel, targetIsPortable)) continue;
                 var dest = Path.Combine(target, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 Retry(() =>
@@ -242,6 +244,15 @@ public static class AppUpdater
             }
         }
     }
+
+    /// <summary>
+    /// Whether a file from the update package is copied into the program folder. Never a Data folder, and never
+    /// portable.txt into a copy that doesn't have one: releases ship only the portable zip, and an installed copy
+    /// updating from it must keep its data in %LOCALAPPDATA%, not turn portable and lose sight of its settings.
+    /// </summary>
+    internal static bool Copies(string relativePath, bool targetIsPortable) =>
+        !relativePath.StartsWith("Data" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        && (targetIsPortable || !relativePath.Equals("portable.txt", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Deletes leftovers from earlier updates (called at startup).</summary>
     public static void CleanStaging()

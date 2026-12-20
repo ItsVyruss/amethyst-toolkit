@@ -37,8 +37,8 @@ jobs:
 
       - name: Bundle the latest Amethyst OS playbook
         # Every release carries the playbook from the latest published release of ItsVyruss/Amethyst-OS, fetched now
-        # (never a stored copy) and checked against GitHub's digest. It goes in publish/app/Playbooks, so both the
-        # portable zip and the installer have it; the app imports it into the library on first start.
+        # (never a stored copy) and checked against GitHub's digest. It goes in the "Amethyst OS Playbook" folder of
+        # the portable zip; the app imports it into the library on first start.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,7 +63,7 @@ jobs:
           # The release version goes in the file name (Amethyst.OS.apbx -> Amethyst.OS-v1.0.8.apbx): the app reads it as the version.
           $base = [IO.Path]::GetFileNameWithoutExtension($asset.name)
           if ($base -notmatch "[-_ .]v?$([regex]::Escape($version))$") { $base = "$base-v$version" }
-          $out = "publish/app/Playbooks/$base.apbx"
+          $out = "publish/app/Amethyst OS Playbook/$base.apbx"
           dotnet run --project tools/ReleaseTool -c Release -- check-playbook "playbook-download/$($asset.name)" "$($asset.digest)" $out
           if ($LASTEXITCODE -ne 0) { throw "The Amethyst OS playbook from $repo $($rel.tag_name) failed validation; not releasing." }
           "Bundling $out from $($rel.html_url)" | Write-Host
@@ -76,14 +76,6 @@ jobs:
           Get-ChildItem publish/portable -Filter *.pdb | Remove-Item
           Set-Content publish/portable/portable.txt "This file makes Amethyst Toolkit keep its settings and backups in the Data folder next to it. Delete it to use %LOCALAPPDATA%\AmethystToolkit instead."
           Compress-Archive -Path publish/portable/* -DestinationPath "dist/AmethystToolkit-$v-portable-win-x64.zip"
-
-      - name: Build installer
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; }
-          Get-ChildItem publish/app -Filter *.pdb | Remove-Item
-          & $iscc /DAppVersion=${{ steps.ver.outputs.version }} /DSourceDir="$PWD\publish\app" /DOutputDir="$PWD\dist" installer\AmethystToolkit.iss
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
       - name: Checksums and signature
         env:

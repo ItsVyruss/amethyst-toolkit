@@ -18,6 +18,21 @@ public class UpdateTests
         Assert.Null(AppUpdater.Select(Release("v0.1.0", "SHA256SUMS.txt"), "0.1.0", false));
 
     [Fact]
+    public void Installed_copies_update_from_the_portable_zip_without_turning_portable()
+    {
+        var r = Release("v0.4.0", "SHA256SUMS.txt", AppUpdater.PortableAssetName("0.4.0"));
+        var update = AppUpdater.Select(r, "0.3.0", installed: true)!;
+        Assert.False(update.IsInstaller);
+        Assert.Equal(AppUpdater.PortableAssetName("0.4.0"), update.Package.Name);
+
+        Assert.False(AppUpdater.Copies("portable.txt", targetIsPortable: false));
+        Assert.True(AppUpdater.Copies("portable.txt", targetIsPortable: true));
+        Assert.True(AppUpdater.Copies("AmethystToolkit.exe", targetIsPortable: false));
+        Assert.True(AppUpdater.Copies(Path.Combine("Amethyst OS Playbook", "Amethyst.OS-v1.0.8.apbx"), targetIsPortable: false));
+        Assert.False(AppUpdater.Copies(Path.Combine("Data", "settings.json"), targetIsPortable: true));
+    }
+
+    [Fact]
     public void Picks_portable_or_installer_package()
     {
         var r = Release("v0.2.0", "SHA256SUMS.txt", AppUpdater.PortableAssetName("0.2.0"), AppUpdater.InstallerAssetName("0.2.0"));

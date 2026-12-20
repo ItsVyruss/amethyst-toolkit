@@ -19,7 +19,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (DNS, Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
-| `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable and installer paths) |
+| `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Power/`, `Network/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), DNS per adapter, startup apps (same mechanism as Task Manager), hardware summary |
 
 ## How a tweak is applied
@@ -58,8 +58,9 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 - The app checks `GET https://api.github.com/repos/ItsVyruss/amethyst-toolkit/releases/latest` at launch (if enabled) and when you ask. Unauthenticated requests allow 60 per hour per IP; rate-limit responses are shown with their reset time.
 - Downloads are only accepted over HTTPS from `github.com` and `*.githubusercontent.com`.
 - `SHA256SUMS.txt` must be present and must list the asset. If the release has `SHA256SUMS.txt.sig` and the app has a signing public key built in, the signature must also verify. Anything that fails a check is deleted and never run.
-- **Installer builds** run the new setup silently (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS`) and restart the app.
-- **Portable builds** extract the new version to a staging folder. The new exe waits for the old process to exit, copies itself over the old install, and relaunches.
+- Releases ship only the portable zip. Copies installed by an older setup update from it too, without receiving
+  `portable.txt`, so their data stays in `%LOCALAPPDATA%`. (If a release had a setup exe, they'd run it silently.)
+- The app extracts the new version to a staging folder. The new exe waits for the old process to exit, copies itself over the old install, and relaunches.
 - Nothing is installed without a click. "Skip this version" silences the launch reminder for that version.
 
 ## Data
