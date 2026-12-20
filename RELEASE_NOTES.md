@@ -1,8 +1,27 @@
-## Amethyst Toolkit 0.4.1
+## Amethyst Toolkit 0.4.2
 
-A maintenance release, built with the latest Amethyst OS playbook. There are no app changes from 0.4.0.
+A new **Network Optimization** section in the sidebar shows what your network is doing, measures it, and changes only what your hardware supports. Every change can be undone.
 
 - The download carries the latest Amethyst OS playbook (v1.0.8) in an **Amethyst OS Playbook** folder next to the app.
+
+### Network Optimization
+
+- **Network Diagnostics.** See every adapter's driver, link speed, addresses, gateway, DNS and Wi-Fi signal. **Run diagnostics** tells you whether a problem is your adapter, your router, DNS or your internet provider. A server that blocks ping isn't treated as an outage.
+- **Network Adapter, Ethernet and Wi-Fi.** These pages show the settings your driver actually offers, its current values and what each does. Every setting explains what it helps, what it costs and how measurable the benefit is. Ethernet-only and Wi-Fi-only settings are kept apart.
+- **TCP/IP.** Covers receive-window auto-tuning, ECN, the congestion provider, RSS/RSC, IPv6, the network profile (Private or Public) and an MTU check.
+- **DNS.** Switch to Cloudflare, Google, Quad9, OpenDNS or your own servers, or go back to automatic. You can also restore the previous servers, flush the cache and compare how fast each resolver answers. DNS changes how fast connections start, not your ping.
+- **Latency and Responsiveness.** Measures latency, jitter and packet loss to your router and to public servers, and grades bufferbloat under load. The load test downloads and uploads data, so it asks first.
+- **Network Stability.** Flags things like packet errors, a forced link speed, Ethernet power saving and Wi-Fi power saving, and counts recent disconnects.
+- **Network Profiles.**
+  - Choose Balanced, Low Latency, Maximum Throughput or Maximum Stability, or save your current settings as **Custom**.
+  - You always see every change, and anything skipped, before it's applied.
+  - Profiles never turn off offloads or interrupt moderation, force a link speed or disable IPv6.
+- **Reset and Recovery.**
+  - Every change records the old and new value. You can undo one setting, a whole run, or **Restore original settings**, and export a backup.
+  - Recovery tools: flush DNS, renew DHCP, restart the adapter, scan for hardware, and reset Winsock or TCP/IP. Each asks first.
+  - The page also has steps for an adapter that goes missing.
+
+Changing network settings needs administrator rights, and changing an adapter setting restarts that adapter for a few seconds.
 
 If you're updating from before 0.4.0, here's what 0.4.0 brought:
 
