@@ -78,7 +78,7 @@
                                             <TextBlock Text="Ctrl K" FontSize="10.5" Foreground="{StaticResource Text.Muted}" />
                                         </Border>
                                         <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text.Muted}" Margin="0,0,10,0" />
-                                        <TextBlock Text="Search tweaks, playbooks, GPU profiles, BIOS settings…" Foreground="{StaticResource Text.Muted}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="Search pages, tweaks, network, playbooks, GPU profiles, BIOS…" Foreground="{StaticResource Text.Muted}" FontSize="13" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
                                 </Border>
                                 <ControlTemplate.Triggers>

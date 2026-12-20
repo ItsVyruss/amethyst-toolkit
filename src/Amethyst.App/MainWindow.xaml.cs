@@ -7,6 +7,7 @@ using Amethyst.App.Pages.Network;
 using Amethyst.App.Search;
 using Amethyst.Core;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Navigation;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Search;
 using Amethyst.Core.Tweaks;
@@ -18,7 +19,7 @@ public partial class MainWindow : Window
 {
     private readonly Dictionary<string, Func<UserControl>> _pages = new();
     private readonly Dictionary<string, RadioButton> _nav = new();
-    private readonly List<(string Key, string Title, string Description)> _pageInfo = new();
+    private readonly List<(string Key, string Title, string Description, string? Section, string Keywords)> _pageInfo = new();
     private readonly List<TextBlock> _navHeaders = new();
     public AppUpdate? AvailableUpdate { get; private set; }
 
@@ -109,8 +110,6 @@ public partial class MainWindow : Window
 
     // ---------- Navigation ----------
 
-    private static readonly Dictionary<string, string> AppIcons = new() { ["brave"] = "\uE774" };
-
     /// <summary>Windows categories, maintenance and the app modules whose app is installed: everything the
     /// Tweaks, Pending changes and Applied views cover, and what the dashboard counts.</summary>
     public static List<TweakCategory> TweakCategories()
@@ -121,58 +120,75 @@ public partial class MainWindow : Window
             .ToList();
     }
 
+    /// <summary>What each built-in page key opens. Where a page sits, its title, icon and description come from
+    /// <see cref="NavCatalog"/>.</summary>
+    private Dictionary<string, Func<UserControl>> PageFactories() => new()
+    {
+        ["dashboard"] = () => new DashboardPage(this),
+        ["sysinfo"] = () => new SystemInfoPage(),
+        ["history"] = () => new HistoryPage(this),
+        ["optimization"] = () => new TweaksPage(this, "Tweaks",
+            "Every change is backed up and can be undone here. Switch tweaks on or off, then apply them together.", TweakCategories()),
+        ["pending"] = () => new TweaksPage(this, "Pending Changes",
+            "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", TweakCategories(), "todo"),
+        ["applied"] = () => new TweaksPage(this, "Applied Tweaks",
+            "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", TweakCategories(), "applied"),
+        ["startup"] = () => new StartupPage(this),
+        ["power"] = () => new PowerPage(this),
+        ["netdiag"] = () => new NetDiagnosticsPage(this),
+        ["netlatency"] = () => new NetLatencyPage(this),
+        ["netstability"] = () => new NetStabilityPage(this),
+        ["netprofiles"] = () => new NetProfilesPage(this),
+        ["netdns"] = () => new NetDnsPage(this),
+        ["nettcp"] = () => new NetTcpPage(this),
+        ["netadapter"] = () => new NetSettingsPage(this, NetPageScope.Adapter),
+        ["netethernet"] = () => new NetSettingsPage(this, NetPageScope.Ethernet),
+        ["netwifi"] = () => new NetSettingsPage(this, NetPageScope.WiFi),
+        ["netadvanced"] = () => new NetSettingsPage(this, NetPageScope.Advanced),
+        ["netrecovery"] = () => new NetRecoveryPage(this),
+        ["nvidia"] = () => new NvidiaPage(this),
+        ["gpudebloat"] = () => new GpuDebloaterPage(this),
+        ["bios"] = () => new ScewinPage(this),
+        ["playbooks"] = () => new PlaybooksPage(this),
+        ["settings"] = () => new SettingsPage(this),
+        ["updates"] = () => new UpdatesPage(this),
+        ["about"] = () => new AboutPage(this),
+    };
+
     private void BuildNavigation()
     {
         var catalog = DefinitionCatalog.Default;
         if (catalog.Problems.Count > 0) Log.Warn($"{catalog.Problems.Count} definition problem(s); see earlier log lines.");
 
-        AddHeader("OVERVIEW");
-        AddItem("dashboard", "Dashboard", "\uE80F", "What's applied on this PC and what still needs attention.", () => new DashboardPage(this));
-        AddItem("sysinfo", "System Information", "\uE7F8", "Hardware and Windows details.", () => new SystemInfoPage());
+        var factories = PageFactories();
+        Func<UserControl> FactoryFor(string key) =>
+            factories.TryGetValue(key, out var f) ? f : throw new InvalidOperationException($"No page is registered for the sidebar key '{key}'.");
 
-        AddHeader("OPTIMIZATION");
-        AddItem("optimization", "Tweaks", "\uE9F5",
-            "Privacy, performance, gaming, network, Explorer and update settings, maintenance actions and app settings.",
-            () => new TweaksPage(this, "Tweaks",
-                "Every change is backed up and can be undone here. Switch tweaks on or off, then apply them together.", TweakCategories()));
-        AddItem("pending", "Pending Changes", "\uE823", "Recommended tweaks that aren't applied on this PC yet, and tweaks that need attention.",
-            () => new TweaksPage(this, "Pending Changes",
-                "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", TweakCategories(), "todo"));
-        AddItem("applied", "Applied Tweaks", "\uE73E", "Tweaks currently in place on this PC.",
-            () => new TweaksPage(this, "Applied Tweaks",
-                "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", TweakCategories(), "applied"));
-        AddItem("startup", "Startup Apps", "\uE7E8", "Programs that start when you sign in.", () => new StartupPage(this));
-        AddItem("power", "Power Plans", "\uE945", "Power plans and processor limits.", () => new PowerPage(this));
-        AddItem("history", "History & Rollback", "\uE81C", "Everything Amethyst changed, and rollback for playbook runs.", () => new HistoryPage(this));
-
-        AddHeader("NETWORK OPTIMIZATION");
-        AddItem("netdiag", "Network Diagnostics", "\uE9D9", "Interfaces, drivers, addresses and DNS at a glance; tests that find whether a problem is the adapter, router, DNS or ISP.", () => new NetDiagnosticsPage(this));
-        AddItem("netprofiles", "Network Profiles", "\uE9E9", "Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom, previewed against this PC.", () => new NetProfilesPage(this));
-        AddItem("netadapter", "Network Adapter", "\uE968", "RSS, RSC, interrupt moderation, offloads, buffers and power management for wired and wireless adapters.", () => new NetSettingsPage(this, NetPageScope.Adapter));
-        AddItem("nettcp", "TCP/IP", "\uE774", "Auto-tuning, ECN, congestion control, RSS/RSC, MTU, IPv4/IPv6 and network profile.", () => new NetTcpPage(this));
-        AddItem("netdns", "DNS", "\uE721", "DNS servers per adapter, presets, tests and resolver comparison.", () => new NetDnsPage(this));
-        AddItem("netlatency", "Latency and Responsiveness", "\uEC4A", "Measure latency, jitter, packet loss and latency under load (bufferbloat).", () => new NetLatencyPage(this));
-        AddItem("netstability", "Network Stability", "\uE930", "Power management, link negotiation, errors, DHCP, DNS reliability and Wi-Fi disconnects.", () => new NetStabilityPage(this));
-        AddItem("netwifi", "Wi-Fi", "\uE701", "Signal, channel, band and supported standards; Wi-Fi-only adapter settings and wireless power saving.", () => new NetSettingsPage(this, NetPageScope.WiFi));
-        AddItem("netethernet", "Ethernet", "\uE839", "Speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet for wired adapters.", () => new NetSettingsPage(this, NetPageScope.Ethernet));
-        AddItem("netadvanced", "Advanced Network Settings", "\uE943", "Every advanced property your network drivers expose.", () => new NetSettingsPage(this, NetPageScope.Advanced));
-        AddItem("netrecovery", "Reset and Recovery", "\uE777", "Network change history with undo, full restore, backup export and recovery commands.", () => new NetRecoveryPage(this));
-
-        AddHeader("TOOLS");
-        AddItem("playbooks", "Debloat Playbooks", "\uE8F1", "Import, apply, check and roll back AME Windows debloat playbooks (.apbx).", () => new PlaybooksPage(this));
-        AddItem("nvidia", "NVIDIA Inspector", "\uE7F4", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", () => new NvidiaPage(this));
-        AddItem("gpudebloat", "GPU Driver Debloat", "\uE90F",
-            "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", () => new GpuDebloaterPage(this));
-        AddItem("bios", "BIOS / SCEWIN", "\uE950", "Read, back up and change BIOS settings through AMI's SCEWIN.", () => new ScewinPage(this));
-        foreach (var cat in catalog.ByGroup("app"))
+        foreach (var section in NavCatalog.Sections)
         {
-            var c = cat;
-            AddItem(c.Id, c.Title, AppIcons.GetValueOrDefault(c.Id, "\uE71D"), c.Description, () => new TweaksPage(this, c));
+            AddHeader(section.Header);
+            foreach (var p in section.Pages) AddItem(p, section.Header, FactoryFor(p.Key));
+            // App modules: one page per app definition, after the built-in pages of their group.
+            if (section.Header == NavCatalog.AppsSection)
+                foreach (var cat in catalog.ByGroup("app"))
+                {
+                    var c = cat;
+                    var page = new NavPage(c.Id, c.Title, NavCatalog.AppIcons.GetValueOrDefault(c.Id, NavCatalog.DefaultAppIcon), c.Description, "app debloat " + (c.App?.Name ?? ""));
+                    AddItem(page, section.Header, () => new TweaksPage(this, c));
+                }
         }
+        foreach (var p in NavCatalog.Footer) AddItem(p, null, FactoryFor(p.Key), NavBottom);
 
-        AddItem("settings", "Settings", "\uE713", "Launch checks, restore points and the data folder.", () => new SettingsPage(this), NavBottom);
-        AddItem("updates", "Updates", "\uE895", "Check for and install Amethyst Toolkit updates from GitHub.", () => new UpdatesPage(this), NavBottom);
-        AddItem("about", "About", "\uE946", "Version, license, privacy and links.", () => new AboutPage(this), NavBottom);
+        // Page headers show the group they belong to and link to related pages.
+        PageContext.Navigate = Navigate;
+        foreach (var (key, title, _, section, _) in _pageInfo)
+        {
+            var related = NavCatalog.Related.GetValueOrDefault(key, [])
+                .Where(_nav.ContainsKey)
+                .Select(k => (k, _pageInfo.First(i => i.Key == k).Title))
+                .ToList();
+            PageContext.Register(title, section, related);
+        }
     }
 
     private void AddHeader(string text)
@@ -182,15 +198,17 @@ public partial class MainWindow : Window
         NavPanel.Children.Add(header);
     }
 
-    private void AddItem(string key, string title, string icon, string description, Func<UserControl> factory, Panel? into = null)
+    private void AddItem(NavPage p, string? section, Func<UserControl> factory, Panel? into = null)
     {
+        var (key, title, icon, description) = (p.Key, p.Title, p.Icon, p.Description);
+        if (_nav.ContainsKey(key)) throw new InvalidOperationException($"Two sidebar pages use the key '{key}'.");
         var rb = new RadioButton { Content = title, Tag = icon, Style = (Style)FindResource("NavItem"), Name = key.Replace("-", "_"), ToolTip = description.Length > 0 ? $"{title}\n{description}" : title };
         ToolTipService.SetInitialShowDelay(rb, 600);
         System.Windows.Automation.AutomationProperties.SetName(rb, title);
         rb.Checked += Nav_Checked;
         _pages[key] = factory;
         _nav[key] = rb;
-        _pageInfo.Add((key, title, description));
+        _pageInfo.Add((key, title, description, section, p.Keywords));
         (into ?? NavPanel).Children.Add(rb);
     }
 
@@ -202,7 +220,12 @@ public partial class MainWindow : Window
 
     public void Navigate(string key)
     {
-        if (!_nav.TryGetValue(key, out var rb)) return;
+        if (!_nav.TryGetValue(key, out var rb))
+        {
+            // A link to a page that isn't in the sidebar (an app module whose definition is missing, or a typo).
+            Log.Warn($"Navigation: no page '{key}'");
+            return;
+        }
         if (rb.IsChecked == true) Show(key); else rb.IsChecked = true;
     }
 
@@ -436,7 +459,7 @@ public partial class MainWindow : Window
     {
         if (!files.Any(CanOpen))
         {
-            Dialog.Show(this, "Nothing to import", "Drop .apbx playbooks or NVIDIA Profile Inspector .nip files onto Amethyst. BIOS setting files (.txt, .json) can be dropped on the BIOS / SCEWIN page.",
+            Dialog.Show(this, "Nothing to import", "Drop .apbx playbooks or NVIDIA Profile Inspector .nip files onto Amethyst. BIOS setting files (.txt, .json) can be dropped on the BIOS Settings page.",
                 DialogKind.Info, files.Select(f => "Skipped: " + System.IO.Path.GetFileName(f)));
             return;
         }

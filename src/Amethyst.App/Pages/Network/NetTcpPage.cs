@@ -17,7 +17,7 @@ public sealed class NetTcpPage : UserControl
     public NetTcpPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("TCP/IP Optimization",
+        var (root, body, actions) = Layout.Page("TCP/IP",
             "Windows' TCP/IP settings, changed only through netsh and the NetTCPIP cmdlets (no old registry tweaks). Windows' defaults are right for almost every connection; this page shows them, explains them, and lets you correct settings other tools changed.");
         _body = body;
         actions.Children.Add(_status);

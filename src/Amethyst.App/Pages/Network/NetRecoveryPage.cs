@@ -20,7 +20,7 @@ public sealed class NetRecoveryPage : UserControl
     public NetRecoveryPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("Network Reset and Recovery",
+        var (root, body, actions) = Layout.Page("Reset and Recovery",
             "Every network change Amethyst made, with its original value, new value, time and adapter. Undo one setting, one run, or everything. Recovery commands are here too, and none of them ever runs on its own.");
         actions.Children.Add(_status);
         actions.Children.Add(Layout.Button("Export backup", "Secondary", async (_, _) => await ExportAsync(), "Save the baseline, the full change history and the current configuration to a JSON file", "\uE78C"));

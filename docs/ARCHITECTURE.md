@@ -16,12 +16,42 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Infrastructure/` | Data paths, logging, operation history, process runner, admin detection, Windows version |
 | `Registry/` | Typed registry read/write with snapshots. Each write returns the previous state, so it can be restored exactly, including "the value didn't exist" and "we created this key". |
 | `Tweaks/` | Definition models, catalog loading and validation, the tweak engine (evaluate, apply, undo, verify) and the backup store |
-| `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (DNS, Explorer restart, startup toggles) |
+| `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network Optimization: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
 | `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary |
+| `Navigation/` | `NavCatalog`: the sidebar's groups, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
+| `Search/` | The in-memory index behind global search (Ctrl+K) |
+
+## Navigation
+
+The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the group it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
+
+- keys, titles and icons are unique
+- every related link points to an existing page
+- app modules don't collide with built-in pages
+
+Groups are ordered by what you came to do. Within a group, pages go from checking, to changing, to undoing.
+
+| Group | Pages, in order |
+|---|---|
+| OVERVIEW | Dashboard · System Information · History & Rollback |
+| WINDOWS | Tweaks · Pending Changes · Applied Tweaks · Startup Apps · Power Plans |
+| NETWORK | Network Diagnostics · Latency and Responsiveness · Network Stability · Network Profiles · DNS · TCP/IP · Network Adapter · Ethernet · Wi-Fi · Advanced Network Settings · Reset and Recovery |
+| HARDWARE | NVIDIA Profiles · GPU Driver Debloat · BIOS Settings |
+| DEBLOAT & APPS | Playbooks · one page per app module (Brave Browser) |
+| Bottom of the sidebar | Settings · Updates · About |
+
+Seamless movement between pages:
+
+- **Same title everywhere.** A page's sidebar title and its header title are the same text. Each page has one name.
+- **Group and related pages in the header.** `PageContext` puts the page's group name above its title and adds a **Related:** row of links under the description. For example, DNS links to Network Diagnostics and Latency. `Layout.Header` and the Tweaks page header both use it.
+- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Network*.
+- **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The old DNS block on the Tweaks page's Network category, and the `setDns` worker command behind it, were removed. That category now keeps only Windows-wide network tweaks and links to DNS, TCP/IP and Network Profiles. *Flush the DNS cache* stays a maintenance action and is also on the DNS and Reset and Recovery pages.
+
+To add a page, add it to `NavCatalog` (in the right group and position, with a unique icon) and give its key a factory in `MainWindow.PageFactories`. Use the same title in its `Layout.Page` call.
 
 ## How a tweak is applied
 

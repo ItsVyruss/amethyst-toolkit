@@ -3,12 +3,15 @@
 A free, open-source Windows optimization utility from [Amethyst OC](https://amethystoc.net).
 Open it, make the changes you want, close it. Nothing keeps running in the background.
 
-- **Windows tweaks**: privacy, performance, gaming, network (including per-adapter DNS), Explorer and UI, Windows Update and maintenance. Every tweak shows what it changes, its current state, its risk level, and how to undo it.
+- **Windows tweaks**: privacy, performance, gaming, network, Explorer and UI, Windows Update and maintenance. Every tweak shows what it changes, its current state, its risk level, and how to undo it.
 - **App debloating**: Brave first. It uses Brave's official enterprise policies, so Shields, Safe Browsing and updates are never touched. More apps can be added as definition files.
 - **NVIDIA profiles**: applies NVIDIA Profile Inspector `.nip` files directly through the driver's own API (NVAPI), with a backup taken first and a one-click rollback. A curated collection ships with every release, and you can import your own.
 - **Playbooks (.apbx)**: imports AME Wizard playbooks, shows what they will do, checks their GitHub source for new versions, shows the differences before you switch, and lets you reapply or roll back.
 - **BIOS settings (SCEWIN)**: reads, backs up and changes motherboard BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Presets are checked against your BIOS before use, every change is previewed with its risk, and results are read back and confirmed after a restart.
+- **Network**: diagnostics, latency and stability checks, one-click profiles, DNS, TCP/IP and adapter (Ethernet, Wi-Fi) settings, with every change recorded and undoable. See [Network](docs/NETWORK.md).
 - **Startup apps, power plans and system information**.
+
+The sidebar groups these by task: Overview, Windows, Network, Hardware (NVIDIA, GPU driver, BIOS) and Debloat & Apps. Ctrl+K searches every page, tweak, profile and setting.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
 
 ## Safety
@@ -54,7 +57,7 @@ To try it without touching your real settings folder, set `AMETHYST_DATA_DIR` to
 definitions/        Tweak and app-module definitions (JSON). No code needed to add a tweak.
 profiles/nvidia/    The bundled .nip collection and its collection.json.
 profiles/bios/      Built-in BIOS (SCEWIN) presets.
-src/Amethyst.Core/  Engine: registry, tweaks, elevation, NVIDIA, playbooks, BIOS, updates.
+src/Amethyst.Core/  Engine: registry, tweaks, elevation, network, NVIDIA, playbooks, BIOS, updates, navigation map.
 src/Amethyst.App/   WPF interface.
 tests/              xUnit tests for the engine.
 tools/              Release tool (checksums, signing) and icon generator.
@@ -63,7 +66,8 @@ docs/               Architecture and contributor guides.
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): how the pieces fit, and what is deliberately not supported
+- [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
+- [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
 - [Adding tweaks](docs/ADDING_TWEAKS.md)
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection

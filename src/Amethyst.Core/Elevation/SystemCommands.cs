@@ -1,5 +1,4 @@
 using Amethyst.Core.Infrastructure;
-using Amethyst.Core.Network;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.Core.Elevation;
@@ -11,14 +10,6 @@ public static class SystemCommands
     {
         switch (kind)
         {
-            case "setDns":
-            {
-                var index = int.Parse(args["interfaceIndex"]);
-                var servers = (args.GetValueOrDefault("servers") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                await DnsService.SetAsync(index, servers);
-                var label = servers.Length == 0 ? "automatic (DHCP)" : string.Join(", ", servers);
-                return new("dns", "DNS servers", true, $"DNS set to {label}");
-            }
             case "restartExplorer":
             {
                 await ProcessRunner.RunAsync("taskkill.exe", "/f /im explorer.exe", TimeSpan.FromSeconds(20), ct: ct);

@@ -72,7 +72,7 @@
                 <Button x:Name="RecommendedButton" Style="{StaticResource Secondary}" Content="Select recommended" Margin="8,0,0,0" Click="Recommended_Click"
                         ToolTip="Switch on every recommended tweak in the current view. Nothing changes until you apply." />
             </StackPanel>
-            <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+            <StackPanel x:Name="HeaderText" Margin="0,0,24,0" VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" />
                 <TextBlock x:Name="DescriptionText" Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0" MaxWidth="820" HorizontalAlignment="Left" />
             </StackPanel>
@@ -132,7 +132,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Extra section supplied by specific categories (DNS on Network) -->
+                    <!-- Extra section supplied by specific categories (links to the Network pages on Network) -->
                     <ContentControl x:Name="ExtraSection" Focusable="False" />
 
                     <Border x:Name="EmptyState" Style="{StaticResource Panel}" Visibility="Collapsed">

@@ -15,7 +15,7 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 }
 ```
 
-`group` is `windows` (shown under WINDOWS in the sidebar), `maintenance`, or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
+`group` is `windows` or `maintenance` (both on the Tweaks page, under WINDOWS in the sidebar), or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
 
 ## A toggle tweak
 

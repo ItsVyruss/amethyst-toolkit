@@ -70,7 +70,7 @@ public sealed class PlaybookRollbackJob : OperationJob
     public string RunId { get; set; } = "";
 }
 
-/// <summary>A fixed system command chosen by the app (power plans, DNS). Never built from untrusted input.</summary>
+/// <summary>A fixed system command chosen by the app (Explorer restart, startup apps). Never built from untrusted input.</summary>
 public sealed class CommandJob : OperationJob
 {
     public string Kind { get; set; } = "";

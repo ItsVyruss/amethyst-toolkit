@@ -39,6 +39,7 @@ public static class Layout
         text.Children.Add(new TextBlock { Text = title, Style = S("PageTitle") });
         if (description.Length > 0)
             text.Children.Add(new TextBlock { Text = description, Style = S("Muted"), FontSize = 13, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left });
+        PageContext.Decorate(text, title);
         header.Children.Add(text);
         return header;
     }

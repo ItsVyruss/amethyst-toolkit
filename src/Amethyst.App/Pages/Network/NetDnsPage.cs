@@ -15,7 +15,7 @@ public sealed class NetDnsPage : UserControl
     public NetDnsPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("DNS Optimization",
+        var (root, body, actions) = Layout.Page("DNS",
             "Choose the DNS servers each adapter uses, test name resolution and compare resolver response times.");
         actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync(true), "Read the settings again", "\uE72C"));
         body.Children.Add(Layout.Notice("DNS only turns names into addresses. It does not change ping, jitter or download speed once a connection is open. A faster resolver makes the first connection to a site start sooner; that's all.", Tone.Neutral));
