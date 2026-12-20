@@ -44,11 +44,22 @@ SHA256SUMS.txt.sig        (only when signing is set up)
 
 ## The Amethyst OS playbook
 
-Toolkit releases don't carry the playbook. It's published and kept current on its own page,
+The playbook is published on its own page,
 [ItsVyruss/Amethyst-OS releases](https://github.com/ItsVyruss/Amethyst-OS/releases), and the app updates it from
-there (Playbooks → Check for updates). Releasing the Toolkit doesn't depend on that repository.
+there (Playbooks → Check for updates).
 
-`ReleaseTool check-playbook` is still there for checking a downloaded `.apbx` by hand:
+Every Toolkit release also **carries the latest one inside it**, so a fresh download shows it on the Playbooks page
+straight away:
+
+- The Release workflow downloads the latest published Amethyst-OS release's `Amethyst.OS.apbx` and checks it with
+  `ReleaseTool check-playbook`: it must match GitHub's sha256 digest, open with the app's reader, be the official
+  playbook and contain actions. If any check fails, there is no release.
+- It's saved as `Playbooks/Amethyst.OS-v<version>.apbx` next to the exe, in both the portable zip and the installer.
+- On first start the app imports it into the library in the background (`BundledPlaybooks`). Importing never
+  applies anything. Each bundled file is offered once, so a playbook the user removed doesn't come back. It's
+  skipped when the library already has the official playbook, which keeps updating from GitHub.
+
+To check a downloaded `.apbx` by hand:
 
 ```powershell
 gh release download -R ItsVyruss/Amethyst-OS -p "Amethyst.OS*.apbx" -D playbook-download

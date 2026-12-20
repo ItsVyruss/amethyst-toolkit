@@ -61,7 +61,16 @@ public sealed class PlaybooksPage : UserControl
                    + "It cannot run as TrustedInstaller like AME Wizard, and actions it doesn't support are listed, never faked. Registry, service and task changes can be rolled back; commands, file deletions and app removals cannot.",
             Style = (Style)FindResource("Muted"), FontSize = 11.5, Margin = new Thickness(0, 12, 0, 0),
         });
-        Loaded += (_, _) => LoadList(_select);
+        Loaded += async (_, _) =>
+        {
+            LoadList(_select);
+            // First start of a fresh copy: the bundled playbook may still be importing. Show it when it lands.
+            if (!BundledPlaybooks.Ready.IsCompleted)
+            {
+                await BundledPlaybooks.Ready;
+                if (IsLoaded) LoadList(_select);
+            }
+        };
     }
 
     private string? _select;

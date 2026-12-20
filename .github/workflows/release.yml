@@ -35,6 +35,39 @@ jobs:
       - name: Publish
         run: dotnet publish src/Amethyst.App -c Release -p:Version=${{ steps.ver.outputs.version }} -o publish/app
 
+      - name: Bundle the latest Amethyst OS playbook
+        # Every release carries the playbook from the latest published release of ItsVyruss/Amethyst-OS, fetched now
+        # (never a stored copy) and checked against GitHub's digest. It goes in publish/app/Playbooks, so both the
+        # portable zip and the installer have it; the app imports it into the library on first start.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = "ItsVyruss/Amethyst-OS"
+          $json = gh api "repos/$repo/releases/latest"
+          if ($LASTEXITCODE -ne 0 -or -not $json) { throw "Could not read the latest published release of $repo." }
+          $rel = $json | ConvertFrom-Json
+          $apbx = @($rel.assets | Where-Object { $_.name -like '*.apbx' })
+          if ($apbx.Count -eq 0) { throw "The latest release of $repo ($($rel.tag_name)) has no .apbx asset." }
+          # A release can also carry optional add-on profiles; the main playbook is Amethyst.OS.apbx.
+          if ($apbx.Count -gt 1) {
+              $main = @($apbx | Where-Object { $_.name -match '^Amethyst\.OS(-v?[\d.]+)?\.apbx$' })
+              if ($main.Count -ne 1) { throw "The latest release of $repo ($($rel.tag_name)) has $($apbx.Count) .apbx assets and no single Amethyst.OS.apbx among them." }
+              $apbx = $main
+          }
+          $asset = $apbx[0]
+          $version = $rel.tag_name.TrimStart('v', 'V')
+          if (-not $version) { throw "The latest release of $repo has no version tag." }
+          New-Item -ItemType Directory -Force playbook-download | Out-Null
+          gh release download $rel.tag_name -R $repo -p $asset.name -D playbook-download --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.name) from $repo $($rel.tag_name)." }
+          # The release version goes in the file name (Amethyst.OS.apbx -> Amethyst.OS-v1.0.8.apbx): the app reads it as the version.
+          $base = [IO.Path]::GetFileNameWithoutExtension($asset.name)
+          if ($base -notmatch "[-_ .]v?$([regex]::Escape($version))$") { $base = "$base-v$version" }
+          $out = "publish/app/Playbooks/$base.apbx"
+          dotnet run --project tools/ReleaseTool -c Release -- check-playbook "playbook-download/$($asset.name)" "$($asset.digest)" $out
+          if ($LASTEXITCODE -ne 0) { throw "The Amethyst OS playbook from $repo $($rel.tag_name) failed validation; not releasing." }
+          "Bundling $out from $($rel.html_url)" | Write-Host
+
       - name: Package portable zip
         run: |
           $v = "${{ steps.ver.outputs.version }}"

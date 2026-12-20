@@ -39,6 +39,8 @@ public partial class MainWindow : Window
         FitToScreen();
         SourceInitialized += (_, _) => Native.DarkTitleBar(this);
         VersionText.Text = $"v{AppInfo.Version}{(AppPaths.IsPortable ? "  portable" : "")}";
+        // A playbook shipped with this copy goes into the library in the background (first start only).
+        _ = BundledPlaybooks.Ready;
         var t = System.Diagnostics.Stopwatch.StartNew();
         BuildNavigation();
         var navMs = t.ElapsedMilliseconds;
@@ -443,6 +445,7 @@ public partial class MainWindow : Window
         if (settings.CheckForUpdatesOnLaunch) await CheckForAppUpdateAsync(quiet: true);
         if (settings.CheckPlaybookUpdatesOnLaunch)
         {
+            await BundledPlaybooks.Ready;
             foreach (var entry in PlaybookLibrary.All().Where(p => PlaybookSources.For(p) != null))
                 await PlaybookUpdates.CheckAsync(entry);
             if (PageHost.Content is DashboardPage d) d.Refresh();

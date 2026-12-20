@@ -57,6 +57,7 @@ public sealed class DashboardPage : UserControl
     public async void Refresh()
     {
         var generation = ++_generation;
+        await BundledPlaybooks.Ready; // instant except on a fresh copy's first start
         var data = await Task.Run(() =>
         {
             var engine = new TweakEngine();
