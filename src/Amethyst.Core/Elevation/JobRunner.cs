@@ -98,6 +98,21 @@ public static class JobRunner
                     result.Data = r.Data;
                     break;
                 }
+                case NetworkApplyJob na:
+                {
+                    var run = await Network.NetworkApplier.ApplyAsync(Network.WindowsNetworkSystem.Instance, na.Kind, na.Title, na.Changes, progress, ct);
+                    result.Results.AddRange(Network.NetworkApplier.Results(run));
+                    result.Data = run.Id;
+                    break;
+                }
+                case NetworkCommandJob nc:
+                {
+                    if (!Network.NetworkCommands.Kinds.Contains(nc.Command)) { result.Error = "Unknown network command"; break; }
+                    var (r, runId) = await Network.NetworkCommands.RunAsync(nc.Command, nc.AdapterGuid, ct);
+                    result.Results.Add(r);
+                    result.Data = runId;
+                    break;
+                }
                 case CommandJob c:
                     result.Results.Add(await SystemCommands.RunAsync(c.Kind, c.Args, ct));
                     break;

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using Amethyst.App.Pages;
+using Amethyst.App.Pages.Network;
 using Amethyst.App.Search;
 using Amethyst.Core;
 using Amethyst.Core.Infrastructure;
@@ -143,6 +144,19 @@ public partial class MainWindow : Window
         AddItem("startup", "Startup Apps", "\uE7E8", "Programs that start when you sign in.", () => new StartupPage(this));
         AddItem("power", "Power Plans", "\uE945", "Power plans and processor limits.", () => new PowerPage(this));
         AddItem("history", "History & Rollback", "\uE81C", "Everything Amethyst changed, and rollback for playbook runs.", () => new HistoryPage(this));
+
+        AddHeader("NETWORK OPTIMIZATION");
+        AddItem("netdiag", "Network Diagnostics", "\uE9D9", "Interfaces, drivers, addresses and DNS at a glance; tests that find whether a problem is the adapter, router, DNS or ISP.", () => new NetDiagnosticsPage(this));
+        AddItem("netprofiles", "Network Profiles", "\uE9E9", "Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom, previewed against this PC.", () => new NetProfilesPage(this));
+        AddItem("netadapter", "Network Adapter", "\uE968", "RSS, RSC, interrupt moderation, offloads, buffers and power management for wired and wireless adapters.", () => new NetSettingsPage(this, NetPageScope.Adapter));
+        AddItem("nettcp", "TCP/IP", "\uE774", "Auto-tuning, ECN, congestion control, RSS/RSC, MTU, IPv4/IPv6 and network profile.", () => new NetTcpPage(this));
+        AddItem("netdns", "DNS", "\uE721", "DNS servers per adapter, presets, tests and resolver comparison.", () => new NetDnsPage(this));
+        AddItem("netlatency", "Latency and Responsiveness", "\uEC4A", "Measure latency, jitter, packet loss and latency under load (bufferbloat).", () => new NetLatencyPage(this));
+        AddItem("netstability", "Network Stability", "\uE930", "Power management, link negotiation, errors, DHCP, DNS reliability and Wi-Fi disconnects.", () => new NetStabilityPage(this));
+        AddItem("netwifi", "Wi-Fi", "\uE701", "Signal, channel, band and supported standards; Wi-Fi-only adapter settings and wireless power saving.", () => new NetSettingsPage(this, NetPageScope.WiFi));
+        AddItem("netethernet", "Ethernet", "\uE839", "Speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet for wired adapters.", () => new NetSettingsPage(this, NetPageScope.Ethernet));
+        AddItem("netadvanced", "Advanced Network Settings", "\uE943", "Every advanced property your network drivers expose.", () => new NetSettingsPage(this, NetPageScope.Advanced));
+        AddItem("netrecovery", "Reset and Recovery", "\uE777", "Network change history with undo, full restore, backup export and recovery commands.", () => new NetRecoveryPage(this));
 
         AddHeader("TOOLS");
         AddItem("playbooks", "Debloat Playbooks", "\uE8F1", "Import, apply, check and roll back AME Windows debloat playbooks (.apbx).", () => new PlaybooksPage(this));

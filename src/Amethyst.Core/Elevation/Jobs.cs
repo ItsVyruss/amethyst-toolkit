@@ -22,6 +22,8 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(GpuDebloatJob), "gpuDebloat")]
 [JsonDerivedType(typeof(GpuRestoreJob), "gpuRestore")]
 [JsonDerivedType(typeof(GpuDriverInstallJob), "gpuInstall")]
+[JsonDerivedType(typeof(NetworkApplyJob), "networkApply")]
+[JsonDerivedType(typeof(NetworkCommandJob), "networkCommand")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";
@@ -97,6 +99,23 @@ public sealed class GpuDriverInstallJob : OperationJob
     public bool AllowDowngrade { get; set; }
     /// <summary>Background components to turn off after the driver is installed.</summary>
     public List<string> DisableAfter { get; set; } = [];
+}
+
+/// <summary>
+/// Network setting changes. The worker reads the configuration itself and checks every change against it before
+/// applying, so a change that names an adapter, property or value Windows doesn't report is refused.
+/// </summary>
+public sealed class NetworkApplyJob : OperationJob
+{
+    public Network.NetRunKind Kind { get; set; }
+    public List<Network.NetChange> Changes { get; set; } = [];
+}
+
+/// <summary>A network recovery command (flush DNS, renew DHCP, restart adapter, Winsock/TCP-IP reset, hardware scan).</summary>
+public sealed class NetworkCommandJob : OperationJob
+{
+    public string Command { get; set; } = "";
+    public string? AdapterGuid { get; set; }
 }
 
 public sealed class JobResult
