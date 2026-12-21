@@ -10,6 +10,10 @@
       "name": "Turn off advertising ID",
       "description": "Stops apps from using your advertising ID to show personalised ads across apps.",
       "impact": "Ads inside apps are less targeted. Nothing stops working.",
+      "audit": "verified",
+      "technical": "Turns off the per-user advertising ID that Windows gives to apps. The same switch is in Settings > Privacy & security > General.",
+      "effect": "Privacy only. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -21,6 +25,10 @@
       "name": "Send only required diagnostic data",
       "description": "Sets the diagnostic data policy to its lowest level. Home and Pro editions treat this as \"Required diagnostic data\".",
       "impact": "Settings will show \"Some settings are managed by your organization\". Windows Update and security updates are not affected.",
+      "audit": "verified",
+      "technical": "Sets the AllowTelemetry policy to 0. Only Enterprise, Education and Server editions honour 0 as \"off\"; Home and Pro treat it as 1 (required data).",
+      "effect": "Less data is sent. No measurable effect on speed.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-system#allowtelemetry",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -32,6 +40,9 @@
       "name": "Turn off tailored experiences",
       "description": "Stops Microsoft from using your diagnostic data to show personalised tips, ads and recommendations.",
       "impact": "Fewer personalised suggestions in Windows.",
+      "audit": "verified",
+      "technical": "Turns off the per-user \"Tailored experiences\" switch under Diagnostics & feedback. This is the value the Windows Settings app itself writes; Microsoft doesn't publish documentation for it.",
+      "effect": "Privacy only. No effect on speed.",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -43,6 +54,10 @@
       "name": "Stop feedback requests",
       "description": "Windows will no longer ask you to rate it or give feedback.",
       "impact": "None.",
+      "audit": "verified",
+      "technical": "Sets how often Windows Feedback may ask for your opinion to zero per period (the \"Never\" option).",
+      "effect": "Fewer interruptions. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -54,6 +69,10 @@
       "name": "Turn off activity history",
       "description": "Stops Windows from collecting and uploading the apps, files and websites you use.",
       "impact": "Timeline-style \"pick up where you left off\" features stop working.",
+      "audit": "verified",
+      "technical": "Sets the policies that stop Windows publishing and uploading user activities. Microsoft lists both among the ways to limit what Windows sends.",
+      "effect": "Privacy only. Recent Windows 11 versions no longer upload activity history, so there it mainly stops local collection.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -66,6 +85,10 @@
       "name": "Turn off inking and typing personalisation",
       "description": "Stops Windows from collecting your typing and handwriting to build a personal dictionary.",
       "impact": "Handwriting recognition and text suggestions learn less from you.",
+      "audit": "verified",
+      "technical": "Tells the input service not to collect typing and handwriting samples, and not to read contacts to build the dictionary. The two \"Restrict\" values are documented; the other two are written by the Settings app.",
+      "effect": "Privacy only. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -80,6 +103,10 @@
       "name": "Turn off online speech recognition",
       "description": "Keeps voice input on your PC instead of sending it to Microsoft's cloud service.",
       "impact": "Voice typing and some dictation features become less accurate or unavailable.",
+      "audit": "verified",
+      "technical": "Withdraws consent for Microsoft's online speech service, so speech audio is not sent to it.",
+      "effect": "Privacy only. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -91,6 +118,10 @@
       "name": "Hide your language list from websites",
       "description": "Websites can no longer read your installed languages to customise content.",
       "impact": "Some sites may not pick your language automatically.",
+      "audit": "verified",
+      "technical": "Opts out of adding your language list to the information websites can read through Windows.",
+      "effect": "Privacy only. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -102,6 +133,10 @@
       "name": "Stop tracking app launches",
       "description": "Windows stops recording which apps you open to rank Start and search results.",
       "impact": "The \"Most used\" list in Start stops updating.",
+      "audit": "verified",
+      "technical": "Turns off Start_TrackProgs, which lets Explorer count app launches to rank Start and search results.",
+      "effect": "Privacy only. No measurable effect on speed.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -113,6 +148,9 @@
       "name": "Turn off suggestions and tips",
       "description": "Removes suggested content in Settings, \"tips and suggestions\" notifications and the \"finish setting up your device\" prompts.",
       "impact": "You won't see Microsoft's promotional suggestions. Nothing stops working.",
+      "audit": "situational",
+      "technical": "Turns off individual suggestion channels used by Settings, notifications and the setup reminder. This is the value the Windows Settings app itself writes; Microsoft doesn't publish documentation for it. Microsoft can add new channels that these values don't cover.",
+      "effect": "Fewer promotional prompts. No measurable effect on speed.",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -125,14 +163,34 @@
     },
     {
       "id": "privacy.web-search",
-      "name": "Remove web results from Start search",
-      "description": "Start menu search only searches your PC instead of also sending what you type to Bing.",
-      "impact": "Web results and search highlights disappear from Start. Takes effect after restarting Explorer.",
+      "name": "Turn off search suggestions and web results",
+      "description": "Turns off search suggestions in File Explorer and, on many Windows builds, Bing web results in the Start menu.",
+      "impact": "File Explorer no longer remembers what you searched for. Some builds ignore this in Start. Takes effect after restarting Explorer.",
+      "audit": "unverified",
+      "technical": "Sets the DisableSearchBoxSuggestions policy. Microsoft documents it only for File Explorer, where it turns off search suggestions and stops saving past searches. It has also turned off Bing results in Start, but that isn't documented and reports from recent builds disagree.",
+      "effect": "Start may show only local results, depending on the Windows build. File Explorer stops remembering earlier searches.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-windowsexplorer",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "restart": "explorer",
       "registry": [
         { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "privacy.recall",
+      "name": "Turn off Recall snapshots",
+      "description": "Stops Recall saving snapshots of your screen on Copilot+ PCs.",
+      "impact": "Any snapshots Recall has already saved are deleted by Windows. Undoing this does not bring them back. PCs without Recall are not affected.",
+      "audit": "situational",
+      "technical": "Sets the \"Turn off saving snapshots for use with Recall\" policy. Recall is only on Copilot+ PCs and is off until you agree to it.",
+      "effect": "Privacy, and no snapshot analysis in the background. No effect on a PC without Recall.",
+      "source": "https://learn.microsoft.com/windows/client-management/manage-recall",
+      "risk": "moderate",
+      "recommended": null,
+      "minBuild": 26100,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "type": "dword", "value": "1", "default": null }
       ]
     },
     {
@@ -140,6 +198,10 @@
       "name": "Stop Store apps running in the background",
       "description": "Microsoft Store apps can no longer run in the background when you are not using them.",
       "impact": "Store apps such as Mail, Phone Link or Teams (new) may stop sending notifications until you open them.",
+      "audit": "verified",
+      "technical": "Sets the \"Let Windows apps run in the background\" policy to Force deny. It applies to Store (packaged) apps only, not to ordinary desktop programs.",
+      "effect": "Can lower background activity if you have Store apps that stay active. No effect if you don't.",
+      "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "moderate",
       "recommended": false,
       "registry": [
@@ -151,6 +213,10 @@
       "name": "Disable the telemetry service",
       "description": "Sets \"Connected User Experiences and Telemetry\" (DiagTrack) to Disabled so it no longer sends diagnostic data.",
       "impact": "Windows Insider builds and some troubleshooters rely on it. Takes effect after a restart.",
+      "audit": "situational",
+      "technical": "Sets the DiagTrack service to Disabled. It collects and sends diagnostic data. Microsoft supports limiting this through the diagnostic data policy rather than by disabling the service.",
+      "effect": "One background service fewer. The memory and CPU saving is small and usually not noticeable.",
+      "source": "https://learn.microsoft.com/windows/privacy/configure-windows-diagnostic-data-in-your-organization",
       "risk": "moderate",
       "recommended": true,
       "restart": "reboot",

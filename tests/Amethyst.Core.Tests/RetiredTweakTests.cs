@@ -12,6 +12,7 @@ public class RetiredTweakTests
         "performance.startup-delay", "performance.sysmain", "performance.retail-demo", "performance.fax",
         "gaming.game-mode", "gaming.game-dvr", "gaming.system-responsiveness", "gaming.games-priority", "gaming.fso",
         "network.throttling-index", "network.wifi-sense",
+        "updates.no-auto-restart", "performance.maps-broker",
     ];
 
     [Fact]

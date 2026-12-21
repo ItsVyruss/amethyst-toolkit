@@ -1,0 +1,41 @@
+{
+  "id": "system",
+  "title": "Storage and Security",
+  "description": "Automatic disk cleanup and safer handling of removable drives.",
+  "group": "windows",
+  "order": 7,
+  "tweaks": [
+    {
+      "id": "system.storage-sense",
+      "name": "Turn on Storage Sense",
+      "description": "Lets Windows clean up temporary files and the Recycle Bin by itself when the drive runs low on space.",
+      "impact": "Old Recycle Bin items are deleted automatically. You can still change how often it runs in Settings, but not turn it off there.",
+      "audit": "verified",
+      "technical": "Sets the \"Allow Storage Sense\" policy. By default it runs only when free space is low. Pro, Enterprise and Education only.",
+      "effect": "Keeps a small drive from filling up. No effect on speed when there is enough free space.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-storage#allowstoragesenseglobal",
+      "risk": "moderate",
+      "recommended": null,
+      "minBuild": 18362,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\StorageSense", "name": "AllowStorageSenseGlobal", "type": "dword", "value": "1", "default": null }
+      ]
+    },
+    {
+      "id": "system.autorun",
+      "name": "Turn off AutoPlay for all drives",
+      "description": "Nothing opens or starts by itself when you plug in a USB drive or insert a disc.",
+      "impact": "Open drives yourself from File Explorer. Drives and devices work as before.",
+      "audit": "verified",
+      "technical": "Sets NoDriveTypeAutoRun to 255 (every drive type), as the \"Turn off AutoPlay\" policy does.",
+      "effect": "A security measure against malicious drives. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/win32/shell/autoplay-reg",
+      "risk": "safe",
+      "recommended": null,
+      "restart": "explorer",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "name": "NoDriveTypeAutoRun", "type": "dword", "value": "255", "default": null }
+      ]
+    }
+  ]
+}

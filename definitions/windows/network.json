@@ -12,6 +12,7 @@
       "name": "Turn off multimedia network throttling",
       "description": "Windows limits non-multimedia network traffic while audio or video plays. This removes that limit.",
       "impact": "Can help downloads and some games while media is playing. Takes effect after a restart.",
+      "audit": "unverified",
       "risk": "moderate",
       "recommended": null,
       "restart": "reboot",
@@ -24,6 +25,10 @@
       "name": "Turn off LLMNR",
       "description": "Disables Link-Local Multicast Name Resolution, an old name-lookup fallback that attackers on the same network can abuse.",
       "impact": "Improves security on shared networks. Very old devices that rely on LLMNR names may not be found by name.",
+      "audit": "verified",
+      "technical": "Sets the \"Turn off multicast name resolution\" policy. LLMNR answers can be forged by another device on the same network to capture sign-in hashes.",
+      "effect": "A security improvement. No effect on speed or latency.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-dnsclient",
       "risk": "safe",
       "recommended": true,
       "registry": [
@@ -37,6 +42,7 @@
       "name": "Don't connect to suggested open hotspots",
       "description": "Stops Windows automatically connecting to open Wi-Fi hotspots it suggests.",
       "impact": "You choose every Wi-Fi network yourself.",
+      "audit": "obsolete",
       "risk": "safe",
       "recommended": null,
       "registry": [

@@ -6,12 +6,32 @@
   "order": 6,
   "tweaks": [
     {
+      "id": "updates.active-hours",
+      "name": "Set active hours to 8 AM - 2 AM",
+      "description": "Windows won't restart by itself for updates between 8 AM and 2 AM, the longest range it allows.",
+      "impact": "Updates still install, and Windows may restart between 2 AM and 8 AM. Settings will say active hours are managed. Past an update deadline Windows can restart at any time.",
+      "audit": "verified",
+      "technical": "Sets the active hours policy (SetActiveHours, ActiveHoursStart, ActiveHoursEnd). The range can be at most 18 hours.",
+      "effect": "Prevents surprise restarts while you use the PC. No effect on speed.",
+      "source": "https://learn.microsoft.com/windows/deployment/update/waas-restart",
+      "risk": "safe",
+      "recommended": null,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "SetActiveHours", "type": "dword", "value": "1", "default": null },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "ActiveHoursStart", "type": "dword", "value": "8", "default": null },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "ActiveHoursEnd", "type": "dword", "value": "2", "default": null }
+      ]
+    },
+    {
       "id": "updates.no-auto-restart",
+      "retired": true,
+      "retiredReason": "Windows only follows this policy when updates are set to install on a schedule, which this tweak never did. Microsoft now calls it a legacy policy that isn't meant for Windows 11 and warns it can stop updates from ever finishing. Use \"Set active hours\" instead.",
       "name": "Don't restart automatically while signed in",
       "description": "Windows won't restart on its own to finish updates while someone is signed in. It will ask instead.",
       "impact": "Updates still install; you restart when it suits you. Remember to restart so security fixes take effect.",
+      "audit": "unsupported",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU", "name": "NoAutoRebootWithLoggedOnUsers", "type": "dword", "value": "1", "default": null }
       ]
@@ -21,6 +41,10 @@
       "name": "Don't install drivers through Windows Update",
       "description": "Stops Windows Update replacing drivers you installed yourself, such as NVIDIA or chipset drivers.",
       "impact": "You become responsible for updating drivers. Recommended if you install GPU drivers manually.",
+      "audit": "verified",
+      "technical": "Sets the policy that leaves driver packages out of Windows quality updates.",
+      "effect": "Windows Update no longer replaces drivers. It also won't deliver driver security fixes.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-update",
       "risk": "moderate",
       "recommended": null,
       "registry": [
@@ -32,6 +56,10 @@
       "name": "Delay feature updates by one year",
       "description": "Waits 365 days before offering new Windows versions (e.g. 24H2 to 25H2). Monthly security updates keep installing as normal.",
       "impact": "Needs Pro, Enterprise or Education; Home ignores it. You get new features later but avoid early bugs.",
+      "audit": "verified",
+      "technical": "Defers feature updates by 365 days, the longest the policy allows. Pro, Enterprise and Education only.",
+      "effect": "New Windows versions arrive later. Security updates are not delayed.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-update",
       "risk": "moderate",
       "recommended": null,
       "registry": [
@@ -44,6 +72,10 @@
       "name": "Download updates from Microsoft only",
       "description": "Turns off peer-to-peer Delivery Optimization, so your PC doesn't download from or upload to other PCs.",
       "impact": "Saves upload bandwidth. Updates may download a little slower on networks with many PCs.",
+      "audit": "verified",
+      "technical": "Sets the Delivery Optimization download mode to 0 (HTTP only), which turns off sharing with other PCs. Microsoft recommends 0 for this.",
+      "effect": "Stops update uploads to other PCs. Only noticeable if sharing was using your upload bandwidth.",
+      "source": "https://learn.microsoft.com/windows/deployment/do/waas-delivery-optimization-reference",
       "risk": "safe",
       "recommended": true,
       "registry": [

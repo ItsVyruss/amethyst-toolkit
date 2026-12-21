@@ -50,6 +50,8 @@ public sealed class TweakEngine
         // A value of the wrong type does not count as applied.
         if (!string.Equals(current.Kind, RegistryAccess.KindToText(RegistryAccess.TextToKind(change.Type)), StringComparison.OrdinalIgnoreCase))
             return false;
+        if (change.HigherCounts && change.Type == "dword")
+            return RegistryAccess.ParseUInt32(current.Data!) >= RegistryAccess.ParseUInt32(change.Value!);
         return RegistryAccess.SameData(change.Type, current.Data, change.Value);
     }
 

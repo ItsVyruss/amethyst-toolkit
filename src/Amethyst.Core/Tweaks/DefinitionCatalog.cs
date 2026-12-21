@@ -77,6 +77,7 @@ public sealed class DefinitionCatalog
                 if (t.Recommended == true) problems.Add($"{where}: a retired tweak cannot be recommended");
                 if (t.Kind != TweakKind.Toggle) problems.Add($"{where}: only toggles can be retired; delete retired actions");
             }
+            problems.AddRange(ValidateAudit(t).Select(p => $"{where}: {p}"));
             if (t.Kind == TweakKind.Toggle)
             {
                 if (!t.Registry.Any() && !t.Services.Any()) problems.Add($"{where}: a toggle needs registry or service changes");
@@ -112,6 +113,18 @@ public sealed class DefinitionCatalog
                     problems.Add($"{c.SourceFile}: preset '{p.Id}' lists retired tweak '{id}'");
             }
         return problems;
+    }
+
+    /// <summary>Every offered tweak says how it works and what to expect; only proven ones may be recommended.</summary>
+    private static IEnumerable<string> ValidateAudit(Tweak t)
+    {
+        if (t.Audit == AuditClass.Unrated) yield return "missing 'audit' class";
+        if (t.Source != null && !(Uri.TryCreate(t.Source, UriKind.Absolute, out var u) && u.Scheme == "https")) yield return "'source' must be an https link";
+        if (t.Retired) yield break;
+        if (string.IsNullOrWhiteSpace(t.Technical)) yield return "missing 'technical' explanation";
+        if (string.IsNullOrWhiteSpace(t.Effect)) yield return "missing 'effect'";
+        if (t.Audit > AuditClass.Unverified) yield return $"classed as {t.Audit}, so it must be retired";
+        if (t.Audit == AuditClass.Unverified && t.Recommended == true) yield return "an unverified tweak cannot be recommended";
     }
 
     private static string ReadResource(Assembly asm, string name)

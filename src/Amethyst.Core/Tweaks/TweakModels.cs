@@ -8,6 +8,29 @@ public enum RestartRequirement { None, Explorer, SignOut, Reboot, App }
 
 public enum TweakKind { Toggle, Action }
 
+/// <summary>
+/// The result of checking a tweak against documentation and how Windows behaves. Only the first three may be offered;
+/// the rest explain why a tweak was retired.
+/// </summary>
+public enum AuditClass
+{
+    Unrated,
+    /// <summary>The setting exists on supported Windows versions and does what its description says.</summary>
+    Verified,
+    /// <summary>Real, but only useful on some PCs or for some people.</summary>
+    Situational,
+    /// <summary>No reliable source confirms the effect on current Windows. Never recommended.</summary>
+    Unverified,
+    /// <summary>Windows already behaves this way.</summary>
+    Redundant,
+    /// <summary>Belongs to a feature Windows no longer has.</summary>
+    Obsolete,
+    /// <summary>Current Windows versions ignore it.</summary>
+    Unsupported,
+    /// <summary>Costs more than it gives, or can break something.</summary>
+    Harmful,
+}
+
 /// <summary>One JSON file in /definitions: a Windows tweak category or an application module.</summary>
 public sealed class TweakCategory
 {
@@ -50,6 +73,14 @@ public sealed class Tweak
     /// <summary>What the user gives up or should expect.</summary>
     public string Impact { get; set; } = "";
     public Risk Risk { get; set; } = Risk.Safe;
+    /// <summary>What the audit concluded. See docs/TWEAK_AUDIT.md.</summary>
+    public AuditClass Audit { get; set; }
+    /// <summary>How it works: which setting it changes and what Windows does with it.</summary>
+    public string Technical { get; set; } = "";
+    /// <summary>What to expect, including when that is "nothing measurable".</summary>
+    public string Effect { get; set; } = "";
+    /// <summary>Documentation for the setting. Null when none is published.</summary>
+    public string? Source { get; set; }
     /// <summary>True if Amethyst recommends applying it; null when it is purely a preference.</summary>
     public bool? Recommended { get; set; }
     public TweakKind Kind { get; set; } = TweakKind.Toggle;
@@ -105,6 +136,11 @@ public sealed class RegistryChange
     /// For tweaks where the key's mere existence changes behaviour, such as the classic context menu.
     /// </summary>
     public string? RemoveKeyIfEmpty { get; set; }
+    /// <summary>
+    /// A higher number also counts as applied. Used for service startup types, where 4 (disabled) already covers
+    /// 3 (manual): without this, a service the user had disabled was offered a change that would re-enable it.
+    /// </summary>
+    [JsonIgnore] public bool HigherCounts { get; set; }
 
     public override string ToString() =>
         Delete ? $"Delete {Path}\\{Name}" : $"{Path}\\{(Name.Length == 0 ? "(Default)" : Name)} = {Value} ({Type})";
@@ -135,6 +171,7 @@ public sealed class ServiceChange
         Value = StartValue(Startup),
         Default = StartValue(Default),
         RequireKey = true,
+        HigherCounts = true,
     };
 }
 
