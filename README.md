@@ -3,16 +3,18 @@
 A free, open-source Windows optimization utility from [Amethyst OC](https://amethystoc.net).
 Open it, make the changes you want, close it. Nothing keeps running in the background.
 
-- **Windows tweaks**: privacy, performance, gaming, network, Explorer and UI, Windows Update and maintenance. Every tweak shows what it changes, its current state, its risk level, and how to undo it.
-- **App debloating**: Brave first. It uses Brave's official enterprise policies, so Shields, Safe Browsing and updates are never touched. More apps can be added as definition files.
-- **NVIDIA profiles**: applies NVIDIA Profile Inspector `.nip` files directly through the driver's own API (NVAPI), with a backup taken first and a one-click rollback. A curated collection ships with every release, and you can import your own.
-- **Playbooks (.apbx)**: imports AME Wizard playbooks, shows what they will do, checks their GitHub source for new versions, shows the differences before you switch, and lets you reapply or roll back.
-- **BIOS settings (SCEWIN)**: reads, backs up and changes motherboard BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Presets are checked against your BIOS before use, every change is previewed with its risk, and results are read back and confirmed after a restart.
-- **Network**: diagnostics, latency and stability checks, one-click profiles, DNS, TCP/IP and adapter (Ethernet, Wi-Fi) settings, with every change recorded and undoable. See [Network](docs/NETWORK.md).
-- **Startup apps, power plans and system information**.
-
-The sidebar groups these by task: Overview, Windows, Network, Hardware (NVIDIA, GPU driver, BIOS) and Debloat & Apps. Ctrl+K searches every page, tweak, profile and setting.
+- **Windows optimization**: privacy, performance, gaming, Explorer, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired.
+- **Network**: DNS, TCP/IP and adapter settings, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
+- **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
+- **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
+- **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards.
+- **Playbooks (.apbx)**: imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
+- **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
+- **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
+- **Before and after**: measure your PC, make a change, measure again. Real readings, no scores.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
+
+Ctrl+K searches every page, tweak, profile and setting.
 
 ## Safety
 
@@ -22,7 +24,7 @@ The sidebar groups these by task: Overview, Windows, Network, Hardware (NVIDIA, 
 - Results are checked after each change. Partial results and failures are reported as such, never as success.
 - Windows Defender, the Firewall, and security updates are never disabled, and Windows Update is never blocked.
 - BIOS changes are only made through an AMI-signed SCEWIN you provide, after a backup and an explicit confirmation, and are reported as written only when SCEWIN's read-back shows them.
-- No telemetry and no accounts. The only network traffic is the update checks, which you can turn off.
+- No telemetry and no accounts. Amethyst goes online only for update checks, which you can turn off, and for the downloads and network tests you start.
 
 ## Install
 
@@ -68,6 +70,7 @@ docs/               Architecture and contributor guides.
 
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
+- [Tweak audit](docs/TWEAK_AUDIT.md): the evidence behind each tweak, and what was retired
 - [Adding tweaks](docs/ADDING_TWEAKS.md)
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection

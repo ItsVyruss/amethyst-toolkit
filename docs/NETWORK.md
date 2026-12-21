@@ -8,7 +8,7 @@ The **Network** group of the sidebar configures and measures the PC's network. I
 
 ## Pages
 
-The pages are listed in sidebar order: check first, then change, then undo. Each page's header links to related pages. See [ARCHITECTURE.md](ARCHITECTURE.md#navigation).
+The settings pages are tabs under **Network Optimization**. The three measuring pages (Diagnostics, Latency, Stability) are under **Diagnostics**. Each page's header links to related pages. See [ARCHITECTURE.md](ARCHITECTURE.md#navigation).
 
 | Page | What it does |
 |---|---|
@@ -16,7 +16,7 @@ The pages are listed in sidebar order: check first, then change, then undo. Each
 | Latency and Responsiveness | Baseline latency to the router and three public resolvers (average, min, max, jitter, loss), and latency under load (bufferbloat grade). |
 | Network Stability | Per-adapter checks: packet errors and discards, forced link speed, a slow link on a gigabit adapter, EEE/green Ethernet, Windows power-off, DHCP lease, static IP, Wi-Fi power saving and roaming. Also shows disconnect counts from the event logs (7 days) and runs a DNS reliability test. |
 | Network Profiles | Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom. You always see a preview of each change (from → to) and of anything skipped before it's applied. |
-| DNS | Current servers per adapter. Set Cloudflare, Google, Quad9 or OpenDNS (IPv4, optionally IPv6), custom servers, or automatic. **Restore previous**, flush cache, test resolution and compare resolvers. |
+| DNS | Current servers per adapter. Set Cloudflare, Google, Quad9 or OpenDNS (IPv4, optionally IPv6), custom servers, or automatic. **Restore previous**, show or flush the cache, test resolution and compare resolvers. |
 | TCP/IP | Receive-window auto-tuning, ECN, congestion provider, system RSS/RSC, the IPv4/IPv6 configuration of each adapter, IPv6 binding, network profile (Private/Public), and an MTU check. |
 | Network Adapter | Settings that wired and wireless adapters share: RSS, RSS queues, RSC, interrupt moderation, checksum offload, LSO, receive/transmit buffers, selective suspend, packet coalescing, ARP/NS offload, wake-on-LAN, and "Allow the computer to turn off this device". |
 | Ethernet | Ethernet-only properties: speed and duplex, flow control, jumbo frames, EEE, green Ethernet / power saving, Gigabit Lite, Intel ULP and SIPS, and VLAN ID. |
@@ -111,7 +111,7 @@ If nothing fits, the setting is skipped and the reason appears in the preview.
 
 Unit tests check this for every profile.
 
-**Custom** saves the current value of every known performance-related setting (adapter properties with notes, the TCP globals, and the plan's wireless power saving) to `network/custom-profile.json`. You can apply them again later, for example after a driver update resets the adapter. Values are matched to the adapter by GUID. If the GUID changed, the adapter is matched by model instead. DNS, IPv6 and the network profile aren't saved, because they belong to a particular network rather than to a tuning.
+**Custom** saves the current value of every known performance-related setting (adapter properties with notes, the TCP globals, and the plan's wireless power saving) to `network/custom-profile.json`. You can apply them again later, for example after a driver update resets the adapter, and export or import them as a file. An imported file may only hold those kinds of setting, and its values are checked against this PC's driver in the preview and again before writing. Values are matched to the adapter by GUID. If the GUID changed, the adapter is matched by model instead. DNS, IPv6 and the network profile aren't saved, because they belong to a particular network rather than to a tuning.
 
 ## Evidence for each setting
 

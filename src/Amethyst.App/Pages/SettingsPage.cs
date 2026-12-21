@@ -120,10 +120,11 @@ public sealed class UpdatesPage : UserControl
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(actions, Dock.Right);
         head.Children.Add(actions);
+        var upToDate = AppSettings.Current.LastUpdateCheck != null && AppSettings.Current.LastUpdateError == null;
         var icon = new TextBlock
         {
-            Text = update != null ? "\uE896" : error != null ? "\uEA39" : "\uE73E", Style = (Style)FindResource("Icon"), FontSize = 20, Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top,
-            Foreground = update != null ? Brushes2.Accent : error != null ? Brushes2.Bad : AppSettings.Current.LastUpdateCheck != null ? Brushes2.Ok : Brushes2.Muted,
+            Text = update != null ? "\uE896" : error != null ? "\uEA39" : upToDate ? "\uE73E" : "\uE946", Style = (Style)FindResource("Icon"), FontSize = 20, Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top,
+            Foreground = update != null ? Brushes2.Accent : error != null ? Brushes2.Bad : upToDate ? Brushes2.Ok : Brushes2.Muted,
         };
         DockPanel.SetDock(icon, Dock.Left);
         head.Children.Add(icon);
@@ -147,7 +148,7 @@ public sealed class UpdatesPage : UserControl
         {
             text.Children.Add(new TextBlock
             {
-                Text = error != null ? "Couldn't check for updates" : AppSettings.Current.LastUpdateCheck != null && AppSettings.Current.LastUpdateError == null ? "You're up to date" : "Not checked yet",
+                Text = error != null ? "Couldn't check for updates" : upToDate ? "You're up to date" : "Not checked yet",
                 Style = (Style)FindResource("SectionTitle"),
             });
             text.Children.Add(Layout.Muted($"Installed: {AppInfo.Version}{(AppPaths.IsPortable ? " (portable)" : AppPaths.IsInstalled ? " (installed)" : "")}", 12.5));

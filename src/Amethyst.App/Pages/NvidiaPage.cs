@@ -27,7 +27,7 @@ public sealed class NvidiaPage : UserControl
         _main = main;
         var (root, body, actions) = Layout.Page("NVIDIA Profiles",
             "Apply NVIDIA Profile Inspector (.nip) profiles to your driver. The bundled collection ships with each Amethyst release; you can also import your own. Drag .nip files anywhere onto this window.");
-        actions.Children.Add(Layout.Button("Import .nip", "Primary", (_, _) => PickAndImport()));
+        actions.Children.Add(Layout.Button("Import .nip", "Secondary", (_, _) => PickAndImport()));
         Content = root;
         AllowDrop = true;
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { ImportFiles(f); e.Handled = true; } };

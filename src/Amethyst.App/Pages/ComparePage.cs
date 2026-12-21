@@ -99,10 +99,14 @@ public sealed class ComparePage : UserControl
         (_after.Parent as Panel)?.Children.Remove(_after);
         _result.Children.Clear();
         if (_all.Count < 2) return;
-        var pick = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-        TextBlock Word(string t) => new() { Text = t, Foreground = Brushes2.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(pick.Children.Count == 0 ? 0 : 20, 0, 10, 0) };
-        pick.Children.Add(Word("Before")); pick.Children.Add(_before);
-        pick.Children.Add(Word("After")); pick.Children.Add(_after);
+        var pick = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        foreach (var (word, combo) in new[] { ("Before", _before), ("After", _after) })
+        {
+            var pair = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 8) };
+            pair.Children.Add(new TextBlock { Text = word, Width = 48, Foreground = Brushes2.Muted, VerticalAlignment = VerticalAlignment.Center });
+            pair.Children.Add(combo);
+            pick.Children.Add(pair);
+        }
         _result.Children.Add(pick);
         if ((_before.SelectedItem as ComboBoxItem)?.Tag is not SystemSnapshot b || (_after.SelectedItem as ComboBoxItem)?.Tag is not SystemSnapshot a) return;
         if (a == b) { _result.Children.Add(Layout.Notice("Pick two different snapshots.")); return; }

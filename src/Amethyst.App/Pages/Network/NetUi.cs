@@ -296,7 +296,7 @@ internal sealed class SettingsEditor
 
         var left = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
         var head = new WrapPanel();
-        head.Children.Add(new TextBlock { Text = info?.Title ?? title, Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Text = t.Kind == NetSettingKind.WifiPowerSaving ? title : info?.Title ?? title, Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
         if (info != null) head.Children.Add(NetUi.EvidencePill(info.Evidence));
         left.Children.Add(head);
         var sub = info != null && !string.Equals(info.Title, title, StringComparison.OrdinalIgnoreCase) && t.Kind == NetSettingKind.AdapterProperty ? $"Driver name: {title} · " : "";
@@ -325,7 +325,7 @@ internal sealed class SettingsEditor
                 var combo = new ComboBox { Width = 230 };
                 System.Windows.Automation.AutomationProperties.SetName(combo, title);
                 foreach (var (value, label) in options)
-                    combo.Items.Add(new ComboBoxItem { Content = label + (string.Equals(value, current, StringComparison.OrdinalIgnoreCase) ? ", current" : ""), Tag = value });
+                    combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
                 var pendingValue = _pending.TryGetValue(t, out var pc) ? pc.To : current;
                 combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => string.Equals((string)i.Tag, pendingValue, StringComparison.OrdinalIgnoreCase));
                 combo.SelectionChanged += (_, _) => { if (combo.SelectedItem is ComboBoxItem i) SetPending(t, (string)i.Tag, current); };

@@ -15,7 +15,7 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 }
 ```
 
-`group` is `windows` or `maintenance` (both on the Tweaks page, under WINDOWS in the sidebar), or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
+`group` is `windows` or `maintenance` (both on the Windows Optimization page), or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
 
 ## A toggle tweak
 
@@ -25,6 +25,10 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
   "name": "Turn off mouse acceleration",
   "description": "What it does, in one or two plain sentences.",
   "impact": "What the user loses or gains. Be honest about trade-offs.",
+  "audit": "verified",
+  "technical": "Which setting it changes and what Windows does with it.",
+  "effect": "What to expect. Say so when nothing is measurable.",
+  "source": "https://learn.microsoft.com/...",
   "risk": "safe",
   "recommended": true,
   "restart": "none",
@@ -39,6 +43,10 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 | Field | Meaning |
 |---|---|
 | `id` | Unique, `category.short-name`. Never change it after release: backups are keyed by id. |
+| `audit` | Required. `verified`, `situational` or `unverified` for a tweak that is offered. `redundant`, `obsolete`, `unsupported` and `harmful` are for retired ones. An unverified tweak can't be recommended. See [TWEAK_AUDIT.md](TWEAK_AUDIT.md). |
+| `technical` | Required. How it works. |
+| `effect` | Required. The honest expected effect. |
+| `source` | An https link to documentation for the setting. Leave it out if there is none; the app then says so. |
 | `risk` | `safe` (no realistic downside), `moderate` (a real trade-off), `advanced` (can break things for some people). Moderate and advanced tweaks are listed with their impact in the confirmation dialog and get a restore point first. So does any change that needs admin rights. |
 | `recommended` | `true` = recommended for most people, `false` = only if you know you want it, omitted = neutral. "Select recommended" uses this. |
 | `restart` | `none`, `explorer`, `signOut`, `reboot`, or `app` (for app modules). |

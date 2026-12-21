@@ -16,7 +16,7 @@ Sources: the AME documentation at <https://docs.amelabs.net/> and the [trusted-u
 
 | Step | Behaviour |
 |---|---|
-| Import | Copies the original file to `playbooks/<id>/<version>/original.apbx` and extracts it alongside. **Nothing is applied.** Importing a newer version keeps the older one, and the active version doesn't change. |
+| Import | Copies the original file to `playbooks/<id>/<version>/original.apbx` and extracts it alongside. **Nothing is applied.** The archive is unpacked to a temporary folder first and swapped in only when that succeeds, with a limit of 50,000 files and 4 GB. Importing a newer version keeps the older one, and the active version doesn't change. |
 | Inspect | Shows metadata, options, and every action with whether it will run on this PC (by option, build and so on), plus how many actions can't be rolled back. Individual actions can be turned off. |
 | Check for updates | At launch (can be turned off in Settings) or on demand. The Amethyst OS playbook checks [ItsVyruss/Amethyst-OS](https://github.com/ItsVyruss/Amethyst-OS/releases); other playbooks use their `Git` field. Shows the active and available versions and the release notes. |
 | Download and install | Downloads the new `.apbx` from the GitHub release, checks it against the digest GitHub publishes and its size, confirms it's a readable playbook and the same playbook, and imports it as a new version beside the current one. Then it shows what changed and asks before switching. **It never applies anything.** |

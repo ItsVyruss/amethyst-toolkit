@@ -9,6 +9,8 @@ The NVIDIA Profiles page lists:
 
 For a selected file you can inspect every setting, choose which profiles inside it to apply, export it, compare it with another file, or export the values currently in your driver.
 
+Each profile says what it reaches: **global** (every game and program without a setting of its own) or **only the listed programs**. Settings that NVIDIA Profile Inspector has no public name for are counted and marked, because what they do isn't documented. A setting your driver doesn't know is reported as failed when you apply, not skipped silently.
+
 **Apply** needs admin rights. Before writing, Amethyst records the current driver value of every setting it will change. Each apply appears under *Applied profiles and backups* with a **Roll back** button, which puts the driver back exactly as it was, including removing profiles that Amethyst created.
 
 Amethyst never downloads NVIDIA profiles. They come only from app releases and your own imports.

@@ -7,6 +7,26 @@ namespace Amethyst.App.Pages;
 public enum Tone { Neutral, Accent, Ok, Warn, Bad }
 
 /// <summary>
+/// Panels that take all the width they are offered. With a maximum width and left alignment they stop growing and stay
+/// lined up with the tabs; a plain panel would either shrink to its content or drift to the centre on wide screens.
+/// </summary>
+public sealed class FillStack : StackPanel
+{
+    protected override Size MeasureOverride(Size c) => Fill.Width(base.MeasureOverride(c), c);
+}
+
+/// <inheritdoc cref="FillStack"/>
+public sealed class FillDock : DockPanel
+{
+    protected override Size MeasureOverride(Size c) => Fill.Width(base.MeasureOverride(c), c);
+}
+
+file static class Fill
+{
+    public static Size Width(Size wanted, Size offered) => new(double.IsInfinity(offered.Width) ? wanted.Width : offered.Width, wanted.Height);
+}
+
+/// <summary>
 /// Builders so every code-built page shares the same header, spacing, type and controls. Spacing follows the
 /// theme's 4 px grid: pages have 28 px side margins, sections are 24 px apart, panel rows have 16 px insets. Content
 /// stops growing at 1400 px so lines stay readable on wide screens.
@@ -24,7 +44,7 @@ public static class Layout
         var header = Header(title, description, out var actions);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
-        var body = new StackPanel { Margin = new Thickness(Gutter, 0, Gutter, Gutter), MaxWidth = MaxContent };
+        var body = new FillStack { Margin = new Thickness(Gutter, 0, Gutter, Gutter), MaxWidth = MaxContent, HorizontalAlignment = HorizontalAlignment.Left };
         root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body, Focusable = false });
         return (root, body, actions);
     }
@@ -32,7 +52,7 @@ public static class Layout
     /// <summary>The page header alone, for pages that lay out their own body.</summary>
     public static DockPanel Header(string title, string description, out StackPanel actions)
     {
-        var header = new DockPanel { Margin = new Thickness(Gutter, 22, Gutter, 18), MaxWidth = MaxContent };
+        var header = new FillDock { Margin = new Thickness(Gutter, 22, Gutter, 18), MaxWidth = MaxContent, HorizontalAlignment = HorizontalAlignment.Left };
         actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(actions, Dock.Right);
         header.Children.Add(actions);

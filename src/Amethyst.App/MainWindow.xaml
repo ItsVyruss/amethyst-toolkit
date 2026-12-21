@@ -13,7 +13,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: 224 px, or 56 px when collapsed to icons -->
+        <!-- Sidebar: 236 px, or 56 px when collapsed to icons -->
         <Border x:Name="Sidebar" Width="236" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" Height="48">

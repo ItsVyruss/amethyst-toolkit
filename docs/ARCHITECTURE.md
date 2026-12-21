@@ -22,32 +22,39 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network Optimization: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
 | `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary |
-| `Navigation/` | `NavCatalog`: the sidebar's groups, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
+| `Navigation/` | `NavCatalog`: the sidebar's areas, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
+| `Services/` | Service list, the allow list of services that may be changed, start-type changes through the service control manager, saved originals |
+| `Diagnostics/` | Health checks, before/after snapshots, Gaming Mode detection |
 | `Search/` | The in-memory index behind global search (Ctrl+K) |
 
 ## Navigation
 
-The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the group it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
+The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the area it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
 
 - keys, titles and icons are unique
 - every related link points to an existing page
 - app modules don't collide with built-in pages
 
-Groups are ordered by what you came to do. Within a group, pages go from checking, to changing, to undoing.
+The sidebar shows areas. An area with more than one page shows its pages as tabs.
 
-| Group | Pages, in order |
+| Area | Pages, in order |
 |---|---|
-| OVERVIEW | Dashboard · System Information · History & Rollback |
-| WINDOWS | Tweaks · Pending Changes · Applied Tweaks · Startup Apps · Power Plans |
-| NETWORK | Network Diagnostics · Latency and Responsiveness · Network Stability · Network Profiles · DNS · TCP/IP · Network Adapter · Ethernet · Wi-Fi · Advanced Network Settings · Reset and Recovery |
-| HARDWARE | NVIDIA Profiles · GPU Driver Debloat · BIOS Settings |
-| DEBLOAT & APPS | Playbooks · one page per app module (Brave Browser) |
-| Bottom of the sidebar | Settings · Updates · About |
+| Dashboard | Dashboard |
+| Windows Optimization | All tweaks · Pending Changes · Applied Tweaks |
+| Network Optimization | Network Profiles · DNS · TCP/IP · Network Adapter · Ethernet · Wi-Fi · Advanced · Reset and Recovery |
+| NVIDIA and GPU | NVIDIA Profiles · GPU Driver Debloat |
+| Services and Startup | Services · Startup Apps |
+| System Configuration | Power Plans · BIOS Settings |
+| Playbooks and Apps | Playbooks · one page per app module (Brave Browser) |
+| Diagnostics | System Information · Before and After · Network Diagnostics · Latency · Stability |
+| Profiles | Profiles |
+| Backups and Rollback | Backups · History & Rollback |
+| Settings (bottom) | Settings · Updates · About |
 
 Seamless movement between pages:
 
 - **Same title everywhere.** A page's sidebar title and its header title are the same text. Each page has one name.
-- **Group and related pages in the header.** `PageContext` puts the page's group name above its title and adds a **Related:** row of links under the description. For example, DNS links to Network Diagnostics and Latency. `Layout.Header` and the Tweaks page header both use it.
+- **Related pages in the header.** `PageContext` adds a **See also** row of links under the description. For example, DNS links to Network Diagnostics.
 - **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Network*.
 - **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The old DNS block on the Tweaks page's Network category, and the `setDns` worker command behind it, were removed. That category now keeps only Windows-wide network tweaks and links to DNS, TCP/IP and Network Profiles. *Flush the DNS cache* stays a maintenance action and is also on the DNS and Reset and Recovery pages.
 
@@ -62,6 +69,24 @@ To add a page, add it to `NavCatalog` (in the right group and position, with a u
 5. **Undo** restores the stored originals. If there is no backup (the tweak was applied by something else), the definition's `default` values are used.
 
 Services are handled as registry writes to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\Start`. That's what `sc config` does, and it makes services fully reversible through the same backup path.
+
+## Services
+
+`ServiceCatalog` decides what may be changed. Windows services are locked unless they are on a short allow list, each with what stops working without it. Services from other programs can be changed, with a caution; security, driver and hardware-support names are locked too. The elevated worker checks the same list again, so a job file can't get around it. Only the start type changes: Amethyst never stops, starts or deletes a service. The original start type is saved first in `backups/services.json`.
+
+## Profiles and backups
+
+- A **profile** is a named list of tweak ids. Applying one turns on what it lists; it only undoes other tweaks if you ask. *Windows Default* undoes every tweak from its backup. Imported files are checked: unknown and retired ids are dropped and named.
+- A **backup** keeps each original value with its path, the intended value, the time, the app version and the Windows build. The first original is never overwritten. If there is no backup, the app says that undo will use the Windows default instead.
+- **Export and import** use one JSON file. On import, each value must be one that its tweak writes, and an original already on this PC is kept.
+
+## Idle use and Gaming Mode
+
+There is no service, tray icon, scheduled task or repeating timer. The one timer runs once after a page change, to give memory back. In the background the process asks Windows for efficiency mode (EcoQoS).
+
+Gaming Mode postpones launch checks while a full-screen app runs, and refuses to install updates until it closes. It asks Windows one question (`SHQueryUserNotificationState`) at the moment Amethyst is about to do something. It doesn't look at, open or change any other process, including its priority.
+
+Measured on 21 December 2026 with a release build, minimised, over 30 seconds: 0 ms of processor time, 77 MB private memory, no child processes. This is one run on one PC.
 
 ## Elevation
 
