@@ -20,7 +20,9 @@ public sealed class NetLatencyPage : UserControl
         _main = main;
         var (root, body, actions) = Layout.Page("Latency and Responsiveness",
             "Measure before you change anything, and again after. Nothing here changes a setting; the tests run only when you start them.");
-        actions.Children.Add(Layout.Button("Stop", "Ghost", (_, _) => _cts?.Cancel(), "Stop a running test"));
+        var stop = Layout.Button("Stop", "Secondary", (_, _) => _cts?.Cancel(), "Stop the running test");
+        stop.Visibility = Visibility.Collapsed;
+        actions.Children.Add(stop);
         body.Children.Add(Layout.Notice("Latency to a game server depends mostly on distance, your ISP and Wi-Fi quality. Windows settings can remove spikes caused by power saving, but they can't shorten the route. Use these numbers to see what actually changed.", Tone.Neutral));
 
         body.Children.Add(Layout.Section("Baseline latency"));
@@ -39,6 +41,8 @@ public sealed class NetLatencyPage : UserControl
         body.Children.Add(_runLoad);
         body.Children.Add(_load);
         Content = root;
+        // The run buttons are off exactly while a test runs.
+        _runBaseline.IsEnabledChanged += (_, _) => stop.Visibility = _runBaseline.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
         Unloaded += (_, _) => _cts?.Cancel();
     }
 

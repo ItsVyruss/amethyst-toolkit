@@ -17,7 +17,8 @@ public sealed class TestEnv : IDisposable
 
     public void Dispose()
     {
-        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\AmethystToolkitTests", false);
+        // Only this test's own key: another test run may be using its neighbours.
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(RegKey["HKCU\\".Length..], false);
         try { Directory.Delete(DataDir, true); } catch { }
     }
 }

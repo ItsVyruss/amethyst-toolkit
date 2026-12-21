@@ -18,7 +18,7 @@ public static class SearchSources
     public const string Page = "page", Optimization = "optimization", Playbook = "playbook", Gpu = "nvidia",
         BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
 
-    /// <param name="pages">Sidebar pages: key, title, description, the sidebar group (null for the footer) and extra keywords.</param>
+    /// <param name="pages">Sidebar pages: key, title, description, the sidebar area (null when the page is the whole area) and extra keywords.</param>
     public static List<SearchEntry> Build(IEnumerable<(string Key, string Title, string Description, string? Section, string Keywords)> pages)
     {
         var list = new List<SearchEntry>();
@@ -30,7 +30,7 @@ public static class SearchSources
 
         // "Page · Network": results say where in the sidebar the page lives, and the group's name is searchable too.
         foreach (var (key, title, description, section, keywords) in pages)
-            list.Add(new(section == null ? "Page" : "Page · " + GroupLabel(section), title, description, Page, key, $"{keywords} {section}".Trim()));
+            list.Add(new(section == null ? "Page" : "Page · " + section, title, description, Page, key, $"{keywords} {section}".Trim()));
 
         Safe("tweaks", () =>
         {
@@ -79,11 +79,6 @@ public static class SearchSources
         list.AddRange(Docs());
         return list;
     }
-
-    /// <summary>"DEBLOAT & APPS" → "Debloat & Apps".</summary>
-    internal static string GroupLabel(string header) =>
-        string.Join(' ', header.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => w.Length > 1 ? char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant() : w));
 
     private static IEnumerable<SearchEntry> AppSettingsEntries() =>
     [

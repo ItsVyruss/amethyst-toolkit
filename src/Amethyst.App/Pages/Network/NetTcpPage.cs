@@ -71,7 +71,7 @@ public sealed class NetTcpPage : UserControl
 
         foreach (var a in s.Adapters.Where(a => a.Kind != ConnectionKind.Other || a.IsUp).OrderByDescending(a => a.IsUp))
         {
-            _body.Children.Add(Layout.Section($"{a.Name} · {a.KindLabel}{(a.IsUp ? "" : " · " + a.Status.ToLowerInvariant())}"));
+            _body.Children.Add(Layout.Section($"{a.Label}{(a.IsUp ? "" : " · " + a.Status.ToLowerInvariant())}"));
             _body.Children.Add(NetUi.Facts([
                 ("IPv4 address", string.Join(", ", a.Ipv4Addresses) + (a.Dhcp == true ? " (DHCP)" : a.Dhcp == false ? " (static)" : "")),
                 ("IPv6 address", string.Join(", ", a.Ipv6Addresses.Where(x => !x.StartsWith("fe80", StringComparison.OrdinalIgnoreCase)).DefaultIfEmpty(a.Ipv6Enabled == false ? "IPv6 is turned off on this adapter" : "link-local only"))),

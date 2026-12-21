@@ -172,10 +172,7 @@ internal static class NetUi
     /// <summary>A key/value grid of facts inside a panel.</summary>
     public static Border Facts(IEnumerable<(string Label, string Value)> rows)
     {
-        var list = rows.Where(r => !string.IsNullOrWhiteSpace(r.Value)).ToList();
-        var sp = new StackPanel();
-        for (var i = 0; i < list.Count; i++) sp.Children.Add(Layout.Row(list[i].Label, list[i].Value, i == list.Count - 1));
-        return Layout.Panel(sp);
+        return Layout.Facts(rows);
     }
 
     public static Tone LevelTone(FindingLevel l) => l switch
@@ -221,7 +218,7 @@ internal static class NetUi
             var rb = new RadioButton
             {
                 Style = S("FilterChip"), GroupName = group, IsChecked = a.Guid == selectedGuid,
-                Content = $"{a.Name} · {a.KindLabel}{(a.IsUp ? "" : " · " + a.Status.ToLowerInvariant())}", ToolTip = a.Description,
+                Content = $"{a.Label}{(a.IsUp ? "" : " · " + a.Status.ToLowerInvariant())}", ToolTip = a.Description,
             };
             var adapter = a;
             rb.Checked += (_, _) => pick(adapter);
@@ -328,7 +325,7 @@ internal sealed class SettingsEditor
                 var combo = new ComboBox { Width = 230 };
                 System.Windows.Automation.AutomationProperties.SetName(combo, title);
                 foreach (var (value, label) in options)
-                    combo.Items.Add(new ComboBoxItem { Content = label + (string.Equals(value, current, StringComparison.OrdinalIgnoreCase) ? "  (current)" : ""), Tag = value });
+                    combo.Items.Add(new ComboBoxItem { Content = label + (string.Equals(value, current, StringComparison.OrdinalIgnoreCase) ? ", current" : ""), Tag = value });
                 var pendingValue = _pending.TryGetValue(t, out var pc) ? pc.To : current;
                 combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => string.Equals((string)i.Tag, pendingValue, StringComparison.OrdinalIgnoreCase));
                 combo.SelectionChanged += (_, _) => { if (combo.SelectedItem is ComboBoxItem i) SetPending(t, (string)i.Tag, current); };
@@ -393,7 +390,7 @@ internal sealed class SettingsEditor
                 var v = p.ValidValues[i];
                 if (NetKnowledge.IsForcedMultiGig(p, v) && !string.Equals(v, p.Value, StringComparison.OrdinalIgnoreCase)) continue;
                 var label = i < p.ValidDisplayValues.Count ? p.ValidDisplayValues[i] : v;
-                if (string.Equals(v, p.DefaultValue, StringComparison.OrdinalIgnoreCase)) label += "  (default)";
+                if (string.Equals(v, p.DefaultValue, StringComparison.OrdinalIgnoreCase)) label += ", default";
                 options.Add((v, label));
             }
             return Row(t, info, options, last: last);

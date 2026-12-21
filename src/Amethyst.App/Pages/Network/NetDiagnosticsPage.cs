@@ -28,6 +28,8 @@ public sealed class NetDiagnosticsPage : UserControl
         body.Children.Add(_results);
         body.Children.Add(Layout.Section("Interfaces", 0));
         body.Children.Add(_overview);
+        body.Children.Add(Layout.Section("Route trace"));
+        body.Children.Add(TracePanel());
         Content = root;
         Loaded += async (_, _) => await LoadAsync(false);
         Unloaded += (_, _) => _cts?.Cancel();
@@ -66,7 +68,7 @@ public sealed class NetDiagnosticsPage : UserControl
         var pill = Layout.Pill(a.IsUp ? "Connected" : a.Status, a.IsUp ? Tone.Ok : Tone.Neutral);
         DockPanel.SetDock(pill, Dock.Right);
         head.Children.Add(pill);
-        head.Children.Add(new TextBlock { Text = $"{a.Name} · {a.KindLabel}", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold, FontSize = 14 });
+        head.Children.Add(new TextBlock { Text = $"{a.Label}", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold, FontSize = 14 });
         sp.Children.Add(head);
         var rows = new List<(string, string)>
         {
@@ -87,9 +89,61 @@ public sealed class NetDiagnosticsPage : UserControl
             if (a.RxErrors + a.TxErrors + a.RxDiscards + a.TxDiscards > 0)
                 rows.Add(("Errors / discards", $"{a.RxErrors + a.TxErrors:N0} / {a.RxDiscards + a.TxDiscards:N0} since the adapter started"));
         }
-        var list = rows.Where(r => !string.IsNullOrWhiteSpace(r.Item2)).ToList();
-        for (var i = 0; i < list.Count; i++) sp.Children.Add(Layout.Row(list[i].Item1, list[i].Item2, i == list.Count - 1));
+        var facts = Layout.Facts(rows);
+        facts.BorderThickness = new Thickness(0);
+        sp.Children.Add(facts);
         return new Border { Style = (Style)FindResource("Panel"), Margin = new Thickness(0, 0, 0, 12), Child = sp };
+    }
+
+    /// <summary>The routers between this PC and a host, one row per hop as each answers.</summary>
+    private Border TracePanel()
+    {
+        var sp = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
+        sp.Children.Add(Layout.Muted("Shows each router on the way to a host and how long it takes to answer. High times at one hop only matter if every hop after it is high too.", 12.5));
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var host = new TextBox { Text = "1.1.1.1", Width = 280, Height = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(host, "Host name or IP address");
+        var list = new StackPanel();
+        var summary = new TextBlock { Foreground = Brushes2.Get("Text"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+        CancellationTokenSource? cts = null;
+        Button? go = null;
+        go = Layout.Button("Trace", "Secondary", async (_, _) =>
+        {
+            if (cts != null) { cts.Cancel(); return; }
+            summary.Visibility = Visibility.Visible;
+            if (RouteTrace.Validate(host.Text) is { } problem) { summary.Text = problem; return; }
+            list.Children.Clear();
+            summary.Text = "Tracing…";
+            go!.Content = "Stop";
+            using var c = cts = new CancellationTokenSource();
+            try
+            {
+                var hops = await RouteTrace.RunAsync(host.Text, new Progress<RouteHop>(h =>
+                {
+                    var g = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+                    foreach (var w in new[] { 40, 300, 100 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
+                    g.ColumnDefinitions.Add(new ColumnDefinition());
+                    string[] cells = [h.Number.ToString(), h.Address?.ToString() ?? "No answer", h.BestMs is { } ms ? NetUi.Ms(ms) : "", h.Answered is > 0 && h.Answered < h.Sent ? $"answered {h.Answered} of {h.Sent}" : ""];
+                    for (var i = 0; i < 4; i++)
+                    {
+                        var t = new TextBlock { Text = cells[i], FontSize = 12.5, Foreground = i is 0 or 3 || h.Address == null ? Brushes2.Muted : Brushes2.Get("Text") };
+                        Grid.SetColumn(t, i); g.Children.Add(t);
+                    }
+                    list.Children.Add(g);
+                }), ct: c.Token);
+                summary.Text = RouteTrace.Summary(hops, host.Text.Trim());
+            }
+            catch (OperationCanceledException) { summary.Text = "Stopped."; }
+            catch (Exception ex) { summary.Text = "The trace couldn't run: " + ex.Message; }
+            finally { cts = null; go.Content = "Trace"; }
+        }, "Sends pings with a growing hop limit, like tracert");
+        Unloaded += (_, _) => cts?.Cancel();
+        bar.Children.Add(host);
+        bar.Children.Add(go);
+        sp.Children.Add(bar);
+        sp.Children.Add(summary);
+        sp.Children.Add(list);
+        return Layout.Panel(sp);
     }
 
     private async Task RunAsync()

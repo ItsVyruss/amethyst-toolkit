@@ -46,7 +46,7 @@ public sealed class NetDnsPage : UserControl
     {
         var target = new NetTarget(NetSettingKind.Dns, "dns", a.Guid);
         var panel = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
-        panel.Children.Add(new TextBlock { Text = $"{a.Name} · {a.KindLabel}", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(new TextBlock { Text = $"{a.Label}", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold });
         string Servers(List<string> l, bool fixedList) => l.Count == 0 ? "none" : string.Join(", ", l) + (fixedList ? " (set manually)" : " (automatic)");
         panel.Children.Add(new TextBlock { Text = $"IPv4: {Servers(a.DnsV4, a.DnsV4Static)}", Foreground = Brushes2.Get("Text.Soft"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = a.Ipv6Enabled == false ? "IPv6: turned off on this adapter" : $"IPv6: {Servers(a.DnsV6, a.DnsV6Static)}", Foreground = Brushes2.Get("Text.Soft"), TextWrapping = TextWrapping.Wrap });
@@ -69,7 +69,7 @@ public sealed class NetDnsPage : UserControl
         custom.Children.Add(v4);
         custom.Children.Add(Layout.Muted("IPv6 servers (optional; empty keeps IPv6 automatic)", 12));
         custom.Children.Add(v6);
-        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Brushes2.Muted, Margin = new Thickness(0, 6, 0, 0) };
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Brushes2.Muted, Margin = new Thickness(0, 6, 0, 0), Text = "Use the servers the router or ISP hands out (usually the router itself)." };
         var includeV6 = new CheckBox { Content = "Also set IPv6 servers", IsChecked = a.Ipv6Enabled == true, IsEnabled = a.Ipv6Enabled == true, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
         combo.SelectionChanged += (_, _) =>
         {
@@ -131,6 +131,41 @@ public sealed class NetDnsPage : UserControl
             await LoadAsync(true);
     }
 
+    private static UIElement CacheView(List<DnsCacheEntry> entries)
+    {
+        if (entries.Count == 0) return Layout.Empty("The DNS cache is empty.", "\uE774");
+        var sp = new StackPanel();
+        var list = new StackPanel();
+        var count = Layout.Muted("", 12);
+        const int most = 200;
+        void Fill(string filter)
+        {
+            list.Children.Clear();
+            var shown = entries.Where(e => $"{e.Name} {e.Data} {e.Type}".Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+            count.Text = shown.Count > most ? $"First {most} of {shown.Count} entries" : $"{shown.Count} entries";
+            foreach (var e in shown.Take(most))
+            {
+                var g = new Grid { Margin = new Thickness(16, 6, 16, 6) };
+                foreach (var w in new[] { new GridLength(3, GridUnitType.Star), new GridLength(70), new GridLength(3, GridUnitType.Star), new GridLength(90) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+                string[] cells = [e.Name, e.Type, e.Found ? e.Data : "No such name", e.SecondsLeft >= 3600 ? $"{e.SecondsLeft / 3600} h left" : e.SecondsLeft >= 60 ? $"{e.SecondsLeft / 60} min left" : $"{e.SecondsLeft} s left"];
+                for (var c = 0; c < 4; c++)
+                {
+                    var t = new TextBlock { Text = cells[c], FontSize = 12.5, Foreground = c == 0 ? Brushes2.Get("Text") : Brushes2.Muted, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 12, 0), ToolTip = cells[c] };
+                    Grid.SetColumn(t, c); g.Children.Add(t);
+                }
+                list.Children.Add(Layout.Line(g));
+            }
+        }
+        var search = Layout.SearchBox("Filter names", out var box, 230);
+        box.TextChanged += (_, _) => Fill(box.Text.Trim());
+        sp.Children.Add(Layout.Section("DNS cache", search, 12));
+        sp.Children.Add(Layout.Panel(list));
+        count.Margin = new Thickness(0, 8, 0, 0);
+        sp.Children.Add(count);
+        Fill("");
+        return sp;
+    }
+
     private void BuildTools()
     {
         var output = new StackPanel();
@@ -183,6 +218,14 @@ public sealed class NetDnsPage : UserControl
                 $"{t.Label}: {(t.Stats.AnyReply ? "median " + NetUi.Ms(t.Stats.Median) : "no answer")}",
                 t.Stats.AnyReply ? $"min {NetUi.Ms(t.Stats.Min)} · max {NetUi.Ms(t.Stats.Max)} · {t.Failures} failed of {t.Stats.Sent}" : "The server didn't answer; it may be blocked on this network."))));
             output.Children.Add(Layout.Muted("Each server gets the same queries over UDP, after one warm-up round. Differences of a few ms only affect how quickly a connection starts, not its speed or ping. Your router (if it's your current DNS) answers from its own cache.", 11.5));
+        });
+        Add("Show DNS cache", "The names Windows looked up recently. Read-only; nothing is saved or sent.", async () =>
+        {
+            output.Children.Clear();
+            output.Children.Add(NetUi.Loading("Reading the cache…"));
+            var entries = await DnsCache.ReadAsync();
+            output.Children.Clear();
+            output.Children.Add(CacheView(entries));
         });
         _tools.Children.Add(row);
         _tools.Children.Add(output);

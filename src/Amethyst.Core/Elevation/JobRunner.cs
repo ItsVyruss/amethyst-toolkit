@@ -39,6 +39,10 @@ public static class JobRunner
                     foreach (var id in t.Apply) result.Results.Add(Find(id, out var tw) ? engine.Apply(tw!) : Missing(id));
                     break;
                 }
+                case ServiceJob s:
+                    foreach (var (name, start) in s.Set) result.Results.Add(Services.ServiceManager.SetStart(name, start));
+                    foreach (var name in s.Restore) result.Results.Add(Services.ServiceManager.Restore(name));
+                    break;
                 case ActionJob a:
                     result.Results.Add(Find(a.TweakId, out var action)
                         ? await new TweakEngine(registry).RunActionAsync(action!, ct)

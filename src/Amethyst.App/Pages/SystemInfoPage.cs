@@ -21,10 +21,7 @@ public sealed class SystemInfoPage : UserControl
             body.Children.Add(Layout.Empty("Reading this PC…", "\uE895"));
             _info = await Task.Run(SystemInfoService.Collect);
             body.Children.Clear();
-            var rows = Rows(_info).ToList();
-            var panel = new StackPanel();
-            for (var i = 0; i < rows.Count; i++) panel.Children.Add(Layout.Row(rows[i].Label, rows[i].Value, i == rows.Count - 1));
-            body.Children.Add(Layout.Panel(panel));
+            body.Children.Add(Layout.Facts(Rows(_info).ToList()));
         };
     }
 
@@ -36,6 +33,8 @@ public sealed class SystemInfoPage : UserControl
         yield return ("Processor", s.Cpu);
         yield return ("Cores / threads", $"{s.Cores} / {s.Threads}");
         yield return ("Memory", Maintenance.FormatBytes(s.MemoryBytes));
+        foreach (var d in System.IO.DriveInfo.GetDrives().Where(d => d is { DriveType: System.IO.DriveType.Fixed, IsReady: true }))
+            yield return ("Drive " + d.Name.TrimEnd('\\'), $"{Maintenance.FormatBytes(d.AvailableFreeSpace)} free of {Maintenance.FormatBytes(d.TotalSize)} ({d.DriveFormat})");
         foreach (var g in s.Gpus)
             yield return ("Graphics", $"{g.Name}\nDriver {g.DriverVersion}{(g.NvidiaVersion != null ? $" (NVIDIA {g.NvidiaVersion})" : "")}");
         yield return ("Motherboard", s.Motherboard);

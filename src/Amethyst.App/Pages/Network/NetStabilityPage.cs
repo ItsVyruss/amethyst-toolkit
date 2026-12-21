@@ -37,7 +37,7 @@ public sealed class NetStabilityPage : UserControl
         var first = true;
         foreach (var a in adapters)
         {
-            _body.Children.Add(Layout.Section($"{a.Name} · {a.KindLabel} · {a.Description}", first ? 0 : Layout.SectionGap));
+            _body.Children.Add(Layout.Section($"{a.Label} · {a.Description}", first ? 0 : Layout.SectionGap));
             first = false;
             var findings = NetworkStability.Assess(a, s);
             if (a.Kind == ConnectionKind.WiFi && s.WifiPowerAc is > 0)

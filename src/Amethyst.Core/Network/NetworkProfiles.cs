@@ -126,6 +126,25 @@ public static class NetworkProfiles
     public static void SaveCustom(CustomProfile profile) => Json.Save(CustomFile, profile);
 
     /// <summary>
+    /// Reads a Custom profile from a file. Only the kinds of setting a Custom profile can hold are accepted, and
+    /// nothing is applied: preview then checks every value against this PC's adapters and drivers.
+    /// </summary>
+    public static CustomProfile ImportCustom(string path)
+    {
+        if (new FileInfo(path).Length > 1024 * 1024) throw new InvalidDataException("The file is too large to be a network profile.");
+        CustomProfile? p;
+        try { p = System.Text.Json.JsonSerializer.Deserialize<CustomProfile>(File.ReadAllText(path), Json.Options); }
+        catch (System.Text.Json.JsonException) { throw new InvalidDataException("The file isn't an Amethyst network profile."); }
+        if (p?.Values is not { Count: > 0 }) throw new InvalidDataException("The file isn't an Amethyst network profile, or it is empty.");
+        foreach (var v in p.Values)
+            if (v?.Target?.Key == null || v.Value == null || v.Title == null || v.AdapterDescription == null
+                || v.Target.Kind is not (NetSettingKind.AdapterProperty or NetSettingKind.PowerOff or NetSettingKind.TcpGlobal or NetSettingKind.OffloadGlobal or NetSettingKind.WifiPowerSaving)
+                || v.Target.IsPerAdapter != (v.Target.Kind is NetSettingKind.AdapterProperty or NetSettingKind.PowerOff))
+                throw new InvalidDataException("The file holds a setting a network profile can't contain, so it was not imported.");
+        return p;
+    }
+
+    /// <summary>
     /// Captures the current value of every setting Amethyst knows (adapter properties it has an explanation for and the
     /// TCP/IP and power-plan settings) as the Custom profile. DNS, IPv6 and network profile are left out: they belong to
     /// a particular network, not a tuning.

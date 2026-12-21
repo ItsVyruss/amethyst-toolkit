@@ -13,12 +13,12 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: 232 px, or 60 px when collapsed to icons -->
-        <Border x:Name="Sidebar" Width="232" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
+        <!-- Sidebar: 224 px, or 56 px when collapsed to icons -->
+        <Border x:Name="Sidebar" Width="236" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" Height="56">
-                    <StackPanel x:Name="Brand" Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
-                        <Viewbox Width="20" Height="20">
+                <Grid DockPanel.Dock="Top" Height="48">
+                    <StackPanel x:Name="Brand" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                        <Viewbox Width="18" Height="18">
                             <Canvas Width="32" Height="32">
                                 <Path Data="M16,2 L26,11 L16,30 L6,11 Z" Fill="#5B32B8" />
                                 <Path Data="M16,2 L21,11 L11,11 Z" Fill="#E6DCFF" />
@@ -28,77 +28,66 @@
                                 <Path Data="M6,11 L11,11 L16,30 Z" Fill="#7647E6" />
                             </Canvas>
                         </Viewbox>
-                        <TextBlock x:Name="BrandText" FontSize="14.5" Margin="10,0,0,1" VerticalAlignment="Center">
+                        <TextBlock FontSize="13.5" Margin="10,0,0,1" VerticalAlignment="Center">
                             <Run Text="Amethyst" FontWeight="SemiBold" Foreground="{StaticResource Text.Strong}" /><Run Text=" Toolkit" Foreground="{StaticResource Text.Muted}" />
                         </TextBlock>
                     </StackPanel>
-                    <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,11,0" Width="30" Height="30"
+                    <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,10,0" Width="28" Height="28"
                             Content="&#xE76B;" ToolTip="Collapse sidebar" Click="Collapse_Click" />
                 </Grid>
 
-                <!-- Application: always within reach at the bottom -->
-                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,8,0,10">
-                    <StackPanel>
-                        <StackPanel x:Name="NavBottom" />
-                        <TextBlock x:Name="VersionText" Style="{StaticResource Eyebrow}" FontWeight="Normal" Margin="22,8,0,0" />
-                    </StackPanel>
-                </Border>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="NavPanel" Margin="0,0,0,12" />
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-
-        <!-- Top bar and page -->
-        <DockPanel Grid.Column="1">
-            <Border DockPanel.Dock="Top" Height="56" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="32,0,16,0">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border x:Name="StatusPanel" Style="{StaticResource Pill}" Padding="10,0" Height="28" Margin="0,0,10,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Text.Muted}" Margin="0,1,8,0" />
-                                <TextBlock x:Name="StatusText" Foreground="{StaticResource Text.Soft}" FontSize="12" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-                        <Grid>
-                            <Button x:Name="NotifyButton" Style="{StaticResource IconButton}" Content="&#xEA8F;" ToolTip="Notifications" Click="Notify_Click" />
-                            <Ellipse x:Name="NotifyDot" Width="7" Height="7" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,7,0"
-                                     IsHitTestVisible="False" Visibility="Collapsed" />
-                        </Grid>
-                    </StackPanel>
-                    <!-- Looks like a field; opens the search panel -->
-                    <Button x:Name="SearchButton" HorizontalAlignment="Left" VerticalAlignment="Center" Width="460" Height="34" Cursor="IBeam" Click="SearchButton_Click"
-                            FocusVisualStyle="{x:Null}" ToolTip="Search everything (Ctrl+K)">
+                <!-- Looks like a field; opens the search panel -->
+                <Grid DockPanel.Dock="Top" Margin="0,2,0,12">
+                    <Button x:Name="SearchField" Margin="10,0" Height="30" Cursor="IBeam" Click="SearchButton_Click" FocusVisualStyle="{x:Null}" ToolTip="Search pages, tweaks, playbooks, GPU profiles and BIOS settings (Ctrl+K)"
+                            AutomationProperties.Name="Search">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="{StaticResource Bg.Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="12,0,8,0">
+                                <Border x:Name="Bd" Background="{StaticResource Bg.Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="9,0,9,0">
                                     <DockPanel VerticalAlignment="Center">
-                                        <Border DockPanel.Dock="Right" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="3" Padding="6,1,6,2">
-                                            <TextBlock Text="Ctrl K" FontSize="10.5" Foreground="{StaticResource Text.Muted}" />
-                                        </Border>
-                                        <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text.Muted}" Margin="0,0,10,0" />
-                                        <TextBlock Text="Search pages, tweaks, network, playbooks, GPU profiles, BIOS…" Foreground="{StaticResource Text.Muted}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock DockPanel.Dock="Right" Text="Ctrl K" FontSize="11" Foreground="{StaticResource Text.Muted}" VerticalAlignment="Center" />
+                                        <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text.Muted}" Margin="0,0,9,0" />
+                                        <TextBlock Text="Search" Foreground="{StaticResource Text.Muted}" FontSize="12.5" />
                                     </DockPanel>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
-                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
                                     </Trigger>
                                     <Trigger Property="IsKeyboardFocused" Value="True">
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent.Text}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
-                </DockPanel>
-            </Border>
+                    <Button x:Name="SearchIcon" Style="{StaticResource IconButton}" Content="&#xE721;" Width="40" Height="30" HorizontalAlignment="Center" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" Visibility="Collapsed" />
+                </Grid>
 
-            <!-- Update notice under the top bar, only while an update is available -->
-            <Border x:Name="UpdateBadge" DockPanel.Dock="Top" Background="{StaticResource Accent.Bg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
-                    Padding="32,8,16,8" Visibility="Collapsed">
+                <!-- The app itself: always within reach at the bottom -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,6,0,6">
+                    <StackPanel>
+                        <StackPanel x:Name="NavBottom" />
+                        <Grid Height="32">
+                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Text.Muted}" FontSize="11.5" Margin="20,0,0,0" VerticalAlignment="Center" />
+                            <Grid x:Name="NotifyHost" HorizontalAlignment="Right" Margin="0,0,10,0">
+                                <Button x:Name="NotifyButton" Style="{StaticResource IconButton}" Width="28" Height="28" Content="&#xEA8F;" ToolTip="Notifications" Click="Notify_Click" />
+                                <Ellipse x:Name="NotifyDot" Width="6" Height="6" Fill="{StaticResource Accent.Text}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"
+                                         IsHitTestVisible="False" Visibility="Collapsed" />
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel x:Name="NavPanel" Margin="0,0,0,12" />
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="1">
+            <!-- Update notice, only while an update is available -->
+            <Border x:Name="UpdateBadge" DockPanel.Dock="Top" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
+                    Padding="28,7,16,7" Visibility="Collapsed">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Secondary}" MinHeight="28" Content="View update" Click="UpdateBadge_Click" VerticalAlignment="Center" />
                     <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent.Text}" Margin="0,0,10,0" />
@@ -106,11 +95,16 @@
                 </DockPanel>
             </Border>
 
+            <!-- The area's pages -->
+            <Border x:Name="TabStrip" DockPanel.Dock="Top" Height="48" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="18,0,0,0" />
+            </Border>
+
             <ContentControl x:Name="PageHost" Focusable="False" />
         </DockPanel>
 
         <!-- Notifications -->
-        <Popup x:Name="NotifyPopup" PlacementTarget="{Binding ElementName=NotifyButton}" Placement="Bottom" HorizontalOffset="-336" VerticalOffset="8"
+        <Popup x:Name="NotifyPopup" PlacementTarget="{Binding ElementName=NotifyButton}" Placement="Right" HorizontalOffset="12" VerticalOffset="0"
                StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
             <Border Width="370" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="6" Padding="0,10">
                 <StackPanel x:Name="NotifyList" />

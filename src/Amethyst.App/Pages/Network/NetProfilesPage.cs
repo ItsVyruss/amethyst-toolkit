@@ -44,15 +44,43 @@ public sealed class NetProfilesPage : UserControl
             g.Children.Add(text);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             if (p.Id == NetProfile.Custom)
+            {
+                buttons.Children.Add(Layout.Button("Import", "Ghost", (_, _) => ImportCustom(), "Read a Custom profile from a file. Nothing is applied."));
+                if (custom != null) buttons.Children.Add(Layout.Button("Export", "Ghost", (_, _) => ExportCustom(custom), "Save the Custom profile to a file"));
                 buttons.Children.Add(Layout.Button("Save current", "Secondary", async (_, _) => await SaveCustomAsync(), "Save the current values of every known setting as your Custom profile"));
+            }
             var profile = p.Id;
-            var preview = Layout.Button("Preview", "Primary", async (_, _) => await PreviewAsync(profile), "See exactly what would change on this PC");
+            var preview = Layout.Button("Preview", "Secondary", async (_, _) => await PreviewAsync(profile), "See exactly what would change on this PC");
             preview.IsEnabled = p.Id != NetProfile.Custom || custom != null;
             buttons.Children.Add(preview);
             Grid.SetColumn(buttons, 1);
             g.Children.Add(buttons);
             _cards.Children.Add(new Border { Style = (Style)FindResource("Panel"), Margin = new Thickness(0, 0, 0, 10), Child = g });
         }
+    }
+
+    private const string FileFilter = "Amethyst network profile (*.json)|*.json";
+
+    private void ImportCustom()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = FileFilter, Title = "Import a Custom network profile" };
+        if (d.ShowDialog(_main) != true) return;
+        try
+        {
+            var p = NetworkProfiles.ImportCustom(d.FileName);
+            if (NetworkProfiles.LoadCustom() is { } existing && !Dialog.Confirm(_main, "Replace the saved Custom profile?", $"The one saved {existing.Saved:g} is replaced with the file's {p.Values.Count} settings. Nothing is applied until you preview and confirm it.", "Replace")) return;
+            NetworkProfiles.SaveCustom(p);
+            BuildCards();
+        }
+        catch (Exception ex) { Dialog.Show(_main, "The profile wasn't imported", ex.Message, DialogKind.Error); }
+    }
+
+    private void ExportCustom(CustomProfile profile)
+    {
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = FileFilter, FileName = "Amethyst network profile.json", Title = "Export the Custom network profile" };
+        if (d.ShowDialog(_main) != true) return;
+        try { Amethyst.Core.Infrastructure.Json.Save(d.FileName, profile); }
+        catch (Exception ex) { Dialog.Show(_main, "The profile couldn't be exported", ex.Message, DialogKind.Error); }
     }
 
     private async Task SaveCustomAsync()

@@ -155,13 +155,16 @@ public sealed class NvidiaPage : UserControl
         {
             var border = new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 10, 16, 10) };
             var sp = new StackPanel();
-            var cb = new CheckBox { IsChecked = true, Content = new TextBlock { Text = p.Name + (p.IsBaseProfile ? "  (global: affects every game)" : ""), Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold } };
+            var cb = new CheckBox { IsChecked = true, Content = new TextBlock { Text = p.Name, Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold } };
             var name = p.Name;
             cb.Click += (_, _) => { if (cb.IsChecked == true) _selected.Add(name); else _selected.Remove(name); };
             sp.Children.Add(cb);
             sp.Children.Add(new TextBlock
             {
-                Text = (p.Executables.Count > 0 ? "Programs: " + string.Join(", ", p.Executables) + "  ·  " : "") + $"{p.Settings.Count} setting(s)",
+                Text = (p.IsBaseProfile ? "Global: changes the driver's settings for every game and program that has no setting of its own."
+                    : p.Executables.Count > 0 ? "Only these programs: " + string.Join(", ", p.Executables) + "." : "Only the programs NVIDIA lists in this profile.")
+                    + $" {p.Settings.Count} setting{(p.Settings.Count == 1 ? "" : "s")}."
+                    + (p.Settings.Count(s => string.IsNullOrWhiteSpace(s.Name)) is > 0 and var unnamed ? $" {unnamed} {(unnamed == 1 ? "has" : "have")} no public name, so what {(unnamed == 1 ? "it does" : "they do")} isn't documented." : ""),
                 Foreground = Brushes2.Muted, FontSize = 12, Margin = new Thickness(24, 2, 0, 0), TextWrapping = TextWrapping.Wrap,
             });
             var toggle = new System.Windows.Controls.Primitives.ToggleButton { Style = (Style)FindResource("DetailsToggle"), Content = "Settings", Margin = new Thickness(24, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
@@ -191,7 +194,7 @@ public sealed class NvidiaPage : UserControl
                 if (mono) t.FontFamily = (System.Windows.Media.FontFamily)Application.Current.Resources["Font.Mono"];
                 Grid.SetRow(t, row); Grid.SetColumn(t, col); grid.Children.Add(t);
             }
-            Cell(string.IsNullOrWhiteSpace(s.Name) ? "(unnamed setting)" : s.Name.Trim(), 0);
+            Cell(string.IsNullOrWhiteSpace(s.Name) ? "No public name" : s.Name.Trim(), 0);
             Cell($"0x{s.Id:X8}", 1, true);
             Cell(s.DisplayValue, 2, true);
             row++;

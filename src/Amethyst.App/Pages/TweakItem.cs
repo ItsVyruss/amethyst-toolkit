@@ -32,7 +32,7 @@ public sealed class TweakItem : Observable
     /// <summary>A retired tweak this PC still has from the Toolkit: listed so it can be undone.</summary>
     public bool ShowRetired => IsRetired && IsApplied && HasBackup;
     public string RiskText => Tweak.Risk.ToString().ToUpperInvariant();
-    public string RiskLabel => Tweak.Risk == Risk.Advanced ? "Advanced" : "Moderate risk";
+    public string RiskLabel => Tweak.Risk == Risk.Advanced ? "High risk" : "Moderate risk";
     public bool ShowRisk => Tweak.Risk != Risk.Safe;
     public string ImpactText => string.IsNullOrWhiteSpace(Tweak.Impact) ? "None noted." : Tweak.Impact;
 
@@ -96,7 +96,7 @@ public sealed class TweakItem : Observable
             _state = value;
             _desired = IsApplied;
             Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle)); Raise(nameof(CompatibilityText));
-            Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow));
+            Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow)); Raise(nameof(ShowRecommended)); Raise(nameof(UndoText));
         }
     }
 
@@ -107,13 +107,39 @@ public sealed class TweakItem : Observable
         {
             // A retired tweak can be switched off (undone) but never on.
             if (IsRetired && value && !IsApplied) { Raise(); return; }
-            if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); PendingChanged?.Invoke(); }
+            if (Set(ref _desired, value)) { Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(ShowRecommended)); PendingChanged?.Invoke(); }
         }
     }
 
-    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(DetailsLabel)); } }
+    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(Chevron)); } }
 
-    public string DetailsLabel => _expanded ? "Hide details" : "Details";
+    public string Chevron => _expanded ? "\uE70D" : "\uE76C";
+
+    /// <summary>"Recommended" next to the name, only while there is something to do about it.</summary>
+    public bool ShowRecommended => TweakRunner.IsTodo(Tweak, _state) && !IsPending;
+
+    // ---------- Audit ----------
+
+    public string EvidenceText => Tweak.Audit switch
+    {
+        AuditClass.Verified => "Verified: Windows has this setting and it does what is described.",
+        AuditClass.Situational => "Valid, but only useful on some PCs or for some people.",
+        AuditClass.Unverified => "Unverified: no reliable source confirms the effect on current Windows, so it is never recommended.",
+        AuditClass.Redundant => "Unnecessary: Windows already behaves this way.",
+        AuditClass.Obsolete => "Obsolete: it belongs to something Windows no longer has.",
+        AuditClass.Unsupported => "Unsupported: this Windows version ignores it.",
+        AuditClass.Harmful => "Potentially harmful.",
+        _ => "",
+    };
+    public string TechnicalText => Tweak.Technical ?? "";
+    public bool HasTechnical => TechnicalText.Length > 0;
+    public string EffectText => Tweak.Effect ?? "";
+    public bool HasEffect => EffectText.Length > 0;
+    public bool HasSource => !string.IsNullOrEmpty(Tweak.Source);
+    public string UndoText => IsAction ? "This is a one-time action. It can't be undone."
+        : HasBackup ? "The original values are saved, so it can be restored exactly."
+        : IsApplied ? "Amethyst didn't apply this, so it has no original values. Reverting sets the Windows defaults instead."
+        : "The original values are saved before anything is changed, so it can be restored exactly.";
 
     /// <summary>"Apply now" / "Revert now" in the details: act on this one tweak immediately.</summary>
     public bool CanApplyNow => IsToggle && CanToggle && !IsApplied;
@@ -129,12 +155,12 @@ public sealed class TweakItem : Observable
 
     public string StatusText => IsPending
         ? (_desired ? "Will apply" : "Will undo")
-        : IsRetired && IsApplied ? "Removed from Amethyst: undo recommended"
+        : IsRetired && IsApplied ? "No longer offered"
         : _state.Status switch
         {
             TweakStatus.Applied => "Applied",
             TweakStatus.Partial => "Partly applied",
-            TweakStatus.Unavailable => "Unsupported",
+            TweakStatus.Unavailable => "Not available",
             TweakStatus.Error => "Couldn't read",
             _ => IsAction ? "" : "Not applied",
         };

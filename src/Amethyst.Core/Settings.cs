@@ -15,6 +15,8 @@ public sealed class AppSettings
     public string? ScewinPath { get; set; }
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
+    /// <summary>"auto" (while a full-screen game runs), "on" or "off". See <see cref="Diagnostics.QuietMode"/>.</summary>
+    public string GamingMode { get; set; } = "auto";
     /// <summary>GPU Driver Debloater choices, shared by both of its sections.</summary>
     public GpuDebloatPreferences GpuDebloat { get; set; } = new();
 

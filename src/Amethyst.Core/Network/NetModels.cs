@@ -105,6 +105,8 @@ public sealed class NetAdapterInfo
 
     [JsonIgnore] public DnsConfig Dns => new(!DnsV4Static, DnsV4Static ? DnsV4 : [], !DnsV6Static, DnsV6Static ? DnsV6 : []);
 
+    /// <summary>The adapter's name, with its kind when the name doesn't already say it.</summary>
+    [JsonIgnore] public string Label => Name.Contains(KindLabel, StringComparison.OrdinalIgnoreCase) ? Name : $"{Name} · {KindLabel}";
     [JsonIgnore] public string KindLabel => Kind switch { ConnectionKind.Ethernet => "Ethernet", ConnectionKind.WiFi => "Wi-Fi", _ => "Other" };
 
     public static string FormatSpeed(long bps) => bps switch

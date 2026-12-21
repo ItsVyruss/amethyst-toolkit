@@ -1,27 +1,28 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:Amethyst.App">
-    <!-- Design system (0.3). Charcoal neutrals in four surface steps, one amethyst accent for actions, selection
-         and focus, restrained status colours. Flat surfaces separated by 1 px borders; no gradients, glass or glow.
-         Spacing is a 4 px grid: 4 / 8 / 12 / 16 / 24 / 32. Controls are 32 px tall (36 px in the sidebar). -->
+    <!-- Design system (0.5). Near-black neutrals with a slight violet cast in four surface steps, one amethyst accent
+         kept for the main action, selection and focus, restrained status colours. Flat surfaces separated by 1 px borders; no gradients, glass or glow.
+         Spacing is a 4 px grid: 4 / 8 / 12 / 16 / 24 / 32. Controls are 32 px tall (34 px in the sidebar). -->
 
     <!-- ===== Palette ===== -->
-    <Color x:Key="Ink950">#0B0B0E</Color>   <!-- sidebar, title bar -->
-    <Color x:Key="Ink925">#101014</Color>   <!-- content background -->
-    <Color x:Key="Ink900">#0D0D11</Color>   <!-- inputs (recessed) -->
-    <Color x:Key="Ink850">#16161B</Color>   <!-- panels -->
-    <Color x:Key="Ink800">#1D1D23</Color>   <!-- raised: popups, dialogs, selected rows -->
-    <Color x:Key="Ink700">#24242B</Color>   <!-- hover -->
-    <Color x:Key="Ink600">#2A2A32</Color>   <!-- borders -->
-    <Color x:Key="Ink500">#3A3A44</Color>   <!-- strong borders, scrollbars, inactive tracks -->
-    <Color x:Key="Mist400">#8B8B96</Color>
-    <Color x:Key="Mist300">#ABABB5</Color>
-    <Color x:Key="Mist200">#D9D9DF</Color>
-    <Color x:Key="Mist100">#F3F3F6</Color>
-    <Color x:Key="Amethyst300">#C7B2FF</Color>
+    <Color x:Key="Ink950">#0A090D</Color>   <!-- sidebar, title bar -->
+    <Color x:Key="Ink925">#0E0D12</Color>   <!-- content background -->
+    <Color x:Key="Ink900">#0B0A0F</Color>   <!-- inputs (recessed) -->
+    <Color x:Key="Ink850">#15131B</Color>   <!-- panels -->
+    <Color x:Key="Ink800">#1E1B27</Color>   <!-- raised: popups, dialogs, selected rows -->
+    <Color x:Key="Ink700">#252131</Color>   <!-- hover -->
+    <Color x:Key="Ink600">#282434</Color>   <!-- borders -->
+    <Color x:Key="Ink500">#3B354C</Color>   <!-- strong borders, scrollbars, inactive tracks -->
+    <Color x:Key="Mist400">#918D9F</Color>
+    <Color x:Key="Mist300">#AFABBB</Color>
+    <Color x:Key="Mist200">#D8D5E0</Color>
+    <Color x:Key="Mist100">#F2F0F7</Color>
+    <Color x:Key="Amethyst300">#BFA8F5</Color>
     <Color x:Key="Amethyst400">#A98BFA</Color>
-    <Color x:Key="Amethyst500">#8B5CF6</Color>
-    <Color x:Key="Amethyst600">#7647E6</Color>
+    <Color x:Key="Amethyst500">#7C52DE</Color>
+    <Color x:Key="Amethyst600">#6B42CC</Color>
+    <Color x:Key="Amethyst700">#5A3BA6</Color>   <!-- switches and ticks: on, without shouting -->
     <Color x:Key="Amethyst900">#221A38</Color>
 
     <SolidColorBrush x:Key="Bg.Sidebar" Color="{StaticResource Ink950}" />
@@ -38,6 +39,7 @@
     <SolidColorBrush x:Key="Text.Soft" Color="{StaticResource Mist300}" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource Amethyst500}" />
     <SolidColorBrush x:Key="Accent.Hover" Color="{StaticResource Amethyst600}" />
+    <SolidColorBrush x:Key="Accent.On" Color="{StaticResource Amethyst700}" />
     <SolidColorBrush x:Key="Accent.Text" Color="{StaticResource Amethyst300}" />
     <SolidColorBrush x:Key="Accent.Dim" Color="{StaticResource Amethyst900}" />
     <SolidColorBrush x:Key="Status.Ok" Color="#45B482" />
@@ -47,7 +49,7 @@
     <SolidColorBrush x:Key="Status.Ok.Bg" Color="#1A45B482" />
     <SolidColorBrush x:Key="Status.Warn.Bg" Color="#1AD6A548" />
     <SolidColorBrush x:Key="Status.Bad.Bg" Color="#1AE2646E" />
-    <SolidColorBrush x:Key="Accent.Bg" Color="#1F8B5CF6" />
+    <SolidColorBrush x:Key="Accent.Bg" Color="#1F7C52DE" />
     <SolidColorBrush x:Key="Neutral.Bg" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="Overlay" Color="#B8060608" />
 
@@ -95,7 +97,7 @@
         <Setter Property="Background" Value="{StaticResource Bg.Surface}" />
         <Setter Property="BorderBrush" Value="{StaticResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="5" />
     </Style>
     <!-- Outlined label (risk level etc.) -->
     <Style x:Key="Tag" TargetType="Border">
@@ -208,7 +210,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border Background="Transparent" Padding="0,4">
-                        <TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                        <TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -223,7 +225,7 @@
         </Setter>
     </Style>
 
-    <!-- Sidebar navigation item: 36 px, icon + label + optional count (Shell.Badge). Active: raised background,
+    <!-- Sidebar navigation item: 34 px, icon + label + optional count (Shell.Badge). Active: raised background,
          3 px accent marker, accent icon. Collapsed sidebar (Shell.Compact): icon only, label as tooltip. -->
     <Style x:Key="NavItem" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
@@ -234,7 +236,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid x:Name="Root" Background="Transparent" Height="36" Margin="8,1">
+                    <Grid x:Name="Root" Background="Transparent" Height="34" Margin="8,1">
                         <Border CornerRadius="4" Background="{StaticResource Bg.Surface}" local:Motion.HoverOpacity="1" />
                         <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" />
                         <Border x:Name="Marker" Width="3" HorizontalAlignment="Left" Margin="0,9" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="0,2,2,0" />
@@ -244,7 +246,7 @@
                                 <TextBlock Text="{Binding (local:Shell.Badge), RelativeSource={RelativeSource TemplatedParent}}" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource Accent.Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="12,0,8,0" />
+                            <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="12,0,4,0" />
                         </DockPanel>
                         <Ellipse x:Name="CompactDot" Width="6" Height="6" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0" Visibility="Collapsed" />
                     </Grid>
@@ -355,11 +357,12 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource Border}" BorderThickness="{TemplateBinding BorderThickness}">
                         <Grid>
                             <Border Background="#FFFFFF" local:Motion.HoverOpacity="0.035" />
                             <ContentPresenter HorizontalAlignment="Stretch" />
@@ -430,6 +433,44 @@
         </Setter>
     </Style>
 
+    <!-- The pages of the current area, under the title bar: 48 px strip, underline marker, optional count (Shell.Badge). -->
+    <Style x:Key="AreaTab" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Focus" CornerRadius="4" Margin="2,8" BorderThickness="1" BorderBrush="Transparent" />
+                        <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
+                            <ContentPresenter VerticalAlignment="Center" />
+                            <TextBlock x:Name="Badge" Text="{Binding (local:Shell.Badge), RelativeSource={RelativeSource TemplatedParent}}" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource Accent.Text}" Margin="7,1,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Border x:Name="Marker" Height="2" Margin="12,0" VerticalAlignment="Bottom" Background="{StaticResource Accent.Text}" Visibility="Hidden" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="local:Shell.Badge" Value="{x:Null}">
+                            <Setter TargetName="Badge" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Focus" Property="BorderBrush" Value="{StaticResource Accent.Text}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Tabs inside a page (underline marker), e.g. the BIOS page's sections -->
     <Style x:Key="PageTab" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
@@ -460,7 +501,7 @@
         </Setter>
     </Style>
 
-    <!-- Toggle switch (CheckBox): 40 × 20 track, generous hit area. -->
+    <!-- Toggle switch (CheckBox): 36 × 18 track, generous hit area. -->
     <Style x:Key="Switch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -468,14 +509,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent" MinWidth="44" MinHeight="24">
-                        <Border x:Name="Track" Width="40" Height="20" CornerRadius="10" Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" />
-                        <Border x:Name="Focus" Width="44" Height="24" CornerRadius="12" BorderBrush="{StaticResource Accent.Text}" BorderThickness="1" Visibility="Collapsed" />
-                        <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{StaticResource Text.Muted}" HorizontalAlignment="Left" Margin="6,0,0,0" local:Motion.SlideOnCheck="20" />
+                        <Border x:Name="Track" Width="36" Height="18" CornerRadius="9" Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" />
+                        <Border x:Name="Focus" Width="42" Height="24" CornerRadius="12" BorderBrush="{StaticResource Accent.Text}" BorderThickness="1" Visibility="Collapsed" />
+                        <Ellipse x:Name="Knob" Width="10" Height="10" Fill="{StaticResource Text.Muted}" HorizontalAlignment="Left" Margin="8,0,0,0" local:Motion.SlideOnCheck="18" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent.On}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Accent.On}" />
                             <Setter TargetName="Knob" Property="Fill" Value="White" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -518,8 +559,8 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}" />
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent.On}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent.On}" />
                             <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -538,6 +579,26 @@
     </Style>
 
     <!-- "Details" disclosure -->
+    <!-- An invisible button around a row's summary, so clicking anywhere on it opens the details. -->
+    <Style x:Key="RowToggle" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="Transparent">
+                        <ContentPresenter />
+                        <Border x:Name="Focus" CornerRadius="4" BorderBrush="{StaticResource Accent.Text}" BorderThickness="1" Margin="-6,-4,0,-4" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style x:Key="DetailsToggle" TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource Text.Muted}" />
@@ -677,6 +738,24 @@
                 </Setter>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- The bar floats over the content's right margin instead of taking space, so page content lines up with the
+         header whether or not it scrolls. -->
+    <Style TargetType="ScrollViewer">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" CanContentScroll="{TemplateBinding CanContentScroll}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Cursor="Arrow" />
+                        <ScrollBar x:Name="PART_HorizontalScrollBar" Orientation="Horizontal" VerticalAlignment="Bottom" Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}"
+                                   Value="{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}" Cursor="Arrow" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="ProgressBar">

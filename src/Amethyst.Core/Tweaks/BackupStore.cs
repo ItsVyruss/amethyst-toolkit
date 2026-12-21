@@ -6,6 +6,11 @@ namespace Amethyst.Core.Tweaks;
 public sealed class TweakBackup
 {
     public DateTime Captured { get; set; }
+    /// <summary>What captured it: shown with the backup. Empty in backups made before 0.5.0.</summary>
+    public string AppVersion { get; set; } = "";
+    public int WindowsBuild { get; set; }
+    /// <summary>What the tweak was about to write, as text, for the record.</summary>
+    public List<string> Intended { get; set; } = [];
     public List<RegistrySnapshot> Values { get; set; } = [];
 }
 
@@ -25,15 +30,16 @@ public static class BackupStore
 
     public static TweakBackup? Get(string tweakId) => All().GetValueOrDefault(tweakId);
 
-    /// <summary>Stores only if there is no backup yet, so re-applying never replaces the true original.</summary>
-    public static void AddIfMissing(string tweakId, TweakBackup backup)
+    /// <summary>Stores only if there is no backup yet, so re-applying never replaces the true original. False when there was one.</summary>
+    public static bool AddIfMissing(string tweakId, TweakBackup backup)
     {
         lock (Gate)
         {
             var all = Json.Load<Dictionary<string, TweakBackup>>(FilePath) ?? new();
-            if (all.ContainsKey(tweakId)) return;
+            if (all.ContainsKey(tweakId)) return false;
             all[tweakId] = backup;
             Json.Save(FilePath, all);
+            return true;
         }
     }
 

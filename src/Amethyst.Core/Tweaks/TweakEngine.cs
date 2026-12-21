@@ -82,7 +82,11 @@ public sealed class TweakEngine
             return new(tweak.Id, tweak.Name, false, Friendly(ex));
         }
         if (captured.Count > 0)
-            BackupStore.AddIfMissing(tweak.Id, new TweakBackup { Captured = DateTime.Now, Values = captured });
+            BackupStore.AddIfMissing(tweak.Id, new TweakBackup
+            {
+                Captured = DateTime.Now, Values = captured, AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build,
+                Intended = tweak.AllRegistryChanges().Select(c => c.ToString()).ToList(),
+            });
 
         var after = Evaluate(tweak);
         return after.Status == TweakStatus.Applied

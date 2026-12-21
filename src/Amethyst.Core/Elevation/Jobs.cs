@@ -24,6 +24,7 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(GpuDriverInstallJob), "gpuInstall")]
 [JsonDerivedType(typeof(NetworkApplyJob), "networkApply")]
 [JsonDerivedType(typeof(NetworkCommandJob), "networkCommand")]
+[JsonDerivedType(typeof(ServiceJob), "service")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";
@@ -38,6 +39,16 @@ public sealed class TweakJob : OperationJob
 {
     public List<string> Apply { get; set; } = [];
     public List<string> Undo { get; set; } = [];
+}
+
+/// <summary>
+/// Changes how services start, or puts back what they had. The worker looks each service up and decides for itself
+/// whether it may be changed.
+/// </summary>
+public sealed class ServiceJob : OperationJob
+{
+    public Dictionary<string, Services.ServiceStart> Set { get; set; } = [];
+    public List<string> Restore { get; set; } = [];
 }
 
 public sealed class ActionJob : OperationJob

@@ -1,109 +1,124 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Amethyst.Core;
+using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Power;
+using Amethyst.Core.Services;
 using Amethyst.Core.SystemInfo;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Pages;
 
 /// <summary>
-/// The state of this PC at a glance, and what still needs doing. Every count comes from reading the PC: tweaks
-/// through TweakEngine.Evaluate, playbooks through PlaybookExecutor.StatusAsync (registry, services; scheduled tasks
-/// are left Unknown here because reading them starts a process). Nothing is assumed from what was clicked, and
-/// nothing is re-read until the page is opened again or Refresh is used.
+/// This PC at a glance, what Amethyst has changed, and what still needs doing. Every number is read from the PC when
+/// the page opens or Refresh is used, never remembered or polled, and there is no overall score.
 /// </summary>
 public sealed class DashboardPage : UserControl
 {
+    private const int RecommendedShown = 6;
+
     private readonly MainWindow _main;
     private readonly StackPanel _body;
     private readonly TextBlock _subtitle;
     private int _generation;
     private List<(Tweak Tweak, TweakState State)> _rows = [];
+    private StackPanel _playbookRows = new();
 
-    private const int RecommendedShown = 6;
+    private sealed record Area(string Title, string CategoryId, string Page, List<(Tweak Tweak, TweakState State)> Rows);
 
-    private sealed record Area(string Title, string? CategoryId, string Page, List<(Tweak Tweak, TweakState State)> Rows);
+    private sealed record Reading(List<Area> Areas, SystemSummary Info, PowerPlan? Plan, List<PlaybookEntry> Playbooks, IReadOnlyList<OperationRecord> Recent,
+        (ulong Used, ulong Total)? Memory, string Drive, Dictionary<string, TweakBackup> Backups, int ServiceBackups, List<HealthCheck> Health, string Profile);
 
     public DashboardPage(MainWindow main)
     {
         _main = main;
         var (root, body, actions) = Layout.Page("Dashboard", "Reading this PC…");
-        _subtitle = (TextBlock)((StackPanel)((DockPanel)root.Children[0]).Children[1]).Children[1];
+        _subtitle = Layout.DescriptionOf(root);
         _body = body;
-        actions.Children.Add(Layout.Button("Refresh", "Secondary", (_, _) => Refresh(), "Read the PC again", ""));
+        actions.Children.Add(Layout.Button("Refresh", "Secondary", (_, _) => Refresh(), "Read the PC again", "\uE72C"));
         Content = root;
-        _body.Children.Add(Skeleton());
+        foreach (var height in new[] { 148, 76, 280 })
+            _body.Children.Add(new Border { Style = (Style)FindResource("Panel"), Height = height, Margin = new Thickness(0, 0, 0, 16), Opacity = 0.6 });
         Loaded += (_, _) => Refresh();
-    }
-
-    /// <summary>Placeholder blocks in the final layout's shape while the first read runs (typically well under a second).</summary>
-    private static UIElement Skeleton()
-    {
-        var sp = new StackPanel { Opacity = 0.6 };
-        sp.Children.Add(new Border { Style = (Style)Application.Current.Resources["Panel"], Height = 112 });
-        var tiles = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 12, -6, 0) };
-        for (var i = 0; i < 4; i++) tiles.Children.Add(new Border { Style = (Style)Application.Current.Resources["Panel"], Height = 92, Margin = new Thickness(6, 0, 6, 0) });
-        sp.Children.Add(tiles);
-        return sp;
     }
 
     public async void Refresh()
     {
         var generation = ++_generation;
-        await BundledPlaybooks.Ready; // instant except on a fresh copy's first start
-        var data = await Task.Run(() =>
+        try
         {
-            var engine = new TweakEngine();
-            var areas = new List<Area>();
-            foreach (var cat in MainWindow.TweakCategories())
-            {
-                var rows = cat.Tweaks.Where(t => t.Kind == TweakKind.Toggle && !t.Retired).Select(t => (t, engine.Evaluate(t))).ToList();
-                if (rows.Count > 0) areas.Add(new Area(cat.Title, cat.Id, cat.Group == "app" ? cat.Id : "optimization", rows));
-            }
-            var drive = Path.GetPathRoot(Environment.SystemDirectory) is { } r ? new DriveInfo(r) : null;
-            (long Free, long Total)? disk = null;
-            try { if (drive is { IsReady: true }) disk = (drive.AvailableFreeSpace, drive.TotalSize); } catch (IOException) { }
-            return (Areas: areas, Info: SystemInfoService.Collect(), Plan: PowerService.ActivePlan(), Playbooks: PlaybookLibrary.All(),
-                Recent: OperationHistory.Recent(5), Memory: Native.Memory(), Disk: disk, DriveName: drive?.Name);
-        });
-        if (generation != _generation) return;
-        Render(data.Areas, data.Info, data.Plan, data.Playbooks, data.Recent, data.Memory, data.Disk, data.DriveName);
-        await FillPlaybooksAsync(data.Playbooks, generation);
+            await BundledPlaybooks.Ready; // instant except on a fresh copy's first start
+            var data = await Task.Run(Read);
+            if (generation != _generation) return;
+            Render(data);
+            await FillPlaybooksAsync(data.Playbooks, generation);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Dashboard", ex);
+            if (generation != _generation) return;
+            _subtitle.Text = "This PC couldn't be read.";
+            _body.Children.Clear();
+            _body.Children.Add(Layout.Notice(ex.Message, Tone.Bad));
+        }
     }
 
-    // ---------- Layout ----------
+    private static Reading Read()
+    {
+        var engine = new TweakEngine();
+        var areas = new List<Area>();
+        foreach (var cat in MainWindow.TweakCategories())
+        {
+            var rows = cat.Tweaks.Where(t => t.Kind == TweakKind.Toggle && !t.Retired).Select(t => (t, engine.Evaluate(t))).ToList();
+            if (rows.Count > 0) areas.Add(new Area(cat.Title, cat.Id, cat.Group == "app" ? cat.Id : "optimization", rows));
+        }
+        var states = areas.SelectMany(a => a.Rows).ToDictionary(r => r.Tweak.Id, r => r.State);
+        var applied = states.Values.Count(s => s.Status == TweakStatus.Applied);
+        var drive = "Unknown";
+        try
+        {
+            var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+            drive = $"{d.Name.TrimEnd('\\')} {Maintenance.FormatBytes(d.AvailableFreeSpace)} free of {Maintenance.FormatBytes(d.TotalSize)}";
+        }
+        catch (IOException) { }
+        return new(areas, SystemInfoService.Collect(), PowerService.ActivePlan(), PlaybookLibrary.All(), OperationHistory.Recent(5), Native.Memory(), drive,
+            BackupStore.All(), ServiceBackups.All().Count, HealthChecks.Read(),
+            applied == 0 ? "Windows Default" : TweakProfiles.Detect(states, TweakProfiles.All())?.Name ?? $"Custom ({applied} tweak{(applied == 1 ? "" : "s")})");
+    }
 
-    private StackPanel _playbookRows = new();
-
-    private void Render(List<Area> areas, SystemSummary info, PowerPlan? plan, List<PlaybookEntry> playbooks, IReadOnlyList<OperationRecord> recent,
-        (ulong Used, ulong Total)? memory, (long Free, long Total)? disk, string? driveName)
+    private void Render(Reading d)
     {
         _body.Children.Clear();
-        _rows = areas.SelectMany(a => a.Rows).ToList();
+        _rows = d.Areas.SelectMany(a => a.Rows).ToList();
         var (applied, total, todoCount, attention) = TweakRunner.Count(_rows);
         var todo = _rows.Where(r => TweakRunner.IsTodo(r.Tweak, r.State)).ToList();
-        _main.SetStatus((applied, total, todoCount));
-        _subtitle.Text = $"Read from this PC at {DateTime.Now:t}. Every status is checked against the registry, not remembered.";
+        _main.SetPending(todoCount);
+        _subtitle.Text = $"Read from this PC at {DateTime.Now:t}.";
 
-        _body.Children.Add(StatusBanner(applied, total, todo));
-        _body.Children.Add(Tiles(applied, total, todoCount, attention, playbooks));
+        var gpu = d.Info.Gpus.FirstOrDefault(g => g.NvidiaVersion != null) ?? d.Info.Gpus.FirstOrDefault();
+        _body.Children.Add(Layout.Facts([
+            ("Windows", d.Info.Windows),
+            ("Processor", $"{d.Info.Cpu} ({d.Info.Cores} cores, {d.Info.Threads} threads)"),
+            ("Graphics", gpu == null ? "Not detected" : $"{gpu.Name}, driver {gpu.NvidiaVersion ?? gpu.DriverVersion}"),
+            ("Memory", d.Memory is { } m ? $"{Maintenance.FormatBytes((long)m.Used)} in use of {Maintenance.FormatBytes((long)m.Total)}" : Maintenance.FormatBytes(d.Info.MemoryBytes)),
+            ("System drive", d.Drive),
+            ("Motherboard", d.Info.Motherboard),
+            ("Power plan", d.Plan?.Name ?? "Unknown"),
+            ("Tweak profile", d.Profile),
+            ("Uptime", $"{(int)d.Info.Uptime.TotalDays}d {d.Info.Uptime.Hours}h {d.Info.Uptime.Minutes}m"),
+        ], 112));
 
-        // Left: what to do, then progress by area. Right: this PC, resources, recent activity.
+        _body.Children.Add(StatusStrip(d, applied, total, todoCount));
+
         var left = new StackPanel();
-        var right = new StackPanel();
-
-        var viewAll = new Button { Style = (Style)FindResource("Link"), Content = todo.Count > RecommendedShown ? $"View all {todo.Count}" : "Open Pending Changes" };
-        viewAll.Click += (_, _) => _main.Navigate("pending");
-        left.Children.Add(Layout.Section("Recommended changes", viewAll, 0));
-        if (todo.Count == 0)
-            left.Children.Add(Layout.Empty("Every recommended tweak is applied. Nothing left to do here.", ""));
+        UIElement header = todo.Count == 0 ? LinkTo("Browse all tweaks", "optimization") : TodoActions(todo);
+        left.Children.Add(Layout.Section("Recommended changes", header, 0));
+        if (todo.Count == 0) left.Children.Add(Layout.Empty("Every recommended tweak is applied.", "\uE73E"));
         else
         {
             var list = new StackPanel();
@@ -111,257 +126,195 @@ public sealed class DashboardPage : UserControl
             for (var i = 0; i < shown.Count; i++) list.Children.Add(RecommendationRow(shown[i].Tweak, shown[i].State, i == shown.Count - 1));
             left.Children.Add(Layout.Panel(list));
         }
+        left.Children.Add(Layout.Section("Recent changes", LinkTo("History", "history")));
+        left.Children.Add(d.Recent.Count == 0 ? Layout.Empty("Nothing has been changed yet.", "\uE81C") : Layout.Panel(RecentRows(d.Recent)));
 
-        left.Children.Add(Layout.Section("Optimization by area"));
+        var right = new StackPanel();
+        right.Children.Add(Layout.Section("Checks", LinkTo("Diagnostics", "sysinfo"), 0));
+        right.Children.Add(Layout.Panel(Checks(d.Health, attention)));
+
+        right.Children.Add(Layout.Section("Applied by area"));
         var table = new StackPanel();
-        foreach (var a in areas)
+        foreach (var a in d.Areas)
         {
             var ok = a.Rows.Count(r => r.State.Status == TweakStatus.Applied);
             var n = a.Rows.Count(r => r.State.Status != TweakStatus.Unavailable);
             var rec = a.Rows.Count(r => TweakRunner.IsTodo(r.Tweak, r.State));
             var att = a.Rows.Count(r => r.State.Status is TweakStatus.Partial or TweakStatus.Error);
-            var note = rec > 0 ? ($"{rec} recommended", Tone.Accent) : att > 0 ? ($"{att} need attention", Tone.Warn) : ("Done", Tone.Ok);
-            var page = a.Page;
-            var category = a.CategoryId;
-            table.Children.Add(AreaRow(a.Title, ok, n, $"{ok} / {n}", note.Item1, note.Item2, () =>
+            var note = att > 0 ? ($"{att} need attention", Tone.Warn) : rec > 0 ? ($"{rec} recommended", Tone.Accent) : ("", Tone.Neutral);
+            table.Children.Add(AreaRow(a.Title, $"{ok} of {n}", note.Item1, note.Item2, () =>
             {
-                _main.Navigate(page);
-                if (page == "optimization" && category != null) (_main.PageHost.Content as TweaksPage)?.ShowTweak("category:" + category);
+                _main.Navigate(a.Page);
+                if (a.Page == "optimization") (_main.PageHost.Content as TweaksPage)?.ShowTweak("category:" + a.CategoryId);
             }));
         }
         _playbookRows = new StackPanel();
-        foreach (var p in playbooks)
-            _playbookRows.Children.Add(AreaRow(p.Title, 0, 0, "", "Checking…", Tone.Neutral, () => OpenPlaybook(p.Id)));
-        if (playbooks.Count == 0)
-            _playbookRows.Children.Add(AreaRow("Debloat playbook", 0, 0, "", "None imported", Tone.Neutral, () => _main.Navigate("playbooks")));
+        foreach (var p in d.Playbooks) _playbookRows.Children.Add(AreaRow(p.Title, "", "Checking…", Tone.Neutral, () => OpenPlaybook(p.Id)));
         table.Children.Add(_playbookRows);
-        left.Children.Add(Layout.Panel(table));
+        right.Children.Add(Layout.Panel(table));
 
-        var sys = new StackPanel();
-        var gpu = info.Gpus.FirstOrDefault(g => g.NvidiaVersion != null) ?? info.Gpus.FirstOrDefault();
-        sys.Children.Add(Spec("Processor", info.Cpu, $"{info.Cores} cores, {info.Threads} threads"));
-        sys.Children.Add(Spec("Graphics", gpu == null ? "Not detected" : gpu.Name, gpu?.NvidiaVersion != null ? $"Driver {gpu.NvidiaVersion}" : gpu != null ? $"Driver {gpu.DriverVersion}" : null));
-        sys.Children.Add(Spec("Windows", info.Windows, info.Edition));
-        sys.Children.Add(Spec("Motherboard", Nonempty(info.Motherboard), Nonempty(info.Bios) is var bios && bios != "Unknown" ? "BIOS " + bios : null));
-        sys.Children.Add(Spec("Power plan", plan?.Name ?? "Unknown", null, last: true));
-        var details = new Button { Style = (Style)FindResource("Link"), Content = "System information" };
-        details.Click += (_, _) => _main.Navigate("sysinfo");
-        right.Children.Add(Layout.Section("This PC", details, 0));
-        right.Children.Add(Layout.Panel(sys));
-
-        right.Children.Add(Layout.Section("Resources"));
-        var res = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
-        if (memory is { } m)
-            res.Children.Add(Meter("Memory in use", $"{Maintenance.FormatBytes((long)m.Used)} of {Maintenance.FormatBytes((long)m.Total)}", (double)m.Used / m.Total));
-        else
-            res.Children.Add(Meter("Memory", Maintenance.FormatBytes(info.MemoryBytes), null));
-        if (disk is { } d)
-            res.Children.Add(Meter($"System drive {driveName?.TrimEnd('\\')}", $"{Maintenance.FormatBytes(d.Free)} free of {Maintenance.FormatBytes(d.Total)}", 1 - (double)d.Free / d.Total, top: 14));
-        var up = new TextBlock { Foreground = Brushes2.Muted, FontSize = 12, Margin = new Thickness(0, 14, 0, 0) };
-        up.Inlines.Add(new Run("Uptime  "));
-        up.Inlines.Add(new Run($"{(int)info.Uptime.TotalDays}d {info.Uptime.Hours}h {info.Uptime.Minutes}m") { Foreground = Brushes2.Get("Text") });
-        up.Inlines.Add(new Run("   ·   Read when this page opened"));
-        res.Children.Add(up);
-        right.Children.Add(Layout.Panel(res));
-
-        var history = new Button { Style = (Style)FindResource("Link"), Content = "History & Rollback" };
-        history.Click += (_, _) => _main.Navigate("history");
-        right.Children.Add(Layout.Section("Recent activity", history));
-        right.Children.Add(recent.Count == 0 ? Layout.Empty("Nothing has been changed yet.", "") : Layout.Panel(RecentRows(recent)));
-
-        var columns = Layout.Columns(left, right, 3, 2, 960);
+        var columns = Layout.Columns(left, right, 3, 2, 900);
         columns.Margin = new Thickness(0, Layout.SectionGap, 0, 0);
         _body.Children.Add(columns);
         Motion.Reveal(_body, 120);
     }
 
-    /// <summary>The headline: how many recommended changes remain, with the two ways to act on them.</summary>
-    private Border StatusBanner(int applied, int total, List<(Tweak Tweak, TweakState State)> todo)
+    // ---------- Status ----------
+
+    /// <summary>Four facts in one bar, split by thin lines. Each opens the page behind it.</summary>
+    private Border StatusStrip(Reading d, int applied, int total, int todo)
     {
-        var done = todo.Count == 0;
-        var d = new DockPanel();
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(actions, Dock.Right);
-        if (done)
-        {
-            actions.Children.Add(Layout.Button("View applied tweaks", "Secondary", (_, _) => _main.Navigate("applied")));
-            actions.Children.Add(Layout.Button("Browse all tweaks", "Secondary", (_, _) => _main.Navigate("optimization")));
-        }
-        else
-        {
-            actions.Children.Add(Layout.Button("Review changes", "Secondary", (_, _) => _main.Navigate("pending"), "Open Pending Changes to pick which ones to apply"));
-            var all = Layout.Button($"Apply all {todo.Count}", "Primary", async (s, _) =>
-            {
-                ((Button)s).IsEnabled = false;
-                await TweakRunner.RunAsync(_main, "Dashboard", todo.Select(r => r.Tweak).ToList(), [],
-                    _rows.Where(r => r.State.Status == TweakStatus.Applied).Select(r => r.Tweak.Id));
-                Refresh();
-            }, "Apply every recommended change in one go. You'll see the full list and confirm first.", "");
-            actions.Children.Add(all);
-        }
-        d.Children.Add(actions);
-
-        var icon = new Border
-        {
-            Width = 40, Height = 40, CornerRadius = new CornerRadius(20), Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center,
-            Background = Layout.ToneBackground(done ? Tone.Ok : Tone.Accent),
-            Child = new TextBlock { Text = done ? "" : "", Style = (Style)FindResource("Icon"), FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Layout.ToneBrush(done ? Tone.Ok : Tone.Accent) },
-        };
-        DockPanel.SetDock(icon, Dock.Left);
-        d.Children.Add(icon);
-
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 24, 0) };
-        text.Children.Add(new TextBlock
-        {
-            Text = done ? "Your system is fully optimized." : $"Your system has {todo.Count} recommended change{(todo.Count == 1 ? "" : "s")} remaining.",
-            FontFamily = (FontFamily)FindResource("Font.Display"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Brushes2.Get("Text.Strong"), TextWrapping = TextWrapping.Wrap,
-        });
-        var areas = todo.GroupBy(r => r.Tweak.Category?.Title ?? "").Select(g => $"{g.Key} {g.Count()}").ToList();
-        text.Children.Add(new TextBlock
-        {
-            Text = done ? $"{applied} of {total} tweaks are applied, including every recommended one. New recommendations appear here after an update."
-                        : string.Join("  ·  ", areas.Take(5)) + (areas.Count > 5 ? "  ·  …" : ""),
-            Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap,
-        });
-        var bar = new ProgressBar { Maximum = Math.Max(total, 1), Height = 4, Foreground = done ? Brushes2.Ok : Brushes2.Get("Accent"), ToolTip = $"{applied} of {total} tweaks applied" };
-        Motion.SetProgress(bar, applied);
-        // A star column capped at 520 px keeps the bar left-aligned under the text at any width.
-        var barHost = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-        barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 520 });
-        barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.0001, GridUnitType.Star) });
-        barHost.Children.Add(bar);
-        text.Children.Add(barHost);
-        d.Children.Add(text);
-        return new Border { Style = (Style)FindResource("Panel"), Padding = new Thickness(20, 18, 20, 18), Child = d };
-    }
-
-    /// <summary>Four counts that each open the list behind them. No vanity numbers.</summary>
-    private UIElement Tiles(int applied, int total, int todo, int attention, List<PlaybookEntry> playbooks)
-    {
+        var backups = d.Backups.Count + d.ServiceBackups;
+        var last = d.Backups.Count > 0 ? d.Backups.Values.Max(b => b.Captured) : (DateTime?)null;
         var update = _main.AvailableUpdate;
-        var playbookUpdates = playbooks.Count(p => p.Update != null);
-        var grid = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 12, -6, 0) };
-        grid.SizeChanged += (_, e) => grid.Columns = e.NewSize.Width < 760 ? 2 : 4;
-        grid.Children.Add(Tile("Applied", $"{applied}", $"of {total}", "tweaks in place on this PC", Tone.Ok, () => _main.Navigate("applied")));
-        grid.Children.Add(Tile("Pending", $"{todo}", null, todo == 0 ? "nothing recommended left" : "recommended, not applied yet", todo == 0 ? Tone.Ok : Tone.Accent, () => _main.Navigate("pending")));
-        grid.Children.Add(Tile("Needs attention", $"{attention}", null, attention == 0 ? "no partial or unreadable tweaks" : "partly applied or unreadable", attention == 0 ? Tone.Neutral : Tone.Warn, () =>
+        var playbookUpdates = d.Playbooks.Count(p => p.Update != null);
+        var s = AppSettings.Current;
+        var cells = new[]
         {
-            _main.Navigate("optimization");
-            (_main.PageHost.Content as TweaksPage)?.ShowFilter("attention");
-        }));
-        var updateText = update != null ? $"{update.Version}" : AppSettings.Current.LastUpdateError != null ? "Check failed" : AppSettings.Current.LastUpdateCheck != null ? "Up to date" : "Not checked";
-        var updateSub = update != null ? "Amethyst update available" : $"Amethyst {AppInfo.Version}" + (playbookUpdates > 0 ? $"  ·  {playbookUpdates} playbook update{(playbookUpdates == 1 ? "" : "s")}" : "");
-        grid.Children.Add(Tile("Updates", updateText, null, updateSub, update != null || playbookUpdates > 0 ? Tone.Accent : AppSettings.Current.LastUpdateError != null ? Tone.Warn : Tone.Neutral,
-            () => _main.Navigate(update == null && playbookUpdates > 0 ? "playbooks" : "updates")));
-        return grid;
-    }
-
-    private Button Tile(string label, string value, string? suffix, string caption, Tone tone, Action open)
-    {
-        var sp = new StackPanel();
-        var head = new DockPanel();
-        var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = Layout.ToneBrush(tone), VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(dot, Dock.Right);
-        head.Children.Add(dot);
-        head.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12.5 });
-        sp.Children.Add(head);
-        var v = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        v.Inlines.Add(new Run(value) { FontFamily = (FontFamily)FindResource("Font.Display"), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Brushes2.Get("Text.Strong") });
-        if (suffix != null) v.Inlines.Add(new Run(" " + suffix) { FontSize = 13, Foreground = Brushes2.Muted });
-        sp.Children.Add(v);
-        sp.Children.Add(new TextBlock { Text = caption, Foreground = Brushes2.Muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = caption });
-        var b = new Button { Style = (Style)FindResource("TileButton"), Content = sp, Margin = new Thickness(6, 0, 6, 0), ToolTip = $"Open {label.ToLowerInvariant()}" };
-        System.Windows.Automation.AutomationProperties.SetName(b, $"{label}: {value} {suffix} {caption}");
-        b.Click += (_, _) => open();
-        return b;
-    }
-
-    /// <summary>One area: name, a thin progress bar, the count and what's left. The whole row opens the area.</summary>
-    private Button AreaRow(string title, int done, int total, string count, string note, Tone tone, Action open)
-    {
-        var g = new Grid { Margin = new Thickness(16, 11, 12, 11) };
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 40 });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        g.Children.Add(new TextBlock { Text = title, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), ToolTip = title });
-        var bar = new ProgressBar { Maximum = Math.Max(total, 1), Value = 0, Height = 4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0), Visibility = total > 0 ? Visibility.Visible : Visibility.Hidden,
-            Foreground = tone switch { Tone.Ok => Brushes2.Ok, Tone.Warn => Brushes2.Warn, _ => Brushes2.Get("Accent") } };
-        Motion.SetProgress(bar, done);
-        Grid.SetColumn(bar, 1); g.Children.Add(bar);
-        var c = new TextBlock { Text = count, Foreground = Brushes2.Get("Text"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 16, 0) };
-        Grid.SetColumn(c, 2); g.Children.Add(c);
-        var n = new TextBlock { Text = note, Foreground = Layout.ToneBrush(tone), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Grid.SetColumn(n, 3); g.Children.Add(n);
-        var chevron = new TextBlock { Text = "", Style = (Style)FindResource("Icon"), FontSize = 10, Foreground = Brushes2.Muted };
-        Grid.SetColumn(chevron, 4); g.Children.Add(chevron);
-        var b = new Button { Style = (Style)FindResource("RowButton"), Content = g, ToolTip = $"Open {title}" };
-        System.Windows.Automation.AutomationProperties.SetName(b, title);
-        b.Click += (_, _) => open();
-        return b;
-    }
-
-    private static Border Spec(string label, string value, string? sub, bool last = false)
-    {
-        var g = new Grid { Margin = new Thickness(16, 10, 16, 10) };
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12.5 });
-        var v = new StackPanel();
-        v.Children.Add(new TextBlock { Text = value, Foreground = Brushes2.Get("Text.Strong"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
-        if (!string.IsNullOrWhiteSpace(sub)) v.Children.Add(new TextBlock { Text = sub, Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
-        Grid.SetColumn(v, 1); g.Children.Add(v);
-        return new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = g };
-    }
-
-    private static StackPanel Meter(string label, string value, double? fraction, double top = 0)
-    {
-        var sp = new StackPanel { Margin = new Thickness(0, top, 0, 0) };
-        var head = new DockPanel();
-        var v = new TextBlock { Text = value, Foreground = Brushes2.Get("Text.Strong"), FontSize = 12.5 };
-        DockPanel.SetDock(v, Dock.Right);
-        head.Children.Add(v);
-        head.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12.5 });
-        sp.Children.Add(head);
-        if (fraction is { } f)
+            Cell("Applied tweaks", $"{applied} of {total}", d.Profile, Tone.Neutral, "applied"),
+            Cell("Pending changes", todo.ToString(), todo == 0 ? "Nothing recommended is left" : "Recommended, not applied", todo == 0 ? Tone.Neutral : Tone.Accent, "pending"),
+            Cell("Backups", backups.ToString(), last is { } t ? $"Latest {t:g}" : "Made before the first change", Tone.Neutral, "backups"),
+            Cell("Updates", update?.Version ?? (s.LastUpdateError != null ? "Check failed" : s.LastUpdateCheck != null ? "Up to date" : "Not checked"),
+                update != null ? "Ready to install" : playbookUpdates > 0 ? $"{playbookUpdates} playbook update{(playbookUpdates == 1 ? "" : "s")}" : $"Amethyst {AppInfo.Version}",
+                update != null || playbookUpdates > 0 ? Tone.Accent : s.LastUpdateError != null ? Tone.Warn : Tone.Neutral, update == null && playbookUpdates > 0 ? "playbooks" : "updates"),
+        };
+        var g = new Grid();
+        var shown = 0;
+        void Arrange(double width)
         {
-            var bar = new ProgressBar { Maximum = 1, Value = Math.Clamp(f, 0, 1), Height = 4, Margin = new Thickness(0, 8, 0, 0), Foreground = f > 0.9 ? Brushes2.Bad : f > 0.75 ? Brushes2.Warn : Brushes2.Get("Accent") };
-            sp.Children.Add(bar);
+            var n = width < 680 ? 2 : 4;
+            if (n == shown) return;
+            shown = n;
+            g.Children.Clear(); g.ColumnDefinitions.Clear(); g.RowDefinitions.Clear();
+            for (var i = 0; i < n; i++) g.ColumnDefinitions.Add(new ColumnDefinition());
+            for (var i = 0; i < 4 / n; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (var i = 0; i < 4; i++)
+            {
+                cells[i].BorderThickness = new Thickness(i % n == 0 ? 0 : 1, i >= n ? 1 : 0, 0, 0);
+                Grid.SetColumn(cells[i], i % n); Grid.SetRow(cells[i], i / n);
+                g.Children.Add(cells[i]);
+            }
         }
+        Arrange(1000);
+        g.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(e.NewSize.Width); };
+        var panel = Layout.Panel(g);
+        panel.Margin = new Thickness(0, 16, 0, 0);
+        return panel;
+    }
+
+    private Border Cell(string label, string value, string caption, Tone tone, string page)
+    {
+        var sp = new StackPanel { Margin = new Thickness(16, 11, 12, 12) };
+        sp.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12 });
+        sp.Children.Add(new TextBlock
+        {
+            Text = value, FontFamily = (FontFamily)FindResource("Font.Display"), FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 1), TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = tone == Tone.Neutral ? Brushes2.Get("Text.Strong") : Layout.ToneBrush(tone),
+        });
+        sp.Children.Add(new TextBlock { Text = caption, Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = caption });
+        var b = new Button { Style = (Style)FindResource("RowButton"), Content = sp, BorderThickness = new Thickness(0) };
+        System.Windows.Automation.AutomationProperties.SetName(b, $"{label}: {value}. {caption}");
+        b.Click += (_, _) => _main.Navigate(page);
+        return new Border { BorderBrush = Brushes2.Get("Border"), Child = b };
+    }
+
+    private StackPanel Checks(List<HealthCheck> health, int attention)
+    {
+        var s = AppSettings.Current;
+        var all = health.ToList();
+        all.Insert(0, attention == 0 ? new("Tweaks", HealthLevel.Ok, "None partly applied or unreadable") : new("Tweaks", HealthLevel.Warning, $"{attention} partly applied or unreadable"));
+        all.Add(s.LastUpdateError != null ? new("Update check", HealthLevel.Warning, "The last one failed: " + s.LastUpdateError)
+            : s.LastUpdateCheck is { } t ? new("Update check", HealthLevel.Ok, $"Last checked {t:g}") : new("Update check", HealthLevel.Info, "Never checked"));
+        var list = new StackPanel();
+        for (var i = 0; i < all.Count; i++)
+        {
+            var c = all[i];
+            var (glyph, tone) = c.Level switch
+            {
+                HealthLevel.Ok => ("\uE73E", Tone.Ok), HealthLevel.Warning => ("\uE7BA", Tone.Warn), HealthLevel.Unknown => ("\uE9CE", Tone.Neutral), _ => ("\uE946", Tone.Neutral),
+            };
+            var row = new DockPanel { Margin = new Thickness(16, 9, 16, 9) };
+            var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 13, Foreground = Layout.ToneBrush(tone), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 12, 0) };
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            var text = new TextBlock { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = Brushes2.Get("Text.Soft") };
+            text.Inlines.Add(new Run(c.Title + "  ") { Foreground = Brushes2.Get("Text.Strong") });
+            text.Inlines.Add(new Run(c.Detail));
+            row.Children.Add(text);
+            list.Children.Add(Layout.Line(row, i == all.Count - 1));
+        }
+        return list;
+    }
+
+    // ---------- Rows ----------
+
+    private Button LinkTo(string text, string page)
+    {
+        var b = new Button { Style = (Style)FindResource("Link"), Content = text };
+        b.Click += (_, _) => _main.Navigate(page);
+        return b;
+    }
+
+    private StackPanel TodoActions(List<(Tweak Tweak, TweakState State)> todo)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(Layout.Button(todo.Count > RecommendedShown ? $"Review all {todo.Count}" : "Review", "Ghost", (_, _) => _main.Navigate("pending"), "Pick which ones to apply"));
+        sp.Children.Add(Layout.Button($"Apply {todo.Count}", "Primary", async (s, _) =>
+        {
+            ((Button)s).IsEnabled = false;
+            await RunAsync(todo.Select(r => r.Tweak).ToList());
+        }, "Shows the full list and asks before anything changes"));
         return sp;
+    }
+
+    private async Task RunAsync(IReadOnlyList<Tweak> tweaks)
+    {
+        await TweakRunner.RunAsync(_main, "Dashboard", tweaks, [], _rows.Where(r => r.State.Status == TweakStatus.Applied).Select(r => r.Tweak.Id));
+        Refresh();
     }
 
     private Border RecommendationRow(Tweak t, TweakState state, bool last)
     {
-        var g = new Grid { Margin = new Thickness(16, 12, 12, 12) };
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-        var name = new TextBlock { Foreground = Brushes2.Get("Text.Strong"), TextWrapping = TextWrapping.Wrap };
-        name.Inlines.Add(new Run(t.Name) { FontWeight = FontWeights.SemiBold });
+        var g = new DockPanel { Margin = new Thickness(16, 9, 10, 9) };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(right, Dock.Right);
+        right.Children.Add(Layout.Button("Details", "Ghost", (_, _) =>
+        {
+            _main.Navigate(t.Category?.Group == "app" ? t.Category.Id : "optimization");
+            (_main.PageHost.Content as TweaksPage)?.ShowTweak(t.Id);
+        }, "What it changes, the evidence, the trade-off and how to undo it"));
+        right.Children.Add(Layout.Button("Apply", "Secondary", async (s, _) => { ((Button)s).IsEnabled = false; await RunAsync([t]); }));
+        g.Children.Add(right);
+        var text = new StackPanel { Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
+        var name = new TextBlock { Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis };
+        name.Inlines.Add(new Run(t.Name));
         name.Inlines.Add(new Run("   " + (t.Category?.Title ?? "")) { Foreground = Brushes2.Muted, FontSize = 12 });
         if (state.Status == TweakStatus.Partial) name.Inlines.Add(new Run("   Partly applied") { Foreground = Brushes2.Warn, FontSize = 12 });
         text.Children.Add(name);
-        text.Children.Add(new TextBlock { Text = t.Description, Foreground = Brushes2.Get("Text.Soft"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+        text.Children.Add(new TextBlock { Text = t.Description, Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0), ToolTip = t.Description });
         g.Children.Add(text);
+        return Layout.Line(g, last);
+    }
 
-        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        right.Children.Add(Layout.Button("Details", "Ghost", (_, _) =>
-        {
-            var page = t.Category?.Group == "app" ? t.Category.Id : "optimization";
-            _main.Navigate(page);
-            (_main.PageHost.Content as TweaksPage)?.ShowTweak(t.Id);
-        }, "What it changes, the trade-off and how to undo it"));
-        right.Children.Add(Layout.Button("Apply", "Secondary", async (s, _) =>
-        {
-            ((Button)s).IsEnabled = false;
-            await TweakRunner.RunAsync(_main, "Dashboard", [t], [], _rows.Where(r => r.State.Status == TweakStatus.Applied).Select(r => r.Tweak.Id));
-            Refresh();
-        }));
-        Grid.SetColumn(right, 1);
-        g.Children.Add(right);
-        return new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = g };
+    /// <summary>One area: name, how much is applied, and what's left. The whole row opens it.</summary>
+    private Button AreaRow(string title, string count, string note, Tone tone, Action open)
+    {
+        var g = new Grid { Margin = new Thickness(16, 8, 12, 8) };
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.Children.Add(new TextBlock { Text = title, Foreground = Brushes2.Get("Text"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), ToolTip = title });
+        var n = new TextBlock { Text = note, Foreground = tone == Tone.Neutral ? Brushes2.Muted : Layout.ToneBrush(tone), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(n, 1); g.Children.Add(n);
+        var c = new TextBlock { Text = count, Foreground = Brushes2.Get("Text.Soft"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
+        Grid.SetColumn(c, 2); g.Children.Add(c);
+        var chevron = new TextBlock { Text = "\uE76C", Style = (Style)FindResource("Icon"), FontSize = 9, Foreground = Brushes2.Muted };
+        Grid.SetColumn(chevron, 3); g.Children.Add(chevron);
+        var b = new Button { Style = (Style)FindResource("RowButton"), Content = g };
+        System.Windows.Automation.AutomationProperties.SetName(b, $"{title}. {count} applied. {note}");
+        b.Click += (_, _) => open();
+        return b;
     }
 
     private static StackPanel RecentRows(IReadOnlyList<OperationRecord> records)
@@ -370,27 +323,26 @@ public sealed class DashboardPage : UserControl
         for (var i = 0; i < records.Count; i++)
         {
             var r = records[i];
-            var g = new DockPanel { Margin = new Thickness(16, 10, 16, 10) };
-            var (word, tone) = r.Outcome switch
-            {
-                OperationOutcome.Success => ("Done", Tone.Ok), OperationOutcome.Partial => ("Partial", Tone.Warn),
-                OperationOutcome.Cancelled => ("Cancelled", Tone.Neutral), _ => ("Failed", Tone.Bad),
-            };
-            var pill = Layout.Pill(word, tone, string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail);
-            pill.Margin = new Thickness(12, 0, 0, 0);
-            DockPanel.SetDock(pill, Dock.Right);
-            g.Children.Add(pill);
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = r.Title, Foreground = Brushes2.Get("Text"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Title });
-            text.Children.Add(new TextBlock { Text = $"{r.Time:g}  ·  {r.Area}", Foreground = Brushes2.Muted, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0) });
-            g.Children.Add(text);
-            list.Children.Add(new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, i == records.Count - 1 ? 0 : 1), Child = g });
+            var g = new DockPanel { Margin = new Thickness(16, 9, 16, 9) };
+            var (word, tone) = HistoryPage.OutcomeLabel(r.Outcome);
+            var outcome = new TextBlock { Text = word, FontSize = 12, Foreground = tone == Tone.Ok ? Brushes2.Muted : Layout.ToneBrush(tone), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail };
+            DockPanel.SetDock(outcome, Dock.Right);
+            g.Children.Add(outcome);
+            var when = new TextBlock { Text = r.Time.ToString("g"), Width = 128, FontSize = 12, Foreground = Brushes2.Muted, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(when, Dock.Left);
+            g.Children.Add(when);
+            g.Children.Add(new TextBlock { Text = r.Title, Foreground = Brushes2.Get("Text"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = $"{r.Area}: {r.Title}" });
+            list.Children.Add(Layout.Line(g, i == records.Count - 1));
         }
         return list;
     }
 
     // ---------- Playbooks ----------
 
+    /// <summary>
+    /// Playbook state takes longer to read (registry and services), so it fills in afterwards. Scheduled tasks are
+    /// left out here because reading them starts a process.
+    /// </summary>
     private async Task FillPlaybooksAsync(List<PlaybookEntry> playbooks, int generation)
     {
         for (var i = 0; i < playbooks.Count; i++)
@@ -404,18 +356,15 @@ public sealed class DashboardPage : UserControl
                 var unknown = report.Count(ItemStatus.Unknown);
                 var attention = report.Count(ItemStatus.NeedsAttention);
                 var restart = report.Count(ItemStatus.RestartRequired);
-                var (note, tone) = attention > 0 ? ($"{attention} need attention", Tone.Warn)
-                    : restart > 0 ? ("Restart to finish", Tone.Accent)
-                    : unknown > 0 ? ($"{unknown} unverified", Tone.Neutral)
-                    : ("Done", Tone.Ok);
-                row = AreaRow(p.Title, report.InPlace, report.Applicable, $"{report.InPlace} / {report.Applicable}", note, tone, () => OpenPlaybook(p.Id));
+                var (note, tone) = attention > 0 ? ($"{attention} not in place", Tone.Neutral) : restart > 0 ? ("Restart to finish", Tone.Accent) : unknown > 0 ? ($"{unknown} unverified", Tone.Neutral) : ("", Tone.Neutral);
+                row = AreaRow(p.Title, $"{report.InPlace} of {report.Applicable}", note, tone, () => OpenPlaybook(p.Id));
                 row.ToolTip = $"{report.InPlace} of {report.Applicable} actions that apply to this PC are in place (read from the registry and services). " +
                               $"{unknown} can't be verified here: commands, removals and scheduled tasks. Open the playbook and use Check status for a full check.";
             }
             catch (Exception ex)
             {
                 if (generation != _generation) return;
-                row = AreaRow(p.Title, 0, 0, "", "Unknown", Tone.Warn, () => OpenPlaybook(p.Id));
+                row = AreaRow(p.Title, "", "Unknown", Tone.Warn, () => OpenPlaybook(p.Id));
                 row.ToolTip = ex.Message;
                 Log.Warn($"Dashboard: {p.Title}: {ex.Message}");
             }
@@ -428,6 +377,4 @@ public sealed class DashboardPage : UserControl
         _main.Navigate("playbooks");
         (_main.PageHost.Content as PlaybooksPage)?.Select(id);
     }
-
-    private static string Nonempty(string s) => string.IsNullOrWhiteSpace(s) ? "Unknown" : s;
 }

@@ -23,7 +23,7 @@ public sealed class HistoryPage : UserControl
     {
         _main = main;
         var (root, body, actions) = Layout.Page("History & Rollback",
-            "What Amethyst has changed on this PC. Playbook runs can be rolled back here. To undo a tweak, switch it off on its page and apply: its original values were backed up when it was applied.");
+            "What Amethyst has changed on this PC. Playbook runs can be rolled back here; tweaks and services are rolled back under Backups.");
         actions.Children.Add(Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot), "History, backups and logs are kept here", "\uE838"));
         Content = root;
 
@@ -101,7 +101,12 @@ public sealed class HistoryPage : UserControl
         _changes.Children.Add(Layout.Panel(Rows(shown)));
     }
 
-    /// <summary>Operation rows, also used by the dashboard's recent activity.</summary>
+    public static (string Word, Tone Tone) OutcomeLabel(OperationOutcome o) => o switch
+    {
+        OperationOutcome.Success => ("Done", Tone.Ok), OperationOutcome.Partial => ("Partly done", Tone.Warn),
+        OperationOutcome.Cancelled => ("Cancelled", Tone.Neutral), _ => ("Failed", Tone.Bad),
+    };
+
     public static StackPanel Rows(IReadOnlyList<OperationRecord> records)
     {
         var list = new StackPanel();
@@ -118,9 +123,8 @@ public sealed class HistoryPage : UserControl
             Grid.SetColumn(area, 1); g.Children.Add(area);
             var title = new TextBlock { Text = r.Title, Foreground = Brushes2.Get("Text"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail };
             Grid.SetColumn(title, 2); g.Children.Add(title);
-            var outcome = Layout.Pill(r.Outcome.ToString(), r.Outcome switch { OperationOutcome.Success => Tone.Ok, OperationOutcome.Partial => Tone.Warn, OperationOutcome.Cancelled => Tone.Neutral, _ => Tone.Bad },
-                string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail);
-            outcome.Margin = new Thickness(12, 0, 0, 0);
+            var (word, tone) = OutcomeLabel(r.Outcome);
+            var outcome = new TextBlock { Text = word, FontSize = 12, Foreground = tone == Tone.Ok ? Brushes2.Muted : Layout.ToneBrush(tone), Margin = new Thickness(12, 0, 0, 0), ToolTip = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail };
             Grid.SetColumn(outcome, 3); g.Children.Add(outcome);
             list.Children.Add(new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, i == records.Count - 1 ? 0 : 1), Child = g });
         }

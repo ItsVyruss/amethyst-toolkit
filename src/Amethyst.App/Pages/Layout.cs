@@ -8,11 +8,12 @@ public enum Tone { Neutral, Accent, Ok, Warn, Bad }
 
 /// <summary>
 /// Builders so every code-built page shares the same header, spacing, type and controls. Spacing follows the
-/// theme's 4 px grid: pages have 32 px side margins, sections are 24 px apart, panel rows have 16 px insets.
+/// theme's 4 px grid: pages have 28 px side margins, sections are 24 px apart, panel rows have 16 px insets. Content
+/// stops growing at 1400 px so lines stay readable on wide screens.
 /// </summary>
 public static class Layout
 {
-    public const double Gutter = 32, SectionGap = 24;
+    public const double Gutter = 28, SectionGap = 24, MaxContent = 1400;
 
     private static Style S(string key) => (Style)Application.Current.Resources[key];
 
@@ -23,7 +24,7 @@ public static class Layout
         var header = Header(title, description, out var actions);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
-        var body = new StackPanel { Margin = new Thickness(Gutter, 0, Gutter, Gutter) };
+        var body = new StackPanel { Margin = new Thickness(Gutter, 0, Gutter, Gutter), MaxWidth = MaxContent };
         root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body, Focusable = false });
         return (root, body, actions);
     }
@@ -31,17 +32,96 @@ public static class Layout
     /// <summary>The page header alone, for pages that lay out their own body.</summary>
     public static DockPanel Header(string title, string description, out StackPanel actions)
     {
-        var header = new DockPanel { Margin = new Thickness(Gutter, 28, Gutter, 20) };
+        var header = new DockPanel { Margin = new Thickness(Gutter, 22, Gutter, 18), MaxWidth = MaxContent };
         actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(actions, Dock.Right);
         header.Children.Add(actions);
         var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = title, Style = S("PageTitle") });
         if (description.Length > 0)
-            text.Children.Add(new TextBlock { Text = description, Style = S("Muted"), FontSize = 13, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left });
+            text.Children.Add(new TextBlock { Name = "Description", Text = description, Style = S("Muted"), FontSize = 13, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left });
         PageContext.Decorate(text, title);
         header.Children.Add(text);
         return header;
+    }
+
+    /// <summary>The description line in a page's header, for pages that update it.</summary>
+    public static TextBlock DescriptionOf(DockPanel root) =>
+        ((DockPanel)root.Children[0]).Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).First(t => t.Name == "Description");
+
+    /// <summary>A row in a list panel, with a line under it unless it is the last.</summary>
+    public static Border Line(UIElement child, bool last = false) =>
+        new() { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = child };
+
+    /// <summary>
+    /// A list row that opens to show more when clicked. The details are built the first time they are needed. Controls
+    /// placed on the right (<paramref name="side"/>) keep their own clicks.
+    /// </summary>
+    public static Border Expandable(UIElement summary, UIElement? side, Func<UIElement> details, string name, bool last = false)
+    {
+        var chevron = new TextBlock { Text = "\uE76C", Style = S("Icon"), FontSize = 9, Foreground = Brushes2.Muted, Width = 20 };
+        var head = new DockPanel { Margin = new Thickness(14, 9, 0, 9) };
+        DockPanel.SetDock(chevron, Dock.Left);
+        head.Children.Add(chevron);
+        head.Children.Add(summary);
+        var open = new System.Windows.Controls.Button { Style = S("RowButton"), Content = head, BorderThickness = new Thickness(0) };
+        System.Windows.Automation.AutomationProperties.SetName(open, name + ", details");
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition());
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(open);
+        if (side != null)
+        {
+            Grid.SetColumn(side, 1);
+            if (side is FrameworkElement fe) { fe.VerticalAlignment = VerticalAlignment.Center; fe.Margin = new Thickness(12, 0, 16, 0); }
+            row.Children.Add(side);
+        }
+        var body = new Border { Margin = new Thickness(34, 0, 16, 14), Visibility = Visibility.Collapsed };
+        open.Click += (_, _) =>
+        {
+            var show = body.Visibility != Visibility.Visible;
+            if (show) body.Child ??= details();
+            body.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            chevron.Text = show ? "\uE70D" : "\uE76C";
+            if (show) Motion.Reveal(body, 120);
+        };
+        var sp = new StackPanel();
+        sp.Children.Add(row);
+        sp.Children.Add(body);
+        return Line(sp, last);
+    }
+
+    /// <summary>A label and a wrapped value, for the opened part of a row.</summary>
+    public static Grid Detail(IEnumerable<(string Label, string Value)> rows, double labelWidth = 128)
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelWidth) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 900 });
+        foreach (var (label, value) in rows.Where(r => !string.IsNullOrWhiteSpace(r.Value)))
+        {
+            var r = g.RowDefinitions.Count;
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var l = new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 3, 12, 3) };
+            var v = new TextBlock { Text = value, Foreground = Brushes2.Get("Text"), FontSize = 12.5, Margin = new Thickness(0, 3, 0, 3), TextWrapping = TextWrapping.Wrap };
+            Grid.SetRow(l, r); Grid.SetRow(v, r); Grid.SetColumn(v, 1);
+            g.Children.Add(l); g.Children.Add(v);
+        }
+        return g;
+    }
+
+    /// <summary>A row of mutually exclusive filters. The first is selected to begin with.</summary>
+    public static WrapPanel Filters(IEnumerable<(string Key, string Label, string Tip)> filters, Action<string> pick)
+    {
+        var w = new WrapPanel();
+        var group = "f" + Guid.NewGuid().ToString("N");
+        foreach (var (key, label, tip) in filters)
+        {
+            var chip = new RadioButton { Style = S("FilterChip"), GroupName = group, Content = label, ToolTip = tip, IsChecked = w.Children.Count == 0 };
+            System.Windows.Automation.AutomationProperties.SetName(chip, label);
+            chip.Checked += (_, _) => pick(key);
+            w.Children.Add(chip);
+        }
+        return w;
     }
 
     public static TextBlock Section(string text, double top = SectionGap) => new() { Text = text, Style = S("SectionTitle"), Margin = new Thickness(0, top, 0, 10) };
@@ -86,6 +166,44 @@ public static class Layout
         Grid.SetColumn(v, 1);
         g.Children.Add(v);
         return new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Child = g };
+    }
+
+    /// <summary>
+    /// Label and value pairs in a panel, in two columns when there is room, so short values don't leave most of the
+    /// width empty. Empty values are left out.
+    /// </summary>
+    public static Border Facts(IEnumerable<(string Label, string Value)> rows, double labelWidth = 132)
+    {
+        var list = rows.Where(r => !string.IsNullOrWhiteSpace(r.Value)).ToList();
+        var g = new Grid { Margin = new Thickness(16, 6, 16, 8) };
+        int columns = 0;
+        void Arrange(double width)
+        {
+            var n = width >= 720 && list.Count > 3 ? 2 : 1;
+            if (n == columns) return;
+            columns = n;
+            g.Children.Clear(); g.ColumnDefinitions.Clear(); g.RowDefinitions.Clear();
+            for (var c = 0; c < n; c++)
+            {
+                if (c > 0) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelWidth) });
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+            }
+            var perColumn = (list.Count + n - 1) / n;
+            for (var r = 0; r < perColumn; r++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (var i = 0; i < list.Count; i++)
+            {
+                var (row, col) = (i % perColumn, i / perColumn * 3);
+                var label = new TextBlock { Text = list[i].Label, Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 5, 12, 5), TextWrapping = TextWrapping.Wrap };
+                var value = new TextBlock { Text = list[i].Value, Foreground = Brushes2.Get("Text"), FontSize = 12.5, Margin = new Thickness(0, 5, 0, 5), TextWrapping = TextWrapping.Wrap };
+                Grid.SetRow(label, row); Grid.SetColumn(label, col);
+                Grid.SetRow(value, row); Grid.SetColumn(value, col + 1);
+                g.Children.Add(label); g.Children.Add(value);
+            }
+        }
+        Arrange(720);
+        g.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(e.NewSize.Width); };
+        return Panel(g);
     }
 
     public static TextBlock Muted(string text, double size = 13) => new() { Text = text, Style = S("Muted"), FontSize = size };

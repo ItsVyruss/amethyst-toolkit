@@ -23,6 +23,25 @@ public sealed class SettingsPage : UserControl
             s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
         body.Children.Add(Layout.Panel(launch));
 
+        body.Children.Add(Layout.Section("Gaming Mode"));
+        var gaming = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
+        var mode = new ComboBox { Width = 230, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(mode, "Gaming Mode");
+        foreach (var (key, label) in new[] { ("auto", "While a full-screen game runs"), ("on", "Always"), ("off", "Off") })
+            mode.Items.Add(new ComboBoxItem { Content = label, Tag = key, IsSelected = s.GamingMode == key });
+        mode.SelectionChanged += (_, _) => { if (mode.SelectedItem is ComboBoxItem { Tag: string key }) { s.GamingMode = key; s.Save(); } };
+        DockPanel.SetDock(mode, Dock.Right);
+        gaming.Children.Add(mode);
+        var about = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
+        about.Children.Add(new TextBlock { Text = "Keep Amethyst out of the way", Foreground = Brushes2.Get("Text.Strong") });
+        about.Children.Add(new TextBlock
+        {
+            Text = "Puts off update checks until you come back to Amethyst, and doesn't install updates. Windows itself reports whether something is full screen; Amethyst never looks at, changes or attaches to a game, and doesn't claim to make games faster. \"Always\" also turns off Amethyst's animations.",
+            Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left,
+        });
+        gaming.Children.Add(about);
+        body.Children.Add(Layout.Panel(gaming));
+
         body.Children.Add(Layout.Section("Safety"));
         body.Children.Add(Layout.Panel(SwitchRow("Offer a System Restore point before risky changes",
             "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backup of every value it changes either way.",
@@ -172,6 +191,11 @@ public sealed class UpdatesPage : UserControl
 
     private async Task InstallAsync(AppUpdate update, Button button)
     {
+        if (Core.Diagnostics.QuietMode.FullScreenAppActive && AppSettings.Current.GamingMode != "off")
+        {
+            Dialog.Show(_main, "A full-screen app is running", "Amethyst doesn't install updates while a game or another full-screen app is running. Close it and try again.");
+            return;
+        }
         if (!Dialog.Confirm(_main, $"Install Amethyst Toolkit {update.Version}?",
                 update.IsInstaller
                     ? "The installer will run silently and reopen the app. Your settings and imported profiles are kept."
@@ -221,7 +245,7 @@ public sealed class AboutPage : UserControl
         about.Children.Add(Layout.Row("License", "MIT. Free and open source."));
         about.Children.Add(Layout.Row("Source", "github.com/" + AppInfo.Repository));
         about.Children.Add(Layout.Row("Data folder", AppPaths.DataRoot));
-        about.Children.Add(Layout.Row("Privacy", "No telemetry, accounts or tracking. The only network traffic is the update checks, which you can turn off.", last: true));
+        about.Children.Add(Layout.Row("Privacy", "No telemetry, accounts or tracking. Amethyst only goes online for update checks, which you can turn off, and for downloads and network tests you start.", last: true));
         body.Children.Add(Layout.Panel(about));
 
         body.Children.Add(Layout.Section("Safety"));

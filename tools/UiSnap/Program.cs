@@ -1,5 +1,5 @@
 // Renders Amethyst's pages to PNG for design review and layout checks.
-//   UiSnap <outDir> [WxH] [page,page,...]
+//   UiSnap <outDir> [WxH] [page,page,...]     "page*" also opens that page's first row
 // The window sits off-screen, never takes focus and isn't in the taskbar. Pages only read this PC; nothing is applied.
 // Settings, backups and history go to a throwaway data folder, and the launch-time network checks are off.
 using System.IO;
@@ -9,8 +9,12 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Amethyst.App;
 using Amethyst.Core;
+using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Navigation;
+using Amethyst.Core.Registry;
+using Amethyst.Core.Services;
+using Amethyst.Core.Tweaks;
 
 internal static class Program
 {
@@ -28,6 +32,8 @@ internal static class Program
         AppSettings.Current.CheckForUpdatesOnLaunch = false;
         AppSettings.Current.CheckPlaybookUpdatesOnLaunch = false;
 
+        SampleData();
+
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         var failed = 0;
@@ -39,12 +45,14 @@ internal static class Program
             w.Height = size[1];
             w.Show();
             Pump(700);
-            foreach (var key in keys)
+            foreach (var arg in keys)
             {
+                var key = arg.TrimEnd('*');
                 try
                 {
                     w.Navigate(key);
                     Pump(key is "gpudebloat" or "nvidia" || key.StartsWith("net") ? 4000 : 1800);
+                    if (arg.EndsWith('*')) { OpenFirstRow(w); Pump(500); }
                     Save((FrameworkElement)w.Content, Path.Combine(outDir, key + ".png"));
                     Console.WriteLine("ok   " + key);
                 }
@@ -57,6 +65,49 @@ internal static class Program
             try { Directory.Delete(data, true); } catch (IOException) { }
         }
         return failed;
+    }
+
+    /// <summary>Made-up backups, history and snapshots in the throwaway folder, so those pages have something to show.</summary>
+    private static void SampleData()
+    {
+        foreach (var (id, n) in new[] { "privacy.advertising-id", "explorer.widgets", "gaming.mouse-acceleration" }.Select((x, i) => (x, i)))
+        {
+            if (DefinitionCatalog.Default.Find(id) is not { } t) continue;
+            BackupStore.AddIfMissing(id, new TweakBackup
+            {
+                Captured = DateTime.Now.AddDays(-n), AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build,
+                Values = t.AllRegistryChanges().Select(c => new RegistrySnapshot { Path = c.Path, Name = c.Name, Existed = n != 1, Kind = "dword", Data = "1" }).ToList(),
+            });
+            OperationHistory.Add("Windows Optimization", $"{t.Category?.Title}: {t.Name}", n == 1 ? OperationOutcome.Partial : OperationOutcome.Success, n == 1 ? "Sample detail" : "");
+        }
+        ServiceBackups.AddIfMissing("MapsBroker", new ServiceBackup { Captured = DateTime.Now, Start = ServiceStart.AutomaticDelayed, DisplayName = "Downloaded Maps Manager", AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build });
+        var folder = AppPaths.Sub("snapshots");
+        for (var i = 0; i < 2; i++)
+            Json.Save(Path.Combine(folder, $"sample-{i}.json"), new SystemSnapshot
+            {
+                Id = $"sample-{i}", Name = i == 0 ? "Before" : "After", Taken = DateTime.Now.AddHours(i - 2), AppVersion = AppInfo.Version, Windows = "Windows 11 (sample)", UptimeMinutes = 90,
+                Metrics = [new("cpu", "Processor use", "%", 3.1 - i * 0.4, MetricBetter.Lower, 1.5), new("memory", "Memory in use", "MB", 9120 - i * 610, MetricBetter.Lower, 250), new("processes", "Running processes", "", 212 - i * 14, MetricBetter.Lower, 5), new("gateway", "Latency to the router", "ms", 0.6 + i * 0.1, MetricBetter.Lower, 1)],
+                Config = new() { ["Startup app: Example"] = i == 0 ? "On" : "Off", ["Power plan"] = "Balanced" },
+            });
+    }
+
+    private static void OpenFirstRow(DependencyObject root)
+    {
+        foreach (var b in Descendants(root).OfType<System.Windows.Controls.Primitives.ButtonBase>())
+        {
+            if (b is System.Windows.Controls.Primitives.ToggleButton t && t.Style == Application.Current.Resources["RowToggle"]) { t.IsChecked = true; return; }
+            if (System.Windows.Automation.AutomationProperties.GetName(b).EndsWith(", details")) { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return; }
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject d)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            yield return c;
+            foreach (var x in Descendants(c)) yield return x;
+        }
     }
 
     /// <summary>Lets the page load and its animations finish.</summary>

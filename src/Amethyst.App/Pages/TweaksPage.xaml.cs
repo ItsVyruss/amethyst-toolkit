@@ -37,12 +37,12 @@ public partial class TweaksPage : UserControl
     private static readonly (string Key, string Label, string Tip)[] FilterNames =
     [
         ("all", "All", "Every tweak in this view"),
-        ("todo", "Recommended to apply", "Recommended tweaks that aren't fully in place on this PC"),
+        ("todo", "Recommended", "Recommended tweaks that aren't fully in place on this PC"),
         ("applied", "Applied", "In place on this PC"),
         ("notApplied", "Not applied", "Not in place on this PC"),
         ("attention", "Needs attention", "Partly applied, or its values couldn't be read"),
-        ("restart", "Restart required", "Takes effect after a restart, sign-out or Explorer restart"),
-        ("unsupported", "Unsupported", "Not available on this PC or Windows build"),
+        ("restart", "Needs restart", "Takes effect after a restart, sign-out or Explorer restart"),
+        ("unsupported", "Not available", "Not available on this PC or Windows build"),
     ];
 
     /// <summary>An app module page (one definition file).</summary>
@@ -79,7 +79,7 @@ public partial class TweaksPage : UserControl
         {
             RailColumn.Width = new GridLength(0);
             RailScroller.Visibility = Visibility.Collapsed;
-            Scroller.Padding = new Thickness(32, 0, 32, 32);
+            Scroller.Padding = new Thickness(28, 0, 28, 28);
         }
 
         var isActions = _items.All(i => i.IsAction);
@@ -236,6 +236,8 @@ public partial class TweaksPage : UserControl
         {
             var n = _items.Count(i => Matches(i, key));
             _chips[key].Content = n > 0 || key == "all" ? $"{label}  {n}" : label;
+            // These two only matter when something is in them.
+            if (key is "attention" or "unsupported") _chips[key].Visibility = n > 0 || _filter == key ? Visibility.Visible : Visibility.Collapsed;
         }
         foreach (var (id, (_, count)) in _rail)
         {
@@ -338,11 +340,10 @@ public partial class TweaksPage : UserControl
         if (first) Motion.Reveal(ListPanel, 120);
         UpdateCounts();
         UpdatePendingBar();
-        // The multi-category views cover what the dashboard counts, so they keep the top bar and badge current.
+        // The multi-category views cover what the dashboard counts, so they keep the sidebar count current.
         if (_categories.Count > 1)
         {
-            var (applied, total, todo, _) = TweakRunner.Count(_items.Select(i => (i.Tweak, i.State)));
-            _main.SetStatus((applied, total, todo));
+            _main.SetPending(TweakRunner.Count(_items.Select(i => (i.Tweak, i.State))).Todo);
         }
     }
 
@@ -379,6 +380,11 @@ public partial class TweaksPage : UserControl
         var pending = _items.Where(i => i.IsPending).ToList();
         // A retired tweak is only ever undone, never applied.
         await Run(pending.Where(i => i.Desired && !i.IsRetired).Select(i => i.Tweak).ToList(), pending.Where(i => !i.Desired).Select(i => i.Tweak).ToList());
+    }
+
+    private void Source_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is string url) Native.Open(url);
     }
 
     private async void ApplyNow_Click(object sender, RoutedEventArgs e)

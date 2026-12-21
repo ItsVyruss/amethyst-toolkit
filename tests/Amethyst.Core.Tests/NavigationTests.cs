@@ -8,27 +8,33 @@ public class NavigationTests
     private static readonly List<NavPage> Pages = NavCatalog.AllPages.ToList();
 
     [Fact]
-    public void Keys_titles_and_icons_are_unique()
+    public void Keys_and_titles_are_unique()
     {
         Assert.Equal(Pages.Count, Pages.Select(p => p.Key).Distinct().Count());
-        // Page headers are matched to their sidebar entry by title, and search shows titles, so two pages can't share one.
+        // Related links are matched to a page by its title, and search shows titles, so two pages can't share one.
         Assert.Equal(Pages.Count, Pages.Select(p => p.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(Pages.Count, Pages.Select(p => p.Icon).Distinct().Count());
-        Assert.DoesNotContain(NavCatalog.AppIcons.Values, Pages.Select(p => p.Icon).Contains);
+        var areas = NavCatalog.AllAreas.ToList();
+        Assert.Equal(areas.Count, areas.Select(a => a.Key).Distinct().Count());
+        Assert.Equal(areas.Count, areas.Select(a => a.Title).Distinct().Count());
+        Assert.Equal(areas.Count, areas.Select(a => a.Icon).Distinct().Count());
     }
 
     [Fact]
-    public void Every_page_has_a_title_icon_and_description_and_every_group_has_pages()
+    public void Every_page_and_area_is_described_and_the_sidebar_stays_short()
     {
         foreach (var p in Pages)
         {
             Assert.False(string.IsNullOrWhiteSpace(p.Title), p.Key);
-            Assert.Single(p.Icon);
             Assert.True(p.Description.Length > 10, p.Key);
         }
-        Assert.All(NavCatalog.Sections, s => Assert.NotEmpty(s.Pages));
-        Assert.Equal(NavCatalog.Sections.Count, NavCatalog.Sections.Select(s => s.Header).Distinct().Count());
-        Assert.All(NavCatalog.Sections, s => Assert.Equal(s.Header.ToUpperInvariant(), s.Header));
+        Assert.All(NavCatalog.AllAreas, a =>
+        {
+            Assert.NotEmpty(a.Pages);
+            Assert.Single(a.Icon);
+            Assert.True(a.Description.Length > 10, a.Key);
+            Assert.Equal(a.Pages.Count, a.Pages.Select(p => p.TabLabel).Distinct().Count());
+        });
+        Assert.InRange(NavCatalog.AllAreas.Count(), 1, 11);
     }
 
     [Fact]
@@ -43,22 +49,19 @@ public class NavigationTests
             {
                 Assert.NotEqual(from, key);
                 Assert.True(NavCatalog.Find(key) != null, $"{from} links to missing page {key}");
+                // Pages in the same area are already one click away.
+                Assert.NotEqual(NavCatalog.AreaOf(from), NavCatalog.AreaOf(key));
             }
         }
     }
 
     [Fact]
-    public void Network_pages_are_together_with_diagnostics_first_and_recovery_last()
+    public void Network_settings_are_together_with_recovery_last_and_measuring_is_under_diagnostics()
     {
-        var network = NavCatalog.Sections.Single(s => s.Header == NavCatalog.Network).Pages.Select(p => p.Key).ToList();
-        Assert.Equal(11, network.Count);
-        Assert.Equal("netdiag", network[0]);
+        var network = NavCatalog.Areas.Single(s => s.Key == NavCatalog.Network).Pages.Select(p => p.Key).ToList();
+        Assert.Equal("netprofiles", network[0]);
         Assert.Equal("netrecovery", network[^1]);
-        Assert.All(network, k => Assert.StartsWith("net", k));
-        // Nothing network-specific outside the Network group.
-        Assert.DoesNotContain(NavCatalog.AllPages, p => p.Key.StartsWith("net") && NavCatalog.SectionOf(p.Key) != NavCatalog.Network);
-        Assert.Equal(NavCatalog.Network, NavCatalog.SectionOf("netdns"));
-        Assert.Null(NavCatalog.SectionOf("settings"));
+        Assert.All(NavCatalog.AllPages.Where(p => p.Key.StartsWith("net")), p => Assert.Contains(NavCatalog.AreaOf(p.Key)!.Key, new[] { NavCatalog.Network, "diagnostics" }));
     }
 
     [Fact]

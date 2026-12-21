@@ -6,6 +6,7 @@ using Amethyst.App.Pages;
 using Amethyst.App.Pages.Network;
 using Amethyst.App.Search;
 using Amethyst.Core;
+using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Navigation;
 using Amethyst.Core.Playbooks;
@@ -18,12 +19,17 @@ namespace Amethyst.App;
 public partial class MainWindow : Window
 {
     private readonly Dictionary<string, Func<UserControl>> _pages = new();
+    /// <summary>Areas as shown: the catalog's, with the app modules added.</summary>
+    private readonly List<NavArea> _areas = new();
     private readonly Dictionary<string, RadioButton> _nav = new();
-    private readonly List<(string Key, string Title, string Description, string? Section, string Keywords)> _pageInfo = new();
-    private readonly List<TextBlock> _navHeaders = new();
+    /// <summary>The page last open in each area, so coming back returns to it.</summary>
+    private readonly Dictionary<string, string> _lastPage = new();
+    /// <summary>Counts and labels shown on a page's tab and on its area.</summary>
+    private readonly Dictionary<string, string?> _badges = new();
+    private string? _currentArea;
     public AppUpdate? AvailableUpdate { get; private set; }
 
-    private const double SidebarWide = 232, SidebarNarrow = 60;
+    private const double SidebarWide = 236, SidebarNarrow = 56;
 
     /// <summary>One-shot: restarted by each page change, stopped once it fires. Never runs while idle.</summary>
     private readonly System.Windows.Threading.DispatcherTimer _trim =
@@ -40,14 +46,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         FitToScreen();
         SourceInitialized += (_, _) => Native.DarkTitleBar(this);
-        VersionText.Text = $"v{AppInfo.Version}{(AppPaths.IsPortable ? "  portable" : "")}";
+        VersionText.Text = $"{AppInfo.Version}  ·  {(Admin.IsElevated ? "Administrator" : "Standard user")}";
+        VersionText.ToolTip = $"Amethyst Toolkit {AppInfo.Version}{(AppPaths.IsPortable ? " (portable)" : "")} on {WindowsVersion.DisplayVersion} build {WindowsVersion.Build}.\n"
+                              + (Admin.IsElevated ? "Running as administrator." : "Administrator rights are asked for only when a change needs them.");
         // A playbook shipped with this copy goes into the library in the background (first start only).
         _ = BundledPlaybooks.Ready;
         var t = System.Diagnostics.Stopwatch.StartNew();
         BuildNavigation();
         var navMs = t.ElapsedMilliseconds;
         SetCollapsed(AppSettings.Current.SidebarCollapsed, animate: false);
-        SetStatus(null);
         ContentRendered += (_, _) =>
         {
             using var me = System.Diagnostics.Process.GetCurrentProcess();
@@ -60,7 +67,8 @@ public partial class MainWindow : Window
         {
             var files = App.StartupFiles;
             if (files.Length > 0) OpenFiles(files); else Navigate("dashboard");
-            await StartupChecksAsync();
+            if (QuietMode.Active) _checksDue = true; // done when you come back to Amethyst instead
+            else await StartupChecksAsync();
             RefreshNotifications();
             ScheduleTrim();
         };
@@ -87,7 +95,19 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         PreviewKeyDown += OnWindowKey;
+        // In the background Amethyst has nothing to do; efficiency mode makes sure anything left over stays out of the way.
+        Deactivated += (_, _) => QuietMode.SetEfficiency(true);
+        Activated += async (_, _) =>
+        {
+            QuietMode.SetEfficiency(false);
+            if (!_checksDue || QuietMode.Active) return;
+            _checksDue = false;
+            await StartupChecksAsync();
+        };
     }
+
+    /// <summary>The launch checks were put off because a full-screen game was running.</summary>
+    private bool _checksDue;
 
     /// <summary>
     /// The default size is larger than a small or highly scaled display (1366×768 at 125% leaves about 1093×614),
@@ -127,13 +147,17 @@ public partial class MainWindow : Window
         ["dashboard"] = () => new DashboardPage(this),
         ["sysinfo"] = () => new SystemInfoPage(),
         ["history"] = () => new HistoryPage(this),
-        ["optimization"] = () => new TweaksPage(this, "Tweaks",
+        ["optimization"] = () => new TweaksPage(this, "Windows Optimization",
             "Every change is backed up and can be undone here. Switch tweaks on or off, then apply them together.", TweakCategories()),
         ["pending"] = () => new TweaksPage(this, "Pending Changes",
             "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", TweakCategories(), "todo"),
         ["applied"] = () => new TweaksPage(this, "Applied Tweaks",
             "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", TweakCategories(), "applied"),
+        ["services"] = () => new ServicesPage(this),
         ["startup"] = () => new StartupPage(this),
+        ["profiles"] = () => new ProfilesPage(this),
+        ["backups"] = () => new BackupsPage(this),
+        ["compare"] = () => new ComparePage(this),
         ["power"] = () => new PowerPage(this),
         ["netdiag"] = () => new NetDiagnosticsPage(this),
         ["netlatency"] = () => new NetLatencyPage(this),
@@ -161,72 +185,88 @@ public partial class MainWindow : Window
         if (catalog.Problems.Count > 0) Log.Warn($"{catalog.Problems.Count} definition problem(s); see earlier log lines.");
 
         var factories = PageFactories();
-        Func<UserControl> FactoryFor(string key) =>
-            factories.TryGetValue(key, out var f) ? f : throw new InvalidOperationException($"No page is registered for the sidebar key '{key}'.");
+        // App modules: one page per app definition, after the built-in pages of their area.
+        var apps = catalog.ByGroup("app").Select(c => new NavPage(c.Id, c.Title, c.Description, "app debloat " + (c.App?.Name ?? ""), c.App?.Name)).ToList();
+        foreach (var area in NavCatalog.AllAreas)
+            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = [.. area.Pages, .. apps] } : area);
+        foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => new TweaksPage(this, category)); }
 
-        foreach (var section in NavCatalog.Sections)
+        foreach (var area in _areas)
         {
-            AddHeader(section.Header);
-            foreach (var p in section.Pages) AddItem(p, section.Header, FactoryFor(p.Key));
-            // App modules: one page per app definition, after the built-in pages of their group.
-            if (section.Header == NavCatalog.AppsSection)
-                foreach (var cat in catalog.ByGroup("app"))
-                {
-                    var c = cat;
-                    var page = new NavPage(c.Id, c.Title, NavCatalog.AppIcons.GetValueOrDefault(c.Id, NavCatalog.DefaultAppIcon), c.Description, "app debloat " + (c.App?.Name ?? ""));
-                    AddItem(page, section.Header, () => new TweaksPage(this, c));
-                }
+            foreach (var p in area.Pages)
+                _pages[p.Key] = factories.TryGetValue(p.Key, out var f) ? f : throw new InvalidOperationException($"No page is registered for '{p.Key}'.");
+            AddArea(area);
         }
-        foreach (var p in NavCatalog.Footer) AddItem(p, null, FactoryFor(p.Key), NavBottom);
 
-        // Page headers show the group they belong to and link to related pages.
+        // Page headers link to related pages in other areas.
         PageContext.Navigate = Navigate;
-        foreach (var (key, title, _, section, _) in _pageInfo)
-        {
-            var related = NavCatalog.Related.GetValueOrDefault(key, [])
-                .Where(_nav.ContainsKey)
-                .Select(k => (k, _pageInfo.First(i => i.Key == k).Title))
-                .ToList();
-            PageContext.Register(title, section, related);
-        }
+        foreach (var page in _areas.SelectMany(a => a.Pages))
+            PageContext.Register(page.Title, NavCatalog.Related.GetValueOrDefault(page.Key, [])
+                .Select(k => (k, NavCatalog.Find(k)!.Title)).ToList());
     }
 
-    private void AddHeader(string text)
+    private void AddArea(NavArea area)
     {
-        var header = new TextBlock { Text = text, Tag = text, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(22, _navHeaders.Count == 0 ? 4 : 18, 0, 6) };
-        _navHeaders.Add(header);
-        NavPanel.Children.Add(header);
-    }
-
-    private void AddItem(NavPage p, string? section, Func<UserControl> factory, Panel? into = null)
-    {
-        var (key, title, icon, description) = (p.Key, p.Title, p.Icon, p.Description);
-        if (_nav.ContainsKey(key)) throw new InvalidOperationException($"Two sidebar pages use the key '{key}'.");
-        var rb = new RadioButton { Content = title, Tag = icon, Style = (Style)FindResource("NavItem"), Name = key.Replace("-", "_"), ToolTip = description.Length > 0 ? $"{title}\n{description}" : title };
+        var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource("NavItem"), ToolTip = $"{area.Title}\n{area.Description}" };
+        // The optimization areas, the tools and the app itself read as three groups.
+        if (area.Key is NavCatalog.Windows or "diagnostics") rb.Margin = new Thickness(0, 12, 0, 0);
         ToolTipService.SetInitialShowDelay(rb, 600);
-        System.Windows.Automation.AutomationProperties.SetName(rb, title);
-        rb.Checked += Nav_Checked;
-        _pages[key] = factory;
-        _nav[key] = rb;
-        _pageInfo.Add((key, title, description, section, p.Keywords));
-        (into ?? NavPanel).Children.Add(rb);
-    }
-
-    private void Nav_Checked(object sender, RoutedEventArgs e)
-    {
-        var key = _nav.FirstOrDefault(kv => kv.Value == sender).Key;
-        if (key != null) Show(key);
+        System.Windows.Automation.AutomationProperties.SetName(rb, area.Title);
+        rb.Checked += (_, _) =>
+        {
+            if (_currentArea != area.Key) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+        };
+        _nav[area.Key] = rb;
+        (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb);
     }
 
     public void Navigate(string key)
     {
-        if (!_nav.TryGetValue(key, out var rb))
+        var area = _areas.FirstOrDefault(a => a.Pages.Any(p => p.Key == key));
+        if (area == null)
         {
-            // A link to a page that isn't in the sidebar (an app module whose definition is missing, or a typo).
+            // A link to a page that doesn't exist (an app module whose definition is missing, or a typo).
             Log.Warn($"Navigation: no page '{key}'");
             return;
         }
-        if (rb.IsChecked == true) Show(key); else rb.IsChecked = true;
+        _currentArea = area.Key;
+        _lastPage[area.Key] = key;
+        _nav[area.Key].IsChecked = true;
+        BuildTabs(area, key);
+        Show(key);
+    }
+
+    /// <summary>The area's pages as tabs. Hidden for areas with a single page.</summary>
+    private void BuildTabs(NavArea area, string current)
+    {
+        Tabs.Children.Clear();
+        TabStrip.Visibility = area.Pages.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (area.Pages.Count < 2) return;
+        foreach (var p in area.Pages)
+        {
+            var key = p.Key;
+            var tab = new RadioButton { Content = p.TabLabel, Style = (Style)FindResource("AreaTab"), IsChecked = key == current, GroupName = "tabs_" + area.Key, ToolTip = p.Description };
+            ToolTipService.SetInitialShowDelay(tab, 600);
+            System.Windows.Automation.AutomationProperties.SetName(tab, p.Title);
+            Shell.SetBadge(tab, _badges.GetValueOrDefault(key));
+            tab.Click += (_, _) =>
+            {
+                Navigate(key);
+                // The strip was rebuilt; keep keyboard focus on the tab that was used.
+                Tabs.Children.OfType<RadioButton>().FirstOrDefault(t => t.IsChecked == true)?.Focus();
+            };
+            Tabs.Children.Add(tab);
+        }
+    }
+
+    private void SetBadge(string pageKey, string? value)
+    {
+        _badges[pageKey] = value;
+        var area = _areas.First(a => a.Pages.Any(p => p.Key == pageKey));
+        Shell.SetBadge(_nav[area.Key], value);
+        if (_currentArea != area.Key) return;
+        var i = area.Pages.ToList().FindIndex(p => p.Key == pageKey);
+        if (i < Tabs.Children.Count) Shell.SetBadge(Tabs.Children[i], value);
     }
 
     private void Show(string key)
@@ -259,21 +299,14 @@ public partial class MainWindow : Window
     private void SetCollapsed(bool collapsed, bool animate)
     {
         Shell.SetCompact(Sidebar, collapsed);
-        BrandText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        Brand.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        Brand.Visibility = SearchField.Visibility = VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        SearchIcon.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
         CollapseButton.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
-        CollapseButton.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 11, 0);
-        CollapseButton.Content = collapsed ? "" : "";
+        CollapseButton.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
+        CollapseButton.Content = collapsed ? "\uE76C" : "\uE76B";
         CollapseButton.ToolTip = collapsed ? "Expand sidebar" : "Collapse sidebar";
-        // Collapsed: group labels give way to a thin divider so the groups stay visible.
-        foreach (var h in _navHeaders)
-        {
-            h.Text = collapsed ? "" : (string)h.Tag;
-            h.Height = collapsed ? 1 : double.NaN;
-            h.Background = collapsed ? Brushes2.Get("Border") : null;
-            h.Margin = collapsed ? new Thickness(18, h == _navHeaders[0] ? 4 : 12, 18, 11) : new Thickness(22, h == _navHeaders[0] ? 4 : 18, 0, 6);
-        }
-        VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        NotifyHost.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        NotifyHost.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
         var width = collapsed ? SidebarNarrow : SidebarWide;
         if (animate && Motion.Enabled)
         {
@@ -288,30 +321,13 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------- Top bar ----------
+    // ---------- Status, updates and notifications ----------
 
     /// <summary>
-    /// The status pill in the top bar and the Pending Changes count in the sidebar. Called with counts whenever a
-    /// page has just read every tweak (the dashboard, the tweak views), so there is nothing to poll.
+    /// The pending count on Windows Optimization. Called whenever a page has just read every tweak (the dashboard,
+    /// the tweak views), so there is nothing to poll.
     /// </summary>
-    public void SetStatus((int Applied, int Total, int Recommended)? tweaks)
-    {
-        var who = Admin.IsElevated ? "Administrator" : "Standard user";
-        if (tweaks is { } t)
-        {
-            StatusText.Text = t.Recommended == 0 ? $"Optimized  ·  {who}" : $"{t.Recommended} change{(t.Recommended == 1 ? "" : "s")} pending  ·  {who}";
-            StatusDot.Fill = t.Recommended == 0 ? Brushes2.Ok : Brushes2.Get("Accent");
-            StatusPanel.ToolTip = (t.Recommended == 0 ? "Every recommended tweak is applied." : $"{t.Recommended} recommended tweak(s) are not applied yet. Open Pending Changes to review them.")
-                                  + $"\n{t.Applied} of {t.Total} tweaks applied.\nAmethyst is running as {who.ToLowerInvariant()}; administrator rights are asked for only when a change needs them.";
-            Shell.SetBadge(_nav["pending"], t.Recommended > 0 ? t.Recommended.ToString() : null);
-        }
-        else
-        {
-            StatusText.Text = $"{WindowsVersion.DisplayVersion} build {WindowsVersion.Build}  ·  {who}";
-            StatusDot.Fill = Brushes2.Muted;
-            StatusPanel.ToolTip = "Amethyst is running as " + who.ToLowerInvariant() + "; administrator rights are asked for only when a change needs them.";
-        }
-    }
+    public void SetPending(int recommended) => SetBadge("pending", recommended > 0 ? recommended.ToString() : null);
 
     private void UpdateBadge_Click(object sender, RoutedEventArgs e) => Navigate("updates");
 
@@ -398,7 +414,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var pages = _pageInfo.ToList();
+            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var index = await Task.Run(() => new SearchIndex(SearchSources.Build(pages)));
             Log.Info($"Search: indexed {index.Count} items in {sw.ElapsedMilliseconds} ms");
@@ -499,7 +515,7 @@ public partial class MainWindow : Window
             var skipped = AvailableUpdate != null && quiet && AppSettings.Current.SkippedVersion == AvailableUpdate.Version;
             UpdateBadge.Visibility = AvailableUpdate != null && !skipped ? Visibility.Visible : Visibility.Collapsed;
             if (AvailableUpdate != null) UpdateBadgeText.Text = $"Amethyst Toolkit {AvailableUpdate.Version} is available. Your settings and backups are kept when you update.";
-            Shell.SetBadge(_nav["updates"], AvailableUpdate != null ? "New" : null);
+            SetBadge("updates", AvailableUpdate != null ? "New" : null);
             if (PageHost.Content is DashboardPage d) d.Refresh();
             RefreshNotifications();
             return AvailableUpdate;
