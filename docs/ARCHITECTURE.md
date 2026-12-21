@@ -42,7 +42,7 @@ The sidebar shows areas. An area with more than one page shows its pages as tabs
 | Dashboard | Dashboard |
 | Windows Optimization | All tweaks · Pending Changes · Applied Tweaks |
 | Network Optimization | Network Profiles · DNS · TCP/IP · Network Adapter · Ethernet · Wi-Fi · Advanced · Reset and Recovery |
-| NVIDIA and GPU | NVIDIA Profiles · GPU Driver Debloat |
+| GPU and Drivers | NVIDIA Profiles · GPU Driver Debloat |
 | Services and Startup | Services · Startup Apps |
 | System Configuration | Power Plans · BIOS Settings |
 | Playbooks and Apps | Playbooks · one page per app module (Brave Browser) |

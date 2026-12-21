@@ -55,7 +55,7 @@ public static class NavCatalog
             new("netrecovery", "Reset and Recovery", "Network change history with undo, full restore, backup export and recovery commands.",
                 "network reset winsock undo restore backup rollback recovery", "Recovery"),
         ]),
-        new("gpu", "NVIDIA and GPU", "\uE7F4", "NVIDIA driver profiles and driver clean-up.",
+        new("gpu", "GPU and Drivers", "\uE7F4", "NVIDIA driver profiles, and driver clean-up for NVIDIA and AMD.",
         [
             new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
                 "nvidia profile inspector nip gpu graphics driver settings"),
