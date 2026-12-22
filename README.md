@@ -3,6 +3,7 @@
 A free, open-source Windows optimization utility from [Amethyst OC](https://amethystoc.net).
 Open it, make the changes you want, close it. Nothing keeps running in the background.
 
+- **Playbook**: every setting in one library with 12 categories: system, performance, gaming, network, services, cleanup, privacy, power, devices, Windows features, repair and apps. Filter, sort, star or group settings into your own collections.
 - **Windows optimization**: privacy, performance, gaming, Explorer, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired.
 - **Network**: DNS, TCP/IP and adapter settings, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
@@ -11,10 +12,11 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Playbooks (.apbx)**: imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
 - **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
+- **Monitoring**: live processor, GPU, memory, disk and network use, and what is running. Read only while the page is open.
 - **Before and after**: measure your PC, make a change, measure again. Real readings, no scores.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
 
-Ctrl+K searches every page, tweak, profile and setting.
+Ctrl+K searches every page, tweak, tool, profile and setting, by what it does ("ping", "game fps") or by its technical name. Small typos are corrected.
 
 ## Safety
 

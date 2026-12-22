@@ -15,7 +15,7 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 }
 ```
 
-`group` is `windows` or `maintenance` (both on the Windows Optimization page), or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
+`group` is `windows` or `maintenance` (these only group the files; where a tweak is shown comes from its `place`), or `app` (see [ADDING_APP_MODULES.md](ADDING_APP_MODULES.md)). Lower `order` values appear first.
 
 ## A toggle tweak
 
@@ -29,6 +29,9 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
   "technical": "Which setting it changes and what Windows does with it.",
   "effect": "What to expect. Say so when nothing is measurable.",
   "source": "https://learn.microsoft.com/...",
+  "place": "gaming/input",
+  "tags": ["Mouse"],
+  "since": "0.6.0",
   "risk": "safe",
   "recommended": true,
   "restart": "none",
@@ -47,6 +50,11 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 | `technical` | Required. How it works. |
 | `effect` | Required. The honest expected effect. |
 | `source` | An https link to documentation for the setting. Leave it out if there is none; the app then says so. |
+| `place` | Required for a release. The subcategory it belongs to, from `Library/Taxonomy.cs`. Leave it out and run the tests to see what the categorizer suggests. |
+| `also` | Optional. Other subcategories that list it too. Don't write a second definition. |
+| `tags` | Optional. Extra tags from `Library/Tags.cs`. Tags for risk, Windows version, restart, administrator rights and the place are added by themselves. |
+| `since` | The version that adds it, for "Recently added". |
+| `requires` | Optional: `nvidia`, `amd` or `battery`. Elsewhere it shows as not available. |
 | `risk` | `safe` (no realistic downside), `moderate` (a real trade-off), `advanced` (can break things for some people). Moderate and advanced tweaks are listed with their impact in the confirmation dialog and get a restore point first. So does any change that needs admin rights. |
 | `recommended` | `true` = recommended for most people, `false` = only if you know you want it, omitted = neutral. "Select recommended" uses this. |
 | `restart` | `none`, `explorer`, `signOut`, `reboot`, or `app` (for app modules). |
@@ -116,5 +124,5 @@ Actions can't be undone, so their description must make the effect clear.
 - [ ] You've verified the value on a real system, and linked a source in the PR.
 - [ ] `default` is the real Windows default for both Windows 10 and Windows 11 (or you've used `minBuild`/`maxBuild`).
 - [ ] It doesn't weaken security or block updates.
-- [ ] `dotnet test` passes.
+- [ ] It has a `place`, and `dotnet test` passes (it checks places, tags, duplicates and unsorted tweaks).
 - [ ] In the app: apply, the state shows Applied, undo, the state shows Not applied, and the registry is back to how it was.

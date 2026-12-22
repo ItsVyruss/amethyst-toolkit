@@ -1,23 +1,51 @@
-## Amethyst Toolkit 0.5.0
+## Amethyst Toolkit 0.6.0
+
+Everything has a place now. The app is reorganized around seven sections and one library of settings, so you can find a setting by browsing, filtering or searching. Your settings, backups, profiles and applied tweaks carry over.
+
+- The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
+
+### Find things faster
+
+- **Playbook.** Every tweak, action and tool in 12 categories with subcategories, listed under Playbook in the sidebar.
+- **Search (Ctrl+K)** understands what you want to do. Try "ping", "startup", "RAM" or "game fps". It also finds technical names, corrects small typos, suggests completions and remembers recent searches.
+- **Filters and sorting.** By state, risk, Windows version, whether it can be undone, and tag. Sort by name, risk, what's applied, recently added or recently changed.
+- **Favorites and collections.** Star a setting, or group settings into lists such as My Gaming Setup. A collection can be saved as a profile.
+- **Clearer details.** What to expect, the trade-off and how to undo it come first. Registry paths and commands are under Technical details.
+- Windows' own settings and tools are linked where they belong, so a category covers the whole subject.
+
+### New pages
+
+- **Resource Monitor and Processes.** Live processor, GPU, memory, video memory, disk and network use. Nothing is measured unless the page is open.
+- **Devices and Drivers.** Connected devices, driver versions and dates, and problems Windows reports.
+- **Feature Status.** Whether virtualization, VBS, Hyper-V, WSL, Sandbox and other components are on. Read-only.
+
+### Profiles and settings
+
+- Built-in profiles are now **Amethyst Default** (was Recommended), **Amethyst Competitive** (was Gaming), **Amethyst Minimal Idle** (was Low Background Activity) and the new **Amethyst Maximum Performance**. Each shows its risk, whether it fits your PC and when you last applied it, and can be restored on its own.
+- **Settings:** choose the start page, a Black theme for OLED screens, animations, logging, and restart as administrator.
+
+If you're updating from before 0.5.0, here's what 0.5.0 brought:
+
+### Amethyst Toolkit 0.5.0
 
 A new interface, an audit of every tweak, and better tools for services, profiles, backups and measuring. Your settings, backups and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
-### New interface
+#### New interface
 
 - **Areas instead of a long list.** The sidebar has 11 entries. Related pages are tabs at the top.
 - **Dashboard.** Your PC at a glance, what's applied, what's recommended, recent changes and a few checks. Everything shown is read from your PC. There are no scores.
 - **Compact lists.** Click a row to see how a tweak works, what to expect, its source, its risk and the exact values it writes.
 - Works from 980 x 600 up to large monitors, and follows Windows' setting for animation effects.
 
-### Every tweak audited
+#### Every tweak audited
 
 - Each tweak now shows its evidence and an honest expected effect. The full list is in [docs/TWEAK_AUDIT.md](https://github.com/ItsVyruss/amethyst-toolkit/blob/main/docs/TWEAK_AUDIT.md).
 - **Retired:** the no-automatic-restart policy, which Windows ignores the way it was set, and the Maps service tweak. If you applied one, you can still undo it.
 - **Added:** active hours, Recall snapshots, Storage Sense and AutoPlay.
 
-### New tools
+#### New tools
 
 - **Services.** See what each service does, what needs it and what you lose without it. Services Windows depends on are locked. Only the start type changes, and the original is saved first.
 - **Profiles.** Windows Default, Recommended, Gaming, Low Background Activity and Productivity, or save, import and export your own. You review each change before it's applied.
@@ -27,7 +55,7 @@ A new interface, an audit of every tweak, and better tools for services, profile
 - **Network.** View the DNS cache, trace the route to a server, and export or import your Custom network profile.
 - **NVIDIA profiles** now say whether they change every game or only the listed programs, and count settings with no public name.
 
-### Safer
+#### Safer
 
 - Playbooks are unpacked to a temporary folder first, with size limits. If a new version is damaged, the copy you have stays.
 - Startup Apps shows each program's publisher.

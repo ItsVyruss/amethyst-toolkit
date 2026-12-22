@@ -4,7 +4,7 @@ A Windows utility for people who want to see exactly what it does. Near-black ne
 
 ## Tokens
 
-Defined at the top of `src/Amethyst.App/Theme.xaml`. Use the brushes (`Bg.Surface`, `Text.Muted`), not the colours.
+Surface colours (Ink) are in `src/Amethyst.App/Colors.xaml`, and in `ColorsBlack.xaml` for the Black theme. Everything else is at the top of `Theme.xaml`. Use the brushes (`Bg.Surface`, `Text.Muted`), not the colours.
 
 | Token | Hex | Use |
 |---|---|---|
@@ -26,7 +26,10 @@ Green, amber and red are for status and risk text only.
 
 ## Layout
 
-- The sidebar lists areas. An area with several pages shows them as tabs above the page.
+- The sidebar lists seven sections, with the Playbook's categories nested under it. A section or category with several pages shows them as tabs above the page.
+- A list has its subcategories on the left, search, sorting and filters above, and headings between groups. Less common filters stay folded until asked for.
+- An opened tweak starts with what to expect, the trade-off and how to undo it. Registry paths and commands are under Technical details.
+- Charts are one accent line per measurement, on a fixed scale where there is one. The value is always written next to it.
 - Content starts at the left, in line with the tabs, and stops growing at 1400 px. Two-column layouts fold to one on narrow windows. The smallest window is 980 x 600.
 - Build pages with `Pages/Layout.cs` (`Page`, `Section`, `Panel`, `Line`, `Expandable`, `Detail`, `Facts`), so spacing is the same everywhere.
 - Lists are compact rows with dividers. The whole row opens its details; the control on the right never does.
@@ -53,4 +56,4 @@ Segoe UI Variable: 13 px body, 20 px page titles, 14 px section titles. Cascadia
 dotnet run --project tools/UiSnap -- out 1320x840 "dashboard,services*"
 ```
 
-A `*` opens the first row. Look at 980x600, 1320x840 and 2560x1440.
+A `*` opens the first row. `search:ping`, `item:privacy.recall`, `path:performance/gpu`, `filters:tweaks`, `staged:cat-gaming` and `narrow:cat-gaming` show those states, and `UISNAP_THEME=black` the Black theme. Errors the app logged are printed at the end. Look at 980x600, 1320x840 and 2560x1440.

@@ -15,17 +15,18 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 |---|---|
 | `Infrastructure/` | Data paths, logging, operation history, process runner, admin detection, Windows version |
 | `Registry/` | Typed registry read/write with snapshots. Each write returns the previous state, so it can be restored exactly, including "the value didn't exist" and "we created this key". |
+| `Library/` | The taxonomy, tags, automatic categorization, the tool list, filters and sorting, favorites and collections. See [Categories](#categories). |
 | `Tweaks/` | Definition models, catalog loading and validation, the tweak engine (evaluate, apply, undo, verify) and the backup store |
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network Optimization: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
-| `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary |
+| `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary, connected devices and drivers, virtualization and optional Windows features (all read-only except plans and startup) |
 | `Navigation/` | `NavCatalog`: the sidebar's areas, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
 | `Services/` | Service list, the allow list of services that may be changed, start-type changes through the service control manager, saved originals |
-| `Diagnostics/` | Health checks, before/after snapshots, Gaming Mode detection |
-| `Search/` | The in-memory index behind global search (Ctrl+K) |
+| `Diagnostics/` | Health checks, before/after snapshots, live resource and process readings, Gaming Mode detection |
+| `Search/` | The in-memory index behind global search (Ctrl+K), with related terms, corrections and suggestions |
 
 ## Navigation
 
@@ -35,30 +36,62 @@ The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists eac
 - every related link points to an existing page
 - app modules don't collide with built-in pages
 
-The sidebar shows areas. An area with more than one page shows its pages as tabs.
+There are seven primary sections. The Playbook's categories are nested under it in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
 
-| Area | Pages, in order |
+| Section | Pages, in order |
 |---|---|
 | Dashboard | Dashboard |
-| Windows Optimization | All tweaks · Pending Changes · Applied Tweaks |
-| Network Optimization | Network Profiles · DNS · TCP/IP · Network Adapter · Ethernet · Wi-Fi · Advanced · Reset and Recovery |
-| GPU and Drivers | NVIDIA Profiles · GPU Driver Debloat |
-| Services and Startup | Services · Startup Apps |
-| System Configuration | Power Plans · BIOS Settings |
-| Playbooks and Apps | Playbooks · one page per app module (Brave Browser) |
-| Diagnostics | System Information · Before and After · Network Diagnostics · Latency · Stability |
+| Playbook | Overview · All settings · Pending · Applied · Favorites |
+| Playbook › System | Settings · Startup Apps |
+| Playbook › Performance | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
+| Playbook › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
+| Playbook › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
+| Playbook › Services | Settings · All services |
+| Playbook › Power | Settings · Power Plans |
+| Playbook › Windows Features | Settings · Feature Status |
+| Playbook › Apps | Settings · one page per app module (Brave) · Imported Playbooks |
 | Profiles | Profiles |
-| Backups and Rollback | Backups · History & Rollback |
-| Settings (bottom) | Settings · Updates · About |
+| Monitoring | Resources · Processes |
+| Diagnostics | System · Devices · Before and After · Network · Latency · Stability |
+| Backups and History | Backups · History |
+| Settings (bottom) | General · Updates · About |
 
 Seamless movement between pages:
 
 - **Same title everywhere.** A page's sidebar title and its header title are the same text. Each page has one name.
 - **Related pages in the header.** `PageContext` adds a **See also** row of links under the description. For example, DNS links to Network Diagnostics.
-- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Network*.
-- **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The old DNS block on the Tweaks page's Network category, and the `setDns` worker command behind it, were removed. That category now keeps only Windows-wide network tweaks and links to DNS, TCP/IP and Network Profiles. *Flush the DNS cache* stays a maintenance action and is also on the DNS and Reset and Recovery pages.
+- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Playbook › Network*.
+- **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The Network category lists the Windows-wide network tweaks and links to the pages for the rest.
 
 To add a page, add it to `NavCatalog` (in the right group and position, with a unique icon) and give its key a factory in `MainWindow.PageFactories`. Use the same title in its `Layout.Page` call.
+
+## Categories
+
+Every tweak and every tool is a `LibraryEntry` with one main place, optional extra places and tags. All lists (a category, All settings, Pending, Applied, Favorites, an app's page) are the same page over the same entries, so nothing is defined twice.
+
+- **Taxonomy** (`Library/Taxonomy.cs`): the categories and subcategories, as paths such as `performance/cpu/scheduling`. Titles, icons and descriptions are written once, here.
+- **Tools** (`Library/ToolCatalog.cs`): Amethyst's own pages, Windows Settings pages and Windows tools, for work that isn't an on/off switch. Windows tools are started by their full path in System32.
+- **Categorizer** (`Library/Categorizer.cs`): reads a tweak's id, text, registry paths and services, and works out place, tags and a confidence. A definition's own `place` wins. Below the threshold a tweak goes to **Unsorted**, which the app only shows when something is in it. A test fails while a shipped tweak is unsorted, or sits somewhere the categorizer clearly disagrees with.
+- **Duplicates**: the catalog refuses repeated ids, repeated names and two offered tweaks that write the same registry value.
+- **Lists** are flat and virtualized: only the rows on screen exist. The search index is built when search first opens and dropped on the next page change.
+
+### Moving from 0.5.0
+
+No tweak id, page key, profile id or file format changed, so settings, backups, history and exported profiles from 0.5.0 load as they are. `tests/…/TestData/tweak-ids-0.5.0.txt` lists the 78 ids and a test checks that each still exists. What moved is only where things are shown:
+
+| 0.5.0 | Now |
+|---|---|
+| Windows Optimization | Playbook › All settings, and each category |
+| Network Optimization | Playbook › Network |
+| GPU and Drivers, BIOS Settings | Playbook › Performance |
+| Services | Playbook › Services |
+| Startup Apps | Playbook › System |
+| Power Plans | Playbook › Power |
+| Playbooks and Apps | Playbook › Apps |
+| Backups and Rollback | Backups and History |
+| Profile *Recommended* (`recommended`) | *Amethyst Default* |
+| Profile *Gaming* (`gaming`) | *Amethyst Competitive* |
+| Profile *Low Background Activity* (`low-background`) | *Amethyst Minimal Idle* |
 
 ## How a tweak is applied
 
@@ -82,11 +115,11 @@ Services are handled as registry writes to `HKLM\SYSTEM\CurrentControlSet\Servic
 
 ## Idle use and Gaming Mode
 
-There is no service, tray icon, scheduled task or repeating timer. The one timer runs once after a page change, to give memory back. In the background the process asks Windows for efficiency mode (EcoQoS).
+There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Monitoring pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
 
 Gaming Mode postpones launch checks while a full-screen app runs, and refuses to install updates until it closes. It asks Windows one question (`SHQueryUserNotificationState`) at the moment Amethyst is about to do something. It doesn't look at, open or change any other process, including its priority.
 
-Measured on 21 December 2026 with a release build, minimised, over 30 seconds: 0 ms of processor time, 77 MB private memory, no child processes. This is one run on one PC.
+Measured on 21 December 2026 with a release build of 0.5.0, minimised, over 30 seconds: 0 ms of processor time, 77 MB private memory, no child processes. This is one run on one PC.
 
 ## Elevation
 
@@ -127,7 +160,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 
