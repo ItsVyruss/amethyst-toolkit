@@ -14,7 +14,7 @@ public sealed record NavPage(string Key, string Title, string Description, strin
 public sealed record NavArea(string Key, string Title, string Icon, string Description, IReadOnlyList<NavPage> Pages, string? Parent = null);
 
 /// <summary>
-/// The app's information architecture: seven primary sections, the Playbook's categories nested under it, the pages in
+/// The app's information architecture: eight primary sections, the tweak categories nested under Tweaks, the pages in
 /// each, and the pages in other areas that a page links to. The categories themselves come from
 /// <see cref="Library.Taxonomy"/>. The window builds the sidebar and tabs from this, binding each
 /// key to a page; app modules (one per definition file in the "app" group) are appended to the <see cref="Apps"/>
@@ -22,13 +22,13 @@ public sealed record NavArea(string Key, string Title, string Icon, string Descr
 /// </summary>
 public static class NavCatalog
 {
-    public const string Playbook = "playbook", Network = "network", Apps = "apps", Settings = "app";
+    public const string Tweaks = "tweaks", Playbooks = "playbooks", Network = "network", Apps = "apps", Settings = "app";
 
-    /// <summary>The page that lists a Playbook category's tweaks and tools.</summary>
+    /// <summary>The page that lists a category's tweaks and tools.</summary>
     public static string CategoryPage(string category) => "cat-" + category;
 
     /// <summary>
-    /// A Playbook category as a sidebar area: its list first, then the pages for work a switch can't express. Title,
+    /// A tweak category as a sidebar area: its list first, then the pages for work a switch can't express. Title,
     /// icon and description come from the taxonomy, so they are written once.
     /// </summary>
     private static NavArea Category(string key, params NavPage[] pages)
@@ -36,7 +36,7 @@ public static class NavCatalog
         var node = Library.Taxonomy.Find(key)!;
         var subcategories = string.Join(' ', node.SelfAndDescendants().Skip(1).Select(n => n.Title));
         return new(key, node.Title, node.Icon, node.Description,
-            [new(CategoryPage(key), node.Title, node.Description, subcategories.ToLowerInvariant(), pages.Length == 0 ? null : "Settings"), .. pages], Playbook);
+            [new(CategoryPage(key), node.Title, node.Description, subcategories.ToLowerInvariant(), pages.Length == 0 ? null : "Settings"), .. pages], Tweaks);
     }
 
     public static IReadOnlyList<NavArea> Areas { get; } =
@@ -45,10 +45,10 @@ public static class NavCatalog
         [
             new("dashboard", "Dashboard", "This PC, what's applied and what still needs attention.", "home overview status summary hardware"),
         ]),
-        new(Playbook, "Playbook", "\uE8F1", "Every Windows setting Amethyst offers, by category.",
+        new(Tweaks, "Tweaks", "\uE8F1", "Every Windows setting Amethyst offers, by category.",
         [
-            new("optimization", "Playbook Overview", "Every category, with what is applied and recommended in each.", "windows optimization tweaks categories browse", "Overview"),
-            new("tweaks", "All Settings", "Every tweak, maintenance action and tool in one list, with filters and sorting.", "tweaks optimize registry windows list everything all tweaks", "All settings"),
+            new("optimization", "Tweaks Overview", "Every category, with what is applied and recommended in each.", "windows optimization tweaks categories browse", "Overview"),
+            new("tweaks", "All Tweaks", "Every tweak, maintenance action and tool in one list, with filters and sorting.", "tweaks optimize registry windows list everything all tweaks", "All tweaks"),
             new("pending", "Pending Changes", "Recommended tweaks that aren't applied on this PC yet, and tweaks that need attention.", "todo recommended to do attention", "Pending"),
             new("applied", "Applied Tweaks", "Tweaks currently in place on this PC.", "done in place active", "Applied"),
             new("library", "Favorites and Collections", "Favorite settings, recently used ones and your own collections.", "favorite star bookmark collection recent my setup", "Favorites"),
@@ -92,10 +92,14 @@ public static class NavCatalog
             new NavPage("features", "Feature Status", "Whether virtualization, VBS, Hyper-V, WSL, Sandbox and optional components are on.",
                 "windows features virtualization vbs hvci hyper-v wsl sandbox memory integrity core isolation optional component")),
         Category("repair"),
-        // One page per supported app, then whole-system playbooks. App modules are added when the window opens.
-        Category(Apps,
-            new NavPage("playbooks", "Imported Playbooks", "Import, apply, check and roll back AME Windows playbooks (.apbx), such as Amethyst OS.",
-                "debloat playbook playbooks apbx ame wizard amethyst os")),
+        // One page per supported app. App modules are added when the window opens.
+        Category(Apps),
+        // Whole-system packages, not single settings: they have their own section, apart from the tweaks.
+        new(Playbooks, "Playbooks", "\uE7B8", "Whole-system Windows playbooks (.apbx), such as Amethyst OS. Separate from the tweaks.",
+        [
+            new("playbooks", "Playbooks", "Import, apply, check and roll back AME Windows playbooks (.apbx), such as Amethyst OS.",
+                "debloat playbook playbooks apbx ame wizard amethyst os import"),
+        ]),
         new("profiles", "Profiles", "\uE8FD", "Named sets of Windows tweaks: built-in, your own, import and export.",
         [
             new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
@@ -166,7 +170,7 @@ public static class NavCatalog
 
     public static IEnumerable<NavArea> AllAreas => Areas.Append(Footer);
 
-    /// <summary>The seven primary sections, Settings last.</summary>
+    /// <summary>The eight primary sections, Settings last.</summary>
     public static IEnumerable<NavArea> Primary => AllAreas.Where(a => a.Parent == null);
 
     /// <summary>Every built-in page, in sidebar order.</summary>

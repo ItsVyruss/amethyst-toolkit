@@ -3,7 +3,7 @@ using Amethyst.Core.Tweaks;
 
 namespace Amethyst.Core.Library;
 
-/// <summary>One thing in the Playbook: a tweak, a one-time action or a tool. It refers to the definition, never copies it.</summary>
+/// <summary>One thing in the library: a tweak, a one-time action or a tool. It refers to the definition, never copies it.</summary>
 public sealed class LibraryEntry
 {
     public required string Id { get; init; }
@@ -55,7 +55,7 @@ public sealed record LibraryFilter
 public readonly record struct EntryState(TweakState State, bool HasBackup, DateTime? Changed, bool DefinitionUpdated);
 
 /// <summary>
-/// Everything in the Playbook, built once from the tweak definitions and the tool catalog, with the filters and
+/// Everything in the library, built once from the tweak definitions and the tool catalog, with the filters and
 /// sort orders all lists share.
 /// </summary>
 public static class LibraryCatalog

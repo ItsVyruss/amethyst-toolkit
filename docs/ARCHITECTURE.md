@@ -36,20 +36,21 @@ The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists eac
 - every related link points to an existing page
 - app modules don't collide with built-in pages
 
-There are seven primary sections. The Playbook's categories are nested under it in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
+There are eight primary sections. The tweak categories are nested under Tweaks in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
 
 | Section | Pages, in order |
 |---|---|
 | Dashboard | Dashboard |
-| Playbook | Overview · All settings · Pending · Applied · Favorites |
-| Playbook › System | Settings · Startup Apps |
-| Playbook › Performance | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
-| Playbook › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
-| Playbook › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
-| Playbook › Services | Settings · All services |
-| Playbook › Power | Settings · Power Plans |
-| Playbook › Windows Features | Settings · Feature Status |
-| Playbook › Apps | Settings · one page per app module (Brave) · Imported Playbooks |
+| Tweaks | Overview · All tweaks · Pending · Applied · Favorites |
+| Tweaks › System | Settings · Startup Apps |
+| Tweaks › Performance | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
+| Tweaks › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
+| Tweaks › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
+| Tweaks › Services | Settings · All services |
+| Tweaks › Power | Settings · Power Plans |
+| Tweaks › Windows Features | Settings · Feature Status |
+| Tweaks › Apps | One page per app module (Brave) |
+| Playbooks | Playbooks (.apbx) |
 | Profiles | Profiles |
 | Monitoring | Resources · Processes |
 | Diagnostics | System · Devices · Before and After · Network · Latency · Stability |
@@ -60,14 +61,14 @@ Seamless movement between pages:
 
 - **Same title everywhere.** A page's sidebar title and its header title are the same text. Each page has one name.
 - **Related pages in the header.** `PageContext` adds a **See also** row of links under the description. For example, DNS links to Network Diagnostics.
-- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Playbook › Network*.
+- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Tweaks › Network*.
 - **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The Network category lists the Windows-wide network tweaks and links to the pages for the rest.
 
 To add a page, add it to `NavCatalog` (in the right group and position, with a unique icon) and give its key a factory in `MainWindow.PageFactories`. Use the same title in its `Layout.Page` call.
 
 ## Categories
 
-Every tweak and every tool is a `LibraryEntry` with one main place, optional extra places and tags. All lists (a category, All settings, Pending, Applied, Favorites, an app's page) are the same page over the same entries, so nothing is defined twice.
+Every tweak and every tool is a `LibraryEntry` with one main place, optional extra places and tags. All lists (a category, All tweaks, Pending, Applied, Favorites, an app's page) are the same page over the same entries, so nothing is defined twice.
 
 - **Taxonomy** (`Library/Taxonomy.cs`): the categories and subcategories, as paths such as `performance/cpu/scheduling`. Titles, icons and descriptions are written once, here.
 - **Tools** (`Library/ToolCatalog.cs`): Amethyst's own pages, Windows Settings pages and Windows tools, for work that isn't an on/off switch. Windows tools are started by their full path in System32.
@@ -81,13 +82,13 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 
 | 0.5.0 | Now |
 |---|---|
-| Windows Optimization | Playbook › All settings, and each category |
-| Network Optimization | Playbook › Network |
-| GPU and Drivers, BIOS Settings | Playbook › Performance |
-| Services | Playbook › Services |
-| Startup Apps | Playbook › System |
-| Power Plans | Playbook › Power |
-| Playbooks and Apps | Playbook › Apps |
+| Windows Optimization | Tweaks › All tweaks, and each category |
+| Network Optimization | Tweaks › Network |
+| GPU and Drivers, BIOS Settings | Tweaks › Performance |
+| Services | Tweaks › Services |
+| Startup Apps | Tweaks › System |
+| Power Plans | Tweaks › Power |
+| Playbooks and Apps | Playbooks, and Tweaks › Apps |
 | Backups and Rollback | Backups and History |
 | Profile *Recommended* (`recommended`) | *Amethyst Default* |
 | Profile *Gaming* (`gaming`) | *Amethyst Competitive* |

@@ -14,8 +14,8 @@ public class NavigationTests
         // Related links are matched to a page by its title, and search shows titles, so two pages can't share one.
         Assert.Equal(Pages.Count, Pages.Select(p => p.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var areas = NavCatalog.AllAreas.ToList();
-        Assert.Equal(["Dashboard", "Playbook", "Profiles", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
-        Assert.Equal(Library.Taxonomy.Categories.Select(c => c.Path), areas.Where(a => a.Parent == NavCatalog.Playbook).Select(a => a.Key));
+        Assert.Equal(["Dashboard", "Tweaks", "Playbooks", "Profiles", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
+        Assert.Equal(Library.Taxonomy.Categories.Select(c => c.Path), areas.Where(a => a.Parent == NavCatalog.Tweaks).Select(a => a.Key));
         Assert.Equal(areas.Count, areas.Select(a => a.Key).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Title).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Icon).Distinct().Count());
@@ -36,7 +36,7 @@ public class NavigationTests
             Assert.True(a.Description.Length > 10, a.Key);
             Assert.Equal(a.Pages.Count, a.Pages.Select(p => p.TabLabel).Distinct().Count());
         });
-        Assert.Equal(7, NavCatalog.Primary.Count());
+        Assert.Equal(8, NavCatalog.Primary.Count());
     }
 
     [Fact]
@@ -72,6 +72,17 @@ public class NavigationTests
     {
         foreach (var key in "dashboard optimization pending applied netprofiles netdns nettcp netadapter netethernet netwifi netadvanced netrecovery nvidia gpudebloat services startup power bios playbooks sysinfo compare netdiag netlatency netstability profiles backups history settings updates about".Split(' '))
             Assert.True(NavCatalog.Find(key) != null, key);
+    }
+
+    /// <summary>A playbook is a package for a whole system, not a tweak: it has its own section and isn't listed among them.</summary>
+    [Fact]
+    public void Playbooks_are_separate_from_the_tweaks()
+    {
+        var area = NavCatalog.AreaOf("playbooks")!;
+        Assert.Null(area.Parent);
+        Assert.Equal("Playbooks", area.Title);
+        Assert.DoesNotContain(Library.ToolCatalog.All, t => t.Target == "playbooks");
+        Assert.DoesNotContain(Library.Taxonomy.Categories.SelectMany(c => c.SelfAndDescendants()), n => n.Title.Contains("playbook", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

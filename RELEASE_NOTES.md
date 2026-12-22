@@ -1,12 +1,13 @@
 ## Amethyst Toolkit 0.6.0
 
-Everything has a place now. The app is reorganized around seven sections and one library of settings, so you can find a setting by browsing, filtering or searching. Your settings, backups, profiles and applied tweaks carry over.
+Everything has a place now. The app is reorganized around eight sections and one library of settings, so you can find a setting by browsing, filtering or searching. Your settings, backups, profiles and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
 ### Find things faster
 
-- **Playbook.** Every tweak, action and tool in 12 categories with subcategories, listed under Playbook in the sidebar.
+- **Tweaks.** Every tweak, action and tool in 12 categories with subcategories, listed under Tweaks in the sidebar.
+- **Playbooks** (.apbx, such as Amethyst OS) have their own section, separate from the tweaks.
 - **Search (Ctrl+K)** understands what you want to do. Try "ping", "startup", "RAM" or "game fps". It also finds technical names, corrects small typos, suggests completions and remembers recent searches.
 - **Filters and sorting.** By state, risk, Windows version, whether it can be undone, and tag. Sort by name, risk, what's applied, recently added or recently changed.
 - **Favorites and collections.** Star a setting, or group settings into lists such as My Gaming Setup. A collection can be saved as a profile.

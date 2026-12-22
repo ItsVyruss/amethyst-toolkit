@@ -133,9 +133,6 @@ public static class ToolCatalog
         Page("restore-backups", "Amethyst backups", "Roll back one change or many from the original values Amethyst saved.", "backups", "repair/restore", ["Repair"]),
         WinTool("system-restore", "System Restore", "Return Windows to a restore point.", "rstrui.exe", "repair/restore", ["Repair"]),
         Settings("recovery", "Recovery options", "Reset this PC, reinstall Windows with Windows Update, or start in recovery.", "ms-settings:recovery", "repair/restore", ["Repair"]),
-
-        // ---- Apps
-        Page("playbooks", "Imported playbooks (.apbx)", "Import, apply, check and roll back AME playbooks such as Amethyst OS.", "playbooks", "apps/apbx", ["Advanced", "Background"]),
     ];
 
     private static readonly Dictionary<string, Tool> ById = All.ToDictionary(t => t.Id);

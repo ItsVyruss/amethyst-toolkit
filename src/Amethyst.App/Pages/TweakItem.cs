@@ -4,7 +4,7 @@ using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Pages;
 
-/// <summary>A row in a Playbook list: a tweak or a tool, with what the user has marked about it.</summary>
+/// <summary>A row in a tweak list: a tweak or a tool, with what the user has marked about it.</summary>
 public abstract class LibraryItem(LibraryEntry entry) : Observable
 {
     private bool _highlighted, _showPlace, _favorite = UserLibrary.Current.IsFavorite(entry.Id);

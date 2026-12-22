@@ -31,7 +31,7 @@ public sealed record ListSpec(string Title, string Description, IReadOnlyList<Li
 }
 
 /// <summary>
-/// A list of tweaks and tools with a rail of subcategories, search, filters and sorting. Used for every Playbook
+/// A list of tweaks and tools with a rail of subcategories, search, filters and sorting. Used for every tweak
 /// category, All Settings, Pending, Applied, Favorites and app modules; each shows the same items, never a copy. The
 /// list is flat (headings are rows) and virtualized, so its cost depends on the window's height and not on how much
 /// is in the catalog. Tweak state is read from the registry when the page opens; nothing is polled.
@@ -289,9 +289,9 @@ public partial class TweaksPage : UserControl
         }
         if (_filter.Words.Count > 0) Offer("\uE721", $"Nothing here matches \"{SearchBox.Text.Trim()}\".", "Search everywhere");
         else if (_filter.Extra > 0) Offer("\uE71C", "Nothing in this view matches the filters.", "Clear filters");
-        else if (_node?.Key == "favorites") Offer("\uE734", "No favorites yet. Select the star on any setting to keep it here.", "Browse all settings");
-        else if (_node?.Key == "recent") Offer("\uE81C", "Settings you open or change appear here.", "Browse all settings");
-        else if (_node?.Key.StartsWith("collection:") == true) Offer("\uE8FD", "This collection is empty. Open a setting anywhere and choose Add to collection.", "Browse all settings");
+        else if (_node?.Key == "favorites") Offer("\uE734", "No favorites yet. Select the star on any setting to keep it here.", "Browse all tweaks");
+        else if (_node?.Key == "recent") Offer("\uE81C", "Settings you open or change appear here.", "Browse all tweaks");
+        else if (_node?.Key.StartsWith("collection:") == true) Offer("\uE8FD", "This collection is empty. Open a setting anywhere and choose Add to collection.", "Browse all tweaks");
         else if (_filter.Status == "todo") Offer("\uE73E", _node == null ? "Nothing pending. Every recommended tweak is applied on this PC." : "Nothing pending in this category.");
         else Offer("\uE71C", "Nothing in this view matches the filter.", "Show all");
     }

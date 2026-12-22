@@ -139,7 +139,7 @@ public sealed class DashboardPage : UserControl
         _body.Children.Add(QuickAccess());
 
         var left = new StackPanel();
-        UIElement header = todo.Count == 0 ? LinkTo("Browse the Playbook", "optimization") : TodoActions(todo);
+        UIElement header = todo.Count == 0 ? LinkTo("Browse the tweaks", "optimization") : TodoActions(todo);
         left.Children.Add(Layout.Section("Recommended changes", header, 0));
         if (todo.Count == 0) left.Children.Add(Layout.Empty("Every recommended tweak is applied.", "\uE73E"));
         else
@@ -169,8 +169,12 @@ public sealed class DashboardPage : UserControl
         }
         _playbookRows = new StackPanel();
         foreach (var p in d.Playbooks) _playbookRows.Children.Add(AreaRow(p.Title, "", "Checking…", Tone.Neutral, () => OpenPlaybook(p.Id)));
-        table.Children.Add(_playbookRows);
         right.Children.Add(Layout.Panel(table));
+        if (d.Playbooks.Count > 0)
+        {
+            right.Children.Add(Layout.Section("Playbooks", LinkTo("Open", "playbooks")));
+            right.Children.Add(Layout.Panel(_playbookRows));
+        }
 
         var columns = Layout.Columns(left, right, 3, 2, 900);
         columns.Margin = new Thickness(0, Layout.SectionGap, 0, 0);

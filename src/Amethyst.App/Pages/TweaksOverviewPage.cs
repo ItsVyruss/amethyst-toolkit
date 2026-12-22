@@ -7,19 +7,19 @@ using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Pages;
 
-/// <summary>The Playbook's front page: every category with its subcategories, what is applied and what is recommended.</summary>
-public sealed class PlaybookPage : UserControl
+/// <summary>The front page of Tweaks: every category with its subcategories, what is applied and what is recommended.</summary>
+public sealed class TweaksOverviewPage : UserControl
 {
     private readonly MainWindow _main;
     private readonly StackPanel _body;
 
-    public PlaybookPage(MainWindow main)
+    public TweaksOverviewPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("Playbook", "Every Windows setting Amethyst offers, by category. Each change is backed up first and can be undone.");
+        var (root, body, actions) = Layout.Page("Tweaks", "Every setting Amethyst offers for Windows and apps, by category. Every switch is backed up first and can be undone.");
         _body = body;
         actions.Children.Add(Layout.Button("Search settings", "Secondary", (_, _) => main.OpenSearch(), "Search by what it does or its technical name (Ctrl+K)", "\uE721"));
-        actions.Children.Add(Layout.Button("Browse all settings", "Secondary", (_, _) => main.Navigate("tweaks")));
+        actions.Children.Add(Layout.Button("Browse all tweaks", "Secondary", (_, _) => main.Navigate("tweaks")));
         Content = root;
         Render(null);
         Loaded += async (_, _) =>
@@ -32,7 +32,7 @@ public sealed class PlaybookPage : UserControl
                     return MainWindow.Entries().Where(e => e.Tweak is { Kind: TweakKind.Toggle, Retired: false }).Select(e => (e, engine.Evaluate(e.Tweak!))).ToList();
                 }));
             }
-            catch (Exception ex) { Log.Error("Playbook overview", ex); _body.Children.Insert(0, Layout.Notice("The state of the tweaks couldn't be read. " + ex.Message, Tone.Bad)); }
+            catch (Exception ex) { Log.Error("Tweaks overview", ex); _body.Children.Insert(0, Layout.Notice("The state of the tweaks couldn't be read. " + ex.Message, Tone.Bad)); }
         };
     }
 
@@ -43,7 +43,7 @@ public sealed class PlaybookPage : UserControl
         var entries = MainWindow.Entries().Where(e => e.Tweak is not { Retired: true }).ToList();
         var list = new StackPanel();
         // Unsorted is listed only when something is in it.
-        var categories = Taxonomy.Categories.Append(Taxonomy.UnsortedNode).Where(c => entries.Any(e => e.IsIn(c.Path)) || c.Path == "apps").ToList();
+        var categories = Taxonomy.Categories.Append(Taxonomy.UnsortedNode).Where(c => entries.Any(e => e.IsIn(c.Path))).ToList();
         for (var i = 0; i < categories.Count; i++) list.Children.Add(Row(categories[i], entries, states, i == categories.Count - 1));
         _body.Children.Add(Layout.Panel(list));
         if (states != null) _main.SetPending(TweakRunner.Count(states.Select(s => (s.Entry.Tweak!, s.State))).Todo);

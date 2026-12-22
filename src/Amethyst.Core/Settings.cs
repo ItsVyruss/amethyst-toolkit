@@ -15,8 +15,8 @@ public sealed class AppSettings
     public string? ScewinPath { get; set; }
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
-    /// <summary>The Playbook's categories are listed in the sidebar.</summary>
-    public bool PlaybookExpanded { get; set; } = true;
+    /// <summary>The tweak categories are listed in the sidebar.</summary>
+    public bool TweaksExpanded { get; set; } = true;
     /// <summary>Key of the page Amethyst opens on.</summary>
     public string StartPage { get; set; } = "dashboard";
     /// <summary>Amethyst's own animations. Windows' "Animation effects" setting also turns them off.</summary>

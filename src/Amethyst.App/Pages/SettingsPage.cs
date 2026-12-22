@@ -18,7 +18,7 @@ public sealed class SettingsPage : UserControl
         body.Children.Add(Layout.Section("General", 0));
         var general = new StackPanel();
         general.Children.Add(ChoiceRow("Open Amethyst on", "The page shown when the app starts.", s.StartPage,
-            [("dashboard", "Dashboard"), ("optimization", "Playbook overview"), ("pending", "Pending changes"), ("library", "Favorites and collections"), ("monitor", "Resource Monitor")], v => s.StartPage = v));
+            [("dashboard", "Dashboard"), ("optimization", "Tweaks overview"), ("pending", "Pending changes"), ("library", "Favorites and collections"), ("monitor", "Resource Monitor")], v => s.StartPage = v));
         general.Children.Add(SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background. Amethyst never starts with Windows.",
             s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
         general.Children.Add(SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",

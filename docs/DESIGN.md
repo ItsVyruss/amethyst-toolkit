@@ -26,7 +26,7 @@ Green, amber and red are for status and risk text only.
 
 ## Layout
 
-- The sidebar lists seven sections, with the Playbook's categories nested under it. A section or category with several pages shows them as tabs above the page.
+- The sidebar lists eight sections, with the tweak categories nested under Tweaks. Playbooks (.apbx) are a section of their own. A section or category with several pages shows them as tabs above the page.
 - A list has its subcategories on the left, search, sorting and filters above, and headings between groups. Less common filters stay folded until asked for.
 - An opened tweak starts with what to expect, the trade-off and how to undo it. Registry paths and commands are under Technical details.
 - Charts are one accent line per measurement, on a fixed scale where there is one. The value is always written next to it.

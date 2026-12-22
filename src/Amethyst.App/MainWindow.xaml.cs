@@ -132,7 +132,7 @@ public partial class MainWindow : Window
     // ---------- Navigation ----------
 
     /// <summary>
-    /// Everything in the Playbook except settings of apps that aren't installed: what the lists over all categories
+    /// Every tweak and tool except settings of apps that aren't installed: what the lists over all categories
     /// show and the dashboard counts. An app's own page always shows its settings.
     /// </summary>
     public static List<LibraryEntry> Entries()
@@ -163,8 +163,8 @@ public partial class MainWindow : Window
         ["dashboard"] = () => new DashboardPage(this),
         ["sysinfo"] = () => new SystemInfoPage(),
         ["history"] = () => new HistoryPage(this),
-        ["optimization"] = () => new PlaybookPage(this),
-        ["tweaks"] = () => AllList("All Settings", "Every tweak, action and tool. Changes are backed up and can be undone; switch tweaks on or off, then apply them together."),
+        ["optimization"] = () => new TweaksOverviewPage(this),
+        ["tweaks"] = () => AllList("All Tweaks", "Every tweak, action and tool. Switch tweaks on or off, then apply them together; they are backed up and can be undone."),
         ["library"] = () => new TweaksPage(this, new ListSpec("Favorites and Collections", "Settings you starred, used recently or grouped yourself. They are the same settings as in the categories.", Entries(), [RailNode.From(Taxonomy.Categories[0])]) { IsLibrary = true }),
         ["monitor"] = () => new MonitorPage(this),
         ["processes"] = () => new ProcessesPage(),
@@ -209,7 +209,7 @@ public partial class MainWindow : Window
         // App modules: one page per app definition, after the built-in pages of their area.
         var apps = catalog.ByGroup("app").Select(c => new NavPage(c.Id, c.Title, c.Description, "app debloat " + (c.App?.Name ?? ""), c.App?.Name)).ToList();
         foreach (var area in NavCatalog.AllAreas)
-            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = [area.Pages[0], .. apps, .. area.Pages.Skip(1)] } : area);
+            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = apps.Count > 0 ? apps : area.Pages } : area);
         foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => AppList(category)); }
         foreach (var c in Taxonomy.Categories) { var category = c; factories.Add(NavCatalog.CategoryPage(c.Path), () => CategoryList(category)); }
 
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
                 .Select(k => (k, NavCatalog.Find(k)!.Title)).ToList());
     }
 
-    /// <summary>The Playbook's categories, under it in the sidebar.</summary>
+    /// <summary>The tweak categories, under Tweaks in the sidebar.</summary>
     private readonly StackPanel _categories = new() { Margin = new Thickness(0, 1, 0, 4) };
     private readonly Button _expander = new() { Width = 22, Height = 22, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 0) };
 
@@ -236,22 +236,22 @@ public partial class MainWindow : Window
         var child = area.Parent != null;
         var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource(child ? "NavChild" : "NavItem"), ToolTip = $"{area.Title}\n{area.Description}" };
         ToolTipService.SetInitialShowDelay(rb, 600);
-        System.Windows.Automation.AutomationProperties.SetName(rb, child ? $"Playbook, {area.Title}" : area.Title);
+        System.Windows.Automation.AutomationProperties.SetName(rb, child ? $"Tweaks, {area.Title}" : area.Title);
         rb.Click += (_, _) => Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
         _nav[area.Key] = rb;
         if (child) { _categories.Children.Add(rb); return; }
-        if (area.Key != NavCatalog.Playbook) { (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb); return; }
+        if (area.Key != NavCatalog.Tweaks) { (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb); return; }
         rb.Padding = new Thickness(0, 0, 20, 0); // the badge makes room for the expander
         _expander.Style = (Style)FindResource("IconButton");
         System.Windows.Documents.TextElement.SetFontSize(_expander, 9);
-        System.Windows.Automation.AutomationProperties.SetName(_expander, "Playbook categories");
+        System.Windows.Automation.AutomationProperties.SetName(_expander, "Tweak categories");
         _expander.Click += (_, _) => ShowCategories(_categories.Visibility != Visibility.Visible, save: true);
         var row = new Grid();
         row.Children.Add(rb);
         row.Children.Add(_expander);
         NavPanel.Children.Add(row);
         NavPanel.Children.Add(_categories);
-        ShowCategories(AppSettings.Current.PlaybookExpanded, save: false);
+        ShowCategories(AppSettings.Current.TweaksExpanded, save: false);
     }
 
     private void ShowCategories(bool show, bool save)
@@ -260,12 +260,14 @@ public partial class MainWindow : Window
         _expander.Content = show ? "\uE70D" : "\uE76C";
         _expander.ToolTip = show ? "Hide categories" : "Show categories";
         if (!save) return;
-        AppSettings.Current.PlaybookExpanded = show;
+        AppSettings.Current.TweaksExpanded = show;
         AppSettings.Current.Save();
     }
 
     public void Navigate(string key)
     {
+        // Apps has one page per app and no list over all of them.
+        if (key == NavCatalog.CategoryPage(NavCatalog.Apps)) key = _areas.First(a => a.Key == NavCatalog.Apps).Pages[0].Key;
         var area = _areas.FirstOrDefault(a => a.Pages.Any(p => p.Key == key));
         if (area == null)
         {
@@ -374,7 +376,7 @@ public partial class MainWindow : Window
     // ---------- Status, updates and notifications ----------
 
     /// <summary>
-    /// The pending count on Playbook. Called whenever a page has just read every tweak (the dashboard,
+    /// The pending count on Tweaks. Called whenever a page has just read every tweak (the dashboard,
     /// the tweak views), so there is nothing to poll.
     /// </summary>
     public void SetPending(int recommended) => SetBadge("pending", recommended > 0 ? recommended.ToString() : null);
@@ -465,7 +467,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Parent != null ? $"Playbook › {a.Title}" : a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
+            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Parent != null ? $"Tweaks › {a.Title}" : a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var index = await Task.Run(() => new SearchIndex(SearchSources.Build(pages)));
             Log.Info($"Search: indexed {index.Count} items in {sw.ElapsedMilliseconds} ms");
@@ -512,7 +514,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------- Playbook items ----------
+    // ---------- Tweaks and tools ----------
 
     /// <summary>Opens a tool, or a tweak in its category with its details open.</summary>
     public void OpenItem(string id)
@@ -534,7 +536,8 @@ public partial class MainWindow : Window
     /// <summary>A category or subcategory, by its path in the taxonomy.</summary>
     public void OpenCategory(string path)
     {
-        Navigate(NavCatalog.CategoryPage(Taxonomy.Root(path)));
+        var app = DefinitionCatalog.Default.ByGroup("app").FirstOrDefault(c => LibraryCatalog.Find(c.Tweaks[0].Id)?.IsIn(string.Join('/', path.Split('/').Take(2))) == true);
+        Navigate(app != null && path.Contains('/') ? app.Id : NavCatalog.CategoryPage(Taxonomy.Root(path)));
         if (path.Contains('/')) (PageHost.Content as TweaksPage)?.ShowItem(path);
     }
 

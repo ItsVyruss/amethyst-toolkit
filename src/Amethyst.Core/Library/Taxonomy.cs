@@ -7,7 +7,7 @@ public sealed record TaxonomyNode(string Path, string Title, string Description,
 }
 
 /// <summary>
-/// The one definition of where things live in the Playbook: main categories and their subcategories. Tweaks and tools
+/// The one definition of where things live under Tweaks: main categories and their subcategories. Tweaks and tools
 /// name a path from here; the sidebar, the category pages, search, filters and the categorizer all read this tree, so
 /// a subcategory is added in one place. Paths may be renamed freely: backups, profiles and history use tweak ids.
 /// </summary>
@@ -47,8 +47,8 @@ public static class Taxonomy
             Sub("virtualization", "Virtualization"), Sub("components", "Optional components")),
         Category("repair", "Repair", "\uE90F", "Repair Windows files, the network and Windows Update, and put settings back.",
             Sub("system-files", "System files (SFC and DISM)"), Sub("network", "Network repair"), Sub("update", "Windows Update repair"), Sub("diagnostics", "System diagnostics"), Sub("restore", "Configuration restoration")),
-        Category("apps", "Apps", "\uE71D", "Settings for supported apps, and imported Windows playbooks (.apbx).",
-            Sub("brave", "Brave Browser", Sub("privacy", "Privacy and reporting"), Sub("features", "Browser features"), Sub("background", "Background activity")), Sub("apbx", "Imported playbooks")),
+        Category("apps", "Apps", "\uE71D", "Privacy, clutter and background settings for supported apps.",
+            Sub("brave", "Brave Browser", Sub("privacy", "Privacy and reporting"), Sub("features", "Browser features"), Sub("background", "Background activity"))),
     ];
 
     /// <summary>Where items nobody has placed wait for review. Shown only when something is in it; a release never ships with one.</summary>

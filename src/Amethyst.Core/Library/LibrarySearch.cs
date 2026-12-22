@@ -3,7 +3,7 @@ using Amethyst.Core.Tweaks;
 
 namespace Amethyst.Core.Library;
 
-/// <summary>The Playbook's tweaks and tools as search entries: name, place, tags, technical names and Windows versions.</summary>
+/// <summary>The library's tweaks and tools as search entries: name, place, tags, technical names and Windows versions.</summary>
 public static class LibrarySearch
 {
     /// <summary>The target of every tweak and tool result; the item id says which.</summary>

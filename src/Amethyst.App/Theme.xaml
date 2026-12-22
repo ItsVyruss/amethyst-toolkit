@@ -278,7 +278,7 @@
         </Setter>
     </Style>
 
-    <!-- A Playbook category under its section: smaller, indented, same marker. Hidden while the sidebar is collapsed. -->
+    <!-- A tweak category under its section: smaller, indented, same marker. Hidden while the sidebar is collapsed. -->
     <Style x:Key="NavChild" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
         <Setter Property="FontSize" Value="12.5" />
