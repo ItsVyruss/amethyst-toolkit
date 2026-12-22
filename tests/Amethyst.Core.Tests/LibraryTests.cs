@@ -163,7 +163,7 @@ public class LibraryTests
         Assert.Equal(applied, By(LibrarySort.AppliedFirst)[0].Id);
         Assert.NotEqual(applied, By(LibrarySort.NotAppliedFirst)[0].Id);
         Assert.Equal(items[3].Id, By(LibrarySort.RecentlyChanged)[0].Id);
-        Assert.Equal("0.5.0", By(LibrarySort.RecentlyAdded)[0].Since);
+        Assert.Equal(items.Max(e => Version.Parse(e.Since!)), Version.Parse(By(LibrarySort.RecentlyAdded)[0].Since!));
         Assert.True(By(LibrarySort.RecommendedFirst)[0].Tweak!.Recommended);
         Assert.Equal(items.Max(e => e.Risk), By(LibrarySort.RiskHighFirst)[0].Risk);
         Assert.StartsWith("system/", By(LibrarySort.Category)[0].Path);

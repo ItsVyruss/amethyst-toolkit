@@ -147,10 +147,17 @@ public sealed class PlaybooksPage : UserControl
         if (options.Count > 0)
         {
             var wrap = new StackPanel();
+            var extras = PlaybookLibrary.Extras(conf, entry.SelectedOptions);
+            var top = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            top.Children.Add(new TextBlock { Text = extras.Count == 0 ? "Nothing beyond the playbook's defaults is on." : $"{extras.Count} on that the playbook leaves off by default. They can turn Windows features off; read each one.",
+                Foreground = extras.Count == 0 ? Brushes2.Muted : Brushes2.Warn, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+            if (entry.OptionsCustomized || extras.Count > 0)
+                top.Children.Add(Layout.Button("Use defaults", "Secondary", (_, _) => { PlaybookLibrary.UseDefaultOptions(entry.Id); ShowDetail(); }, "Choose the options the playbook suggests. Nothing is applied."));
+            wrap.Children.Add(top);
             foreach (var o in options)
             {
                 var cb = new CheckBox { IsChecked = entry.SelectedOptions.Contains(o.Name, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 0, 3),
-                    Content = new TextBlock { Text = o.Text + (o.Text != o.Name ? $"  ({o.Name})" : ""), TextWrapping = TextWrapping.Wrap } };
+                    Content = new TextBlock { Text = o.Text, TextWrapping = TextWrapping.Wrap }, ToolTip = o.Name };
                 cb.Click += (_, _) =>
                 {
                     var e = PlaybookLibrary.Get(entry.Id)!;
@@ -162,6 +169,8 @@ public sealed class PlaybooksPage : UserControl
                 };
                 wrap.Children.Add(cb);
             }
+            // A check box measures its text without a limit, so long ones (which say what stops working) need one to wrap.
+            wrap.SizeChanged += (_, e) => { if (e.WidthChanged) foreach (var t in wrap.Children.OfType<CheckBox>().Select(c => c.Content).OfType<TextBlock>()) t.MaxWidth = Math.Max(120, e.NewSize.Width - 32); };
             _detail.Children.Add(Block("OPTIONS", wrap));
         }
 
@@ -569,6 +578,8 @@ public sealed class PlaybooksPage : UserControl
     private async Task ApplyAsync(PlaybookEntry entry, int count, int unsupported, int irreversible)
     {
         var notes = new List<string> { $"{count} action(s) will run with administrator rights." };
+        var extras = PlaybookLibrary.Extras(PlaybookLibrary.Load(entry.Id, entry.ActiveVersion).Config, entry.SelectedOptions);
+        if (extras.Count > 0) notes.Add($"You turned on {extras.Count} option(s) that are off by default:\n" + string.Join("\n", extras.Select(o => "    " + o.Text)));
         if (irreversible > 0) notes.Add($"{irreversible} action(s) run commands, delete files or remove apps. These cannot be rolled back.");
         if (unsupported > 0) notes.Add($"{unsupported} action(s) are not supported by Amethyst and will be skipped and reported.");
         notes.Add("Registry, service and scheduled task changes are backed up for rollback.");

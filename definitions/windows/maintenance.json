@@ -116,6 +116,27 @@
       "steps": [ { "exe": "ipconfig.exe", "args": "/flushdns" } ]
     },
     {
+      "id": "maintenance.clipboard-history",
+      "place": "repair/restore",
+      "also": ["system/configuration"],
+      "tags": ["Repair"],
+      "since": "0.6.1",
+      "name": "Turn clipboard history back on",
+      "description": "Makes Win+V work again after a playbook or another tool turned its service off.",
+      "impact": "Windows keeps your recent copies until you restart or clear them.",
+      "audit": "verified",
+      "technical": "Sets the Clipboard User Service (cbdhsvc) back to automatic if it is disabled, removes the AllowClipboardHistory policy if it is 0, and sets EnableClipboardHistory to 1 for your account.",
+      "effect": "After you restart your PC, Win+V shows your recent copies again.",
+      "source": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience",
+      "kind": "action",
+      "risk": "safe",
+      "restart": "reboot",
+      "steps": [
+        { "exe": "reg.exe", "args": "add HKCU\\Software\\Microsoft\\Clipboard /v EnableClipboardHistory /t REG_DWORD /d 1 /f" },
+        { "powerShell": "$ErrorActionPreference = 'Stop'; $p = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System'; if ((Get-ItemProperty $p -ErrorAction SilentlyContinue).AllowClipboardHistory -eq 0) { Remove-ItemProperty $p AllowClipboardHistory }; $keys = @(Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Services' | Where-Object PSChildName -match '^cbdhsvc(_|$)'); if (-not $keys) { throw 'The clipboard service is not installed.' }; foreach ($k in $keys) { if ($k.GetValue('Start') -eq 4) { Set-ItemProperty $k.PSPath Start 2; if ($k.PSChildName -ne 'cbdhsvc') { sc.exe config $k.PSChildName start= auto | Out-Null } } }; Start-Service 'cbdhsvc_*' -ErrorAction SilentlyContinue; if ((Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\cbdhsvc').Start -eq 4) { throw 'The clipboard service is still disabled.' }; exit 0", "admin": true }
+      ]
+    },
+    {
       "id": "maintenance.sfc",
       "place": "repair/system-files",
       "tags": ["Repair", "Diagnostics"],

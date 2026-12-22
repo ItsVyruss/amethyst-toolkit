@@ -53,6 +53,28 @@ public sealed class PlaybookUpdateTests : IDisposable
         return asked;
     }
 
+    /// <summary>What a run turns off beyond the playbook's suggestion is named before applying, and can be reset in one step.</summary>
+    [Fact]
+    public void Options_beyond_the_defaults_are_named_and_can_be_reset()
+    {
+        if (PlaybookTests.SevenZip() == null) return;
+        using var env = new TestEnv();
+        var entry = PlaybookLibrary.Import(OfficialApbx(env, "Amethyst.OS.apbx")).Entry;
+        var config = PlaybookLibrary.Load(entry.Id, entry.ActiveVersion).Config;
+        var defaults = entry.SelectedOptions.ToList();
+        Assert.Contains(config.Options, o => !o.DefaultOn);
+        Assert.Empty(PlaybookLibrary.Extras(config, defaults));
+
+        entry.SelectedOptions = config.Options.Select(o => o.Name).ToList();
+        entry.OptionsCustomized = true;
+        PlaybookLibrary.Save(entry);
+        Assert.Equal(config.Options.Where(o => !o.DefaultOn).Select(o => o.Name), PlaybookLibrary.Extras(config, entry.SelectedOptions).Select(o => o.Name));
+
+        PlaybookLibrary.UseDefaultOptions(entry.Id);
+        Assert.Equal(defaults, PlaybookLibrary.Get(entry.Id)!.SelectedOptions);
+        Assert.False(PlaybookLibrary.Get(entry.Id)!.OptionsCustomized);
+    }
+
     [Fact]
     public async Task Official_playbook_updates_from_amethyst_os_releases_and_keeps_user_choices()
     {

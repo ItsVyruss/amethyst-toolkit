@@ -115,6 +115,23 @@ public static class PlaybookLibrary
     public sealed record ImportResult(PlaybookEntry Entry, string Version, bool NewPlaybook, bool AlreadyHad);
 
     /// <summary>
+    /// Chosen options the playbook leaves off by default. They usually switch a Windows feature off (clipboard
+    /// history, printing, search), so the app names them before applying.
+    /// </summary>
+    public static List<PlaybookOption> Extras(PlaybookConfig config, IEnumerable<string> selected)
+    {
+        var chosen = new HashSet<string>(selected, StringComparer.OrdinalIgnoreCase);
+        return config.Options.Where(o => !o.DefaultOn && chosen.Contains(o.Name)).ToList();
+    }
+
+    /// <summary>Puts the option choices back to what the playbook's active version suggests.</summary>
+    public static PlaybookEntry? UseDefaultOptions(string id) => Update(id, e =>
+    {
+        e.SelectedOptions = Load(e.Id, e.ActiveVersion).Config.Options.Where(o => o.DefaultOn).Select(o => o.Name).ToList();
+        e.OptionsCustomized = false;
+    });
+
+    /// <summary>
     /// Imports an .apbx. A new version of a known playbook is added beside the old one, not over it. The version
     /// is <paramref name="versionLabel"/> (a release tag) when given, else a version in the file name that refines
     /// playbook.conf's (e.g. "Amethyst.OS-v1.0.3.apbx" for &lt;Version&gt;1&lt;/Version&gt;), else playbook.conf's.
