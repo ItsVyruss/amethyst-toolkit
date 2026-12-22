@@ -1,10 +1,24 @@
-## Amethyst Toolkit 0.6.0
+## Amethyst Toolkit 0.6.1
+
+A small update that fixes clipboard history and a crash. Your settings, backups, profiles and applied tweaks carry over.
+
+- The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
+
+### Fixed
+
+- **Clipboard history (Win+V)** could stop working after running a playbook with every option turned on. To get it back, open **Repair**, run **Turn clipboard history back on**, and restart your PC.
+- **Playbook options that go beyond the defaults** are now named before you apply. OPTIONS says how many are on, shows their full text, and has a **Use defaults** button.
+- A damaged or malicious playbook file could crash the app.
+
+If you're updating from before 0.6.0, here's what 0.6.0 brought:
+
+### Amethyst Toolkit 0.6.0
 
 Everything has a place now. The app is reorganized around eight sections and one library of settings, so you can find a setting by browsing, filtering or searching. Your settings, backups, profiles and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
-### Find things faster
+#### Find things faster
 
 - **Tweaks.** Every tweak, action and tool in 12 categories with subcategories, listed under Tweaks in the sidebar.
 - **Playbooks** (.apbx, such as Amethyst OS) have their own section, separate from the tweaks.
@@ -14,18 +28,18 @@ Everything has a place now. The app is reorganized around eight sections and one
 - **Clearer details.** What to expect, the trade-off and how to undo it come first. Registry paths and commands are under Technical details.
 - Windows' own settings and tools are linked where they belong, so a category covers the whole subject.
 
-### New pages
+#### New pages
 
 - **Resource Monitor and Processes.** Live processor, GPU, memory, video memory, disk and network use. Nothing is measured unless the page is open.
 - **Devices and Drivers.** Connected devices, driver versions and dates, and problems Windows reports.
 - **Feature Status.** Whether virtualization, VBS, Hyper-V, WSL, Sandbox and other components are on. Read-only.
 
-### Profiles and settings
+#### Profiles and settings
 
 - Built-in profiles are now **Amethyst Default** (was Recommended), **Amethyst Competitive** (was Gaming), **Amethyst Minimal Idle** (was Low Background Activity) and the new **Amethyst Maximum Performance**. Each shows its risk, whether it fits your PC and when you last applied it, and can be restored on its own.
 - **Settings:** choose the start page, a Black theme for OLED screens, animations, logging, and restart as administrator.
 
-### Fixed
+#### Fixed
 
 - The Dashboard showed "This PC couldn't be read" whenever a playbook was in the library, which is every portable copy of 0.5.0.
 

@@ -94,6 +94,18 @@ public class PlaybookTests
         return output;
     }
 
+    /// <summary>A list that contains itself, used as a key, used to end the whole app (GHSA-r5w3-c3gf-w53h).</summary>
+    [Fact]
+    public void A_self_referencing_task_file_cannot_crash_the_app()
+    {
+        using var env = new TestEnv();
+        var dir = MakePlaybook(Path.Combine(env.DataDir, "loop"), "1", env.RegKey);
+        File.WriteAllText(Path.Combine(dir, "Configuration", "Tasks", "registry.yml"), "? &a [*a]\n: x\n");
+        // Refused or skipped are both fine; reaching the next line is the point.
+        var error = Record.Exception(() => PlaybookParser.Parse(dir));
+        Assert.True(error is null or YamlDotNet.Core.YamlException or InvalidDataException, error?.ToString());
+    }
+
     [Fact]
     public void Parses_config_tasks_tags_and_conditions()
     {
