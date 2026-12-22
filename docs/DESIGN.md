@@ -56,4 +56,4 @@ Segoe UI Variable: 13 px body, 20 px page titles, 14 px section titles. Cascadia
 dotnet run --project tools/UiSnap -- out 1320x840 "dashboard,services*"
 ```
 
-A `*` opens the first row. `search:ping`, `item:privacy.recall`, `path:performance/gpu`, `filters:tweaks`, `staged:cat-gaming` and `narrow:cat-gaming` show those states, and `UISNAP_THEME=black` the Black theme. Errors the app logged are printed at the end. Look at 980x600, 1320x840 and 2560x1440.
+A `*` opens the first row. `search:ping`, `item:privacy.recall`, `path:performance/gpu`, `filters:tweaks`, `staged:cat-gaming` and `narrow:cat-gaming` show those states, and `UISNAP_THEME=black` the Black theme. Set `UISNAP_PLAYBOOK` to an `.apbx` file to render with a playbook in the library, as every portable download has. Errors the app logged are printed at the end. Look at 980x600, 1320x840 and 2560x1440.

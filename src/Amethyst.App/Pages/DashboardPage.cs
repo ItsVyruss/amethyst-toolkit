@@ -407,7 +407,9 @@ public sealed class DashboardPage : UserControl
                 row.ToolTip = ex.Message;
                 Log.Warn($"Dashboard: {p.Title}: {ex.Message}");
             }
-            _playbookRows.Children[i] = row;
+            // A child can't be replaced through the indexer: WPF throws while the slot is in use.
+            _playbookRows.Children.RemoveAt(i);
+            _playbookRows.Children.Insert(i, row);
         }
     }
 

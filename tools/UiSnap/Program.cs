@@ -35,6 +35,8 @@ internal static class Program
         AppSettings.Current.CheckPlaybookUpdatesOnLaunch = false;
 
         SampleData();
+        // UISNAP_PLAYBOOK=file.apbx puts a playbook in the library. Pages behave differently with one, so check both.
+        if (Environment.GetEnvironmentVariable("UISNAP_PLAYBOOK") is { Length: > 0 } apbx) Amethyst.Core.Playbooks.PlaybookLibrary.Import(apbx);
 
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();

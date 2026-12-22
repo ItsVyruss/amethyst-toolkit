@@ -24,6 +24,10 @@ Everything has a place now. The app is reorganized around seven sections and one
 - Built-in profiles are now **Amethyst Default** (was Recommended), **Amethyst Competitive** (was Gaming), **Amethyst Minimal Idle** (was Low Background Activity) and the new **Amethyst Maximum Performance**. Each shows its risk, whether it fits your PC and when you last applied it, and can be restored on its own.
 - **Settings:** choose the start page, a Black theme for OLED screens, animations, logging, and restart as administrator.
 
+### Fixed
+
+- The Dashboard showed "This PC couldn't be read" whenever a playbook was in the library, which is every portable copy of 0.5.0.
+
 If you're updating from before 0.5.0, here's what 0.5.0 brought:
 
 ### Amethyst Toolkit 0.5.0
