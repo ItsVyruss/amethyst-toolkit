@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "network.throttling-index",
+      "place": "network/latency",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "NetworkThrottlingIndex only limits packet processing while MMCSS multimedia playback runs, and setting it to off has no measured effect on downloads or game latency on current hardware.",
       "name": "Turn off multimedia network throttling",
@@ -22,6 +24,9 @@
     },
     {
       "id": "network.llmnr",
+      "place": "network/dns",
+      "tags": ["Security", "Ethernet", "Wi-Fi"],
+      "since": "0.1.0",
       "name": "Turn off LLMNR",
       "description": "Disables Link-Local Multicast Name Resolution, an old name-lookup fallback that attackers on the same network can abuse.",
       "impact": "Improves security on shared networks. Very old devices that rely on LLMNR names may not be found by name.",
@@ -37,6 +42,8 @@
     },
     {
       "id": "network.wifi-sense",
+      "place": "network/wifi",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "This value belongs to Wi-Fi Sense, which Microsoft removed from Windows 10 in 2018. It has no effect on Windows 10 1803 or later and Windows 11.",
       "name": "Don't connect to suggested open hotspots",

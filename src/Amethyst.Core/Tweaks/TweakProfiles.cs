@@ -42,6 +42,11 @@ public static class TweakProfiles
 
     private static string Folder => AppPaths.Sub("profiles");
 
+    /// <summary>
+    /// The built-in profiles. Their ids date from 0.5.0 and are used by history and the last-applied dates, so a
+    /// renamed profile keeps its id: recommended = Amethyst Default, gaming = Amethyst Competitive, low-background =
+    /// Amethyst Minimal Idle.
+    /// </summary>
     public static List<TweakProfile> BuiltIn(DefinitionCatalog? catalog = null)
     {
         catalog ??= DefinitionCatalog.Default;
@@ -52,19 +57,26 @@ public static class TweakProfiles
             new() { Id = DefaultId, BuiltIn = true, Name = "Windows Default", Description = "Undoes every tweak Amethyst applied, using the original values it saved." },
             new()
             {
-                Id = "recommended", BuiltIn = true, Name = "Recommended", Description = "Every Windows tweak Amethyst recommends for most PCs: mainly privacy settings, with a few interface fixes.",
+                Id = "recommended", BuiltIn = true, Name = "Amethyst Default", Description = "Every Windows tweak Amethyst recommends for most PCs: mainly privacy settings, with a few interface fixes.",
                 Tweaks = recommended,
             },
             new()
             {
-                Id = "gaming", BuiltIn = true, Name = "Gaming", Description = "Fewer interruptions and steady mouse movement while playing. It does not claim higher frame rates.",
+                Id = "gaming", BuiltIn = true, Name = "Amethyst Competitive", Description = "Fewer interruptions and steady mouse movement while playing. It does not claim higher frame rates.",
                 Tweaks = ["gaming.mouse-acceleration", "gaming.sticky-keys", "gaming.game-bar-controller", "explorer.widgets", "updates.active-hours", "updates.delivery-optimization"],
             },
             new()
             {
-                Id = "low-background", BuiltIn = true, Name = "Low Background Activity",
+                Id = "low-background", BuiltIn = true, Name = "Amethyst Minimal Idle",
                 Description = "Turns off background data collection, Store app background work, Widgets and update sharing. Store apps such as mail or alarms may stop notifying you while closed.",
                 Tweaks = ["privacy.background-apps", "privacy.diagtrack-service", "privacy.diagnostic-data", "privacy.activity-history", "privacy.app-launch-tracking", "explorer.widgets", "updates.delivery-optimization"],
+            },
+            new()
+            {
+                Id = "max-performance", BuiltIn = true, Name = "Amethyst Maximum Performance",
+                Description = "The least visual and background work Windows can be set to with low or moderate risk: no window effects, no Store app background work, no Widgets, no telemetry service, steady mouse movement. Clock speeds and search indexing stay as they are, and it does not claim higher frame rates.",
+                Tweaks = ["performance.window-animations", "performance.taskbar-animations", "performance.transparency", "performance.menu-delay", "privacy.background-apps", "privacy.diagtrack-service", "explorer.widgets",
+                    "updates.delivery-optimization", "gaming.mouse-acceleration", "gaming.sticky-keys", "gaming.game-bar-controller"],
             },
             new()
             {
@@ -121,6 +133,11 @@ public static class TweakProfiles
             .Where(x => x.Status.Count > 0 && x.Status.All(s => s == TweakStatus.Applied))
             .OrderByDescending(x => x.Status.Count).Select(x => x.Profile).FirstOrDefault();
     }
+
+    /// <summary>What a profile changed that can be put back: its tweaks with a saved original that are in place now.</summary>
+    public static List<Tweak> Restorable(TweakProfile profile, IReadOnlyDictionary<string, TweakState> states, IReadOnlySet<string> backedUp, DefinitionCatalog? catalog = null) =>
+        profile.Tweaks.Distinct(StringComparer.OrdinalIgnoreCase).Select((catalog ?? DefinitionCatalog.Default).Find).OfType<Tweak>()
+            .Where(t => backedUp.Contains(t.Id) && states.GetValueOrDefault(t.Id, TweakState.NotApplied).Status is TweakStatus.Applied or TweakStatus.Partial).ToList();
 
     public static TweakProfile Create(string name, string description, IEnumerable<string> tweakIds) => new()
     {

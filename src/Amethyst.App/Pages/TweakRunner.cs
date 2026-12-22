@@ -51,7 +51,7 @@ public static class TweakRunner
 
         var job = new TweakJob
         {
-            Title = count == 1 ? $"{(apply.Count == 1 ? apply[0] : undo[0]).Category?.Title}: {(apply.Count == 1 ? "" : "revert ")}{(apply.Count == 1 ? apply[0] : undo[0]).Name}" : $"{area}: {count} change(s)",
+            Title = count == 1 ? $"{(apply.Count == 1 ? apply[0] : undo[0]).AreaTitle}: {(apply.Count == 1 ? "" : "revert ")}{(apply.Count == 1 ? apply[0] : undo[0]).Name}" : $"{area}: {count} change(s)",
             Apply = apply.Select(t => t.Id).ToList(), Undo = undo.Select(t => t.Id).ToList(),
         };
         var result = await Jobs.RunAsync(main, job, needsAdmin, risky);
@@ -79,5 +79,5 @@ public static class TweakRunner
 
     /// <summary>A recommended toggle that isn't fully in place: what "Pending Changes" lists.</summary>
     public static bool IsTodo(Tweak t, TweakState s) =>
-        t.Kind == TweakKind.Toggle && t.Recommended == true && s.Status is TweakStatus.NotApplied or TweakStatus.Partial;
+        Amethyst.Core.Library.LibraryCatalog.IsTodo(t, s);
 }

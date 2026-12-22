@@ -14,7 +14,7 @@ namespace Amethyst.App;
 public static class Motion
 {
     /// <summary>Windows' Settings → Accessibility → Visual effects → Animation effects.</summary>
-    public static bool Enabled => SystemParameters.ClientAreaAnimation && Core.AppSettings.Current.GamingMode != "on";
+    public static bool Enabled => SystemParameters.ClientAreaAnimation && Core.AppSettings.Current is { Animations: true, GamingMode: not "on" };
 
     private static readonly IEasingFunction Out = new CubicEase { EasingMode = EasingMode.EaseOut };
 

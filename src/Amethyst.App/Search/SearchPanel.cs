@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Search;
 
 namespace Amethyst.App.Search;
@@ -16,10 +17,12 @@ namespace Amethyst.App.Search;
 public sealed class SearchPanel : Border
 {
     private readonly TextBox _box = new() { BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = 15, Padding = new Thickness(0), MinHeight = 28, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _placeholder = new() { Text = "Search tweaks, playbook entries, GPU profiles, BIOS settings, settings and docs", IsHitTestVisible = false, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _placeholder = new() { Text = "Search by what it does or its name: ping, startup, RAM, VBS", IsHitTestVisible = false, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
     private readonly ListBox _list = new() { MaxHeight = 440, Margin = new Thickness(6, 0, 6, 6) };
     private readonly TextBlock _footer = new() { FontSize = 11.5, Margin = new Thickness(16, 8, 16, 10) };
     private readonly Border _divider = new() { Height = 1, Margin = new Thickness(0, 0, 0, 6) };
+    /// <summary>Recent searches while the box is empty, completions while typing.</summary>
+    private readonly WrapPanel _suggestions = new() { Margin = new Thickness(12, 0, 12, 6), Visibility = Visibility.Collapsed };
     private SearchIndex? _index;
     private bool _loggedFirstQuery;
 
@@ -57,6 +60,7 @@ public sealed class SearchPanel : Border
         var root = new StackPanel();
         root.Children.Add(field);
         root.Children.Add(_divider);
+        root.Children.Add(_suggestions);
         root.Children.Add(_list);
         root.Children.Add(_footer);
         Child = root;
@@ -65,7 +69,7 @@ public sealed class SearchPanel : Border
         _box.PreviewKeyDown += OnKey;
         _list.PreviewMouseLeftButtonUp += (_, e) =>
         {
-            if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem { Tag: SearchHit hit }) Open?.Invoke(hit.Entry);
+            if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem { Tag: SearchHit hit }) Pick(hit);
         };
         Run();
     }
@@ -77,9 +81,33 @@ public sealed class SearchPanel : Border
         Run();
     }
 
-    public void Reset()
+    /// <summary>Remembers the search once it led somewhere, so half-typed words aren't kept.</summary>
+    private void Pick(SearchHit hit)
     {
-        _box.Text = "";
+        UserLibrary.Current.AddSearch(_box.Text);
+        Open?.Invoke(hit.Entry);
+    }
+
+    private void Suggest(string? label, IEnumerable<string> queries)
+    {
+        _suggestions.Children.Clear();
+        var list = queries.ToList();
+        _suggestions.Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (list.Count == 0) return;
+        if (label != null) _suggestions.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0) });
+        foreach (var q in list)
+        {
+            var b = new Button { Style = (Style)Application.Current.Resources["Ghost"], Content = q, Padding = new Thickness(8, 3, 8, 3), MinHeight = 26, Height = 26, FontSize = 12.5 };
+            System.Windows.Automation.AutomationProperties.SetName(b, "Search for " + q);
+            b.Click += (_, _) => { _box.Text = q; _box.CaretIndex = q.Length; _box.Focus(); };
+            _suggestions.Children.Add(b);
+        }
+    }
+
+    public void Reset(string? query = null)
+    {
+        _box.Text = query ?? "";
+        _box.CaretIndex = _box.Text.Length;
         Run();
         Dispatcher.BeginInvoke(() => { _box.Focus(); Keyboard.Focus(_box); }, System.Windows.Threading.DispatcherPriority.Input);
     }
@@ -99,7 +127,7 @@ public sealed class SearchPanel : Border
                 e.Handled = true;
                 break;
             case Key.Enter when _list.SelectedItem is ListBoxItem { Tag: SearchHit hit }:
-                Open?.Invoke(hit.Entry);
+                Pick(hit);
                 e.Handled = true;
                 break;
         }
@@ -112,6 +140,7 @@ public sealed class SearchPanel : Border
         if (_index == null)
         {
             _list.ItemsSource = null;
+            Suggest(null, []);
             _footer.Text = "Building the search index…";
             Show(false);
             return;
@@ -119,12 +148,14 @@ public sealed class SearchPanel : Border
         if (query.Length == 0)
         {
             _list.ItemsSource = null;
-            _footer.Text = $"{_index.Count:N0} items: tweaks, maintenance, apps, playbooks and their entries, GPU profiles, BIOS presets and settings, app settings, pages and docs.";
+            var recent = UserLibrary.Current.Searches;
+            Suggest(recent.Count > 0 ? "Recent" : "Try", recent.Count > 0 ? recent : ["ping", "startup", "RAM", "game fps", "USB", "VBS"]);
+            _footer.Text = $"{_index.Count:N0} items: settings, tools, pages, imported playbooks, GPU profiles, BIOS settings and docs.";
             Show(false);
             return;
         }
         var sw = Stopwatch.StartNew();
-        var hits = _index.Search(query, 60);
+        var hits = _index.Search(query, 60, out var corrected);
         var ms = sw.Elapsed.TotalMilliseconds;
         if (!_loggedFirstQuery) { _loggedFirstQuery = true; Log.Info($"Search: first query over {_index.Count} items took {ms:0.00} ms"); }
         _list.ItemsSource = hits.Select(h =>
@@ -134,7 +165,8 @@ public sealed class SearchPanel : Border
             return item;
         }).ToList();
         if (hits.Count > 0) _list.SelectedIndex = 0;
-        _footer.Text = hits.Count == 0 ? $"No results for \"{query}\"." : "↑ ↓ to move  ·  Enter to open  ·  Esc to close";
+        Suggest(null, _index.Suggest(query).Where(s => !s.Equals(query, StringComparison.CurrentCultureIgnoreCase)));
+        _footer.Text = hits.Count == 0 ? $"No results for \"{query}\"." : corrected != null ? $"Nothing matches \"{query}\" exactly. Showing results for \"{corrected}\"." : "↑ ↓ to move  ·  Enter to open  ·  Esc to close";
         Show(hits.Count > 0);
     }
 
@@ -164,7 +196,7 @@ public sealed class SearchPanel : Border
         if (!string.IsNullOrWhiteSpace(e.Detail))
             text.Children.Add(new TextBlock { Text = e.Detail, Foreground = Brushes2.Muted, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0) });
         g.Children.Add(text);
-        var cat = new TextBlock { Text = e.Category, Style = (Style)Application.Current.Resources["Eyebrow"], Margin = new Thickness(16, 2, 0, 0), VerticalAlignment = VerticalAlignment.Top, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+        var cat = new TextBlock { Text = e.Category, Style = (Style)Application.Current.Resources["Eyebrow"], Margin = new Thickness(16, 2, 0, 0), VerticalAlignment = VerticalAlignment.Top, MaxWidth = 300, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(cat, 1);
         g.Children.Add(cat);
         return g;

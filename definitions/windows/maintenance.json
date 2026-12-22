@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "maintenance.user-temp",
+      "place": "cleanup/temp",
+      "since": "0.1.0",
       "name": "Clear your temporary files",
       "description": "Deletes files in your user Temp folder. Files that are in use are skipped.",
       "impact": "Safe. Apps recreate what they need.",
@@ -19,6 +21,8 @@
     },
     {
       "id": "maintenance.windows-temp",
+      "place": "cleanup/temp",
+      "since": "0.1.0",
       "name": "Clear Windows temporary files",
       "description": "Deletes files in C:\\Windows\\Temp. Files that are in use are skipped.",
       "impact": "Safe.",
@@ -31,6 +35,8 @@
     },
     {
       "id": "maintenance.recycle-bin",
+      "place": "cleanup/storage",
+      "since": "0.1.0",
       "name": "Empty the Recycle Bin",
       "description": "Permanently deletes everything in the Recycle Bin on all drives.",
       "impact": "Deleted files cannot be recovered afterwards.",
@@ -44,6 +50,10 @@
     },
     {
       "id": "maintenance.update-cache",
+      "place": "cleanup/cache",
+      "also": ["repair/update"],
+      "tags": ["Repair", "Updates", "Disk space"],
+      "since": "0.1.0",
       "name": "Clear the Windows Update download cache",
       "description": "Stops Windows Update, deletes downloaded update files, and starts it again. Fixes stuck or corrupted downloads.",
       "impact": "Pending updates are downloaded again.",
@@ -57,6 +67,9 @@
     },
     {
       "id": "maintenance.delivery-optimization-cache",
+      "place": "cleanup/cache",
+      "tags": ["Disk space"],
+      "since": "0.1.0",
       "name": "Clear the Delivery Optimization cache",
       "description": "Deletes cached update files kept for sharing with other PCs.",
       "impact": "Safe.",
@@ -70,6 +83,9 @@
     },
     {
       "id": "maintenance.component-cleanup",
+      "place": "cleanup/storage",
+      "tags": ["Disk space"],
+      "since": "0.1.0",
       "name": "Clean up the Windows component store",
       "description": "Runs DISM /StartComponentCleanup to remove superseded update files from WinSxS. Can take several minutes.",
       "impact": "Installed updates can no longer be uninstalled once their old versions are removed.",
@@ -84,6 +100,10 @@
     },
     {
       "id": "maintenance.flush-dns",
+      "place": "network/repair",
+      "also": ["repair/network", "network/dns"],
+      "tags": ["Repair", "Ethernet", "Wi-Fi"],
+      "since": "0.1.0",
       "name": "Flush the DNS cache",
       "description": "Clears cached website addresses. Fixes sites that moved servers and won't load.",
       "impact": "Safe.",
@@ -97,6 +117,9 @@
     },
     {
       "id": "maintenance.sfc",
+      "place": "repair/system-files",
+      "tags": ["Repair", "Diagnostics"],
+      "since": "0.1.0",
       "name": "Check system files",
       "description": "Runs System File Checker (sfc /scannow) to find and repair damaged Windows files. Takes 5 to 15 minutes.",
       "impact": "Safe. Results are written to the log.",
@@ -110,6 +133,10 @@
     },
     {
       "id": "maintenance.dism-restore",
+      "place": "repair/system-files",
+      "also": ["repair/update"],
+      "tags": ["Repair"],
+      "since": "0.1.0",
       "name": "Repair the Windows image",
       "description": "Runs DISM /RestoreHealth to repair the component store using Windows Update. Run this if \"Check system files\" can't fix something.",
       "impact": "Needs internet access. Can take 10 to 30 minutes.",

@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "updates.active-hours",
+      "place": "system/updates",
+      "since": "0.5.0",
       "name": "Set active hours to 8 AM - 2 AM",
       "description": "Windows won't restart by itself for updates between 8 AM and 2 AM, the longest range it allows.",
       "impact": "Updates still install, and Windows may restart between 2 AM and 8 AM. Settings will say active hours are managed. Past an update deadline Windows can restart at any time.",
@@ -24,6 +26,8 @@
     },
     {
       "id": "updates.no-auto-restart",
+      "place": "system/updates",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "Windows only follows this policy when updates are set to install on a schedule, which this tweak never did. Microsoft now calls it a legacy policy that isn't meant for Windows 11 and warns it can stop updates from ever finishing. Use \"Set active hours\" instead.",
       "name": "Don't restart automatically while signed in",
@@ -38,6 +42,8 @@
     },
     {
       "id": "updates.exclude-drivers",
+      "place": "system/updates",
+      "since": "0.1.0",
       "name": "Don't install drivers through Windows Update",
       "description": "Stops Windows Update replacing drivers you installed yourself, such as NVIDIA or chipset drivers.",
       "impact": "You become responsible for updating drivers. Recommended if you install GPU drivers manually.",
@@ -53,6 +59,8 @@
     },
     {
       "id": "updates.defer-feature",
+      "place": "system/updates",
+      "since": "0.1.0",
       "name": "Delay feature updates by one year",
       "description": "Waits 365 days before offering new Windows versions (e.g. 24H2 to 25H2). Monthly security updates keep installing as normal.",
       "impact": "Needs Pro, Enterprise or Education; Home ignores it. You get new features later but avoid early bugs.",
@@ -69,6 +77,10 @@
     },
     {
       "id": "updates.delivery-optimization",
+      "place": "system/updates",
+      "also": ["network/latency", "performance/background"],
+      "tags": ["Ethernet", "Wi-Fi", "Background"],
+      "since": "0.1.0",
       "name": "Download updates from Microsoft only",
       "description": "Turns off peer-to-peer Delivery Optimization, so your PC doesn't download from or upload to other PCs.",
       "impact": "Saves upload bandwidth. Updates may download a little slower on networks with many PCs.",

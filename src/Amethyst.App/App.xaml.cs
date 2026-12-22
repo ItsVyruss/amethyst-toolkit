@@ -45,12 +45,28 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("Unhandled", ev.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("Unobserved task", ev.Exception); ev.SetObserved(); };
 
+        var settings = Amethyst.Core.AppSettings.Current;
+        Log.Detailed = settings.DetailedLog;
+        Log.Prune(settings.LogDays);
+        ApplyTheme(settings.Theme);
         Log.Info($"Amethyst Toolkit {Amethyst.Core.AppInfo.Version} starting (elevated={Admin.IsElevated}, portable={AppPaths.IsPortable}, data={AppPaths.DataRoot})");
         AppUpdater.CleanStaging();
         StartupFiles = args.Where(a => File.Exists(a) && (a.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".nip", StringComparison.OrdinalIgnoreCase))).Select(Path.GetFullPath).ToArray();
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+    }
+
+    /// <summary>
+    /// Loads the surface colours of a theme and then the styles built on them. Styles keep the colours they were
+    /// loaded with, so this runs before the first window opens.
+    /// </summary>
+    public static void ApplyTheme(string theme)
+    {
+        if (theme != "black") return; // App.xaml already loads the standard one
+        var dictionaries = Current.Resources.MergedDictionaries;
+        dictionaries.Clear();
+        foreach (var file in new[] { "ColorsBlack.xaml", "Theme.xaml" }) dictionaries.Add(new ResourceDictionary { Source = new Uri($"/{typeof(App).Assembly.GetName().Name};component/{file}", UriKind.Relative) });
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

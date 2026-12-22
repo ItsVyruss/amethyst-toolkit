@@ -64,7 +64,7 @@ public sealed class BackupsPage : UserControl
     private Border TweakRow(string id, TweakBackup b, bool last)
     {
         var tweak = DefinitionCatalog.Default.Find(id);
-        return Row("tweak:" + id, tweak?.Name ?? id, tweak?.Category?.Title ?? "Not in this version of Amethyst", b.Captured, tweak != null, last, () =>
+        return Row("tweak:" + id, tweak?.Name ?? id, tweak?.AreaTitle ?? "Not in this version of Amethyst", b.Captured, tweak != null, last, () =>
         {
             var reg = new RegistryAccess();
             string Value(bool existed, string? data) => !existed ? "not set" : string.IsNullOrEmpty(data) ? "(empty)" : data.Length > 120 ? data[..120] + "…" : data;

@@ -78,6 +78,18 @@ public static class Native
         catch (Exception ex) { Dialog.Show(null, "Could not open", ex.Message, DialogKind.Error); }
     }
 
+    /// <summary>
+    /// Opens a Windows Settings page, or a program from System32 by its full path so nothing else with that name can
+    /// be started instead.
+    /// </summary>
+    public static void Open(Amethyst.Core.Library.Tool t)
+    {
+        if (t.Kind == Amethyst.Core.Library.ToolKind.WindowsSettings) { Open(t.Target); return; }
+        try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, t.Target), t.Args ?? "") { UseShellExecute = true })?.Dispose(); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the administrator prompt was declined
+        catch (Exception ex) { Dialog.Show(null, "Could not open " + t.Name, ex.Message, DialogKind.Error); }
+    }
+
     public static void OpenFolder(string folder)
     {
         Directory.CreateDirectory(folder);

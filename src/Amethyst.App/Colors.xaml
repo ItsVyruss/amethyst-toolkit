@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Surfaces of the Amethyst theme: near-black with a slight violet cast. -->
+    <Color x:Key="Ink950">#0A090D</Color>   <!-- sidebar, title bar -->
+    <Color x:Key="Ink925">#0E0D12</Color>   <!-- content background -->
+    <Color x:Key="Ink900">#0B0A0F</Color>   <!-- inputs (recessed) -->
+    <Color x:Key="Ink850">#15131B</Color>   <!-- panels -->
+    <Color x:Key="Ink800">#1E1B27</Color>   <!-- raised: popups, dialogs, selected rows -->
+    <Color x:Key="Ink700">#252131</Color>   <!-- hover -->
+    <Color x:Key="Ink600">#282434</Color>   <!-- borders -->
+    <Color x:Key="Ink500">#3B354C</Color>   <!-- strong borders, scrollbars, inactive tracks -->
+</ResourceDictionary>

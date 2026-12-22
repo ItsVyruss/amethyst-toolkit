@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Tweaks;
 using Microsoft.Win32;
 
@@ -70,24 +71,40 @@ public sealed class ProfilesPage : UserControl
         var name = new TextBlock { Foreground = Brushes2.Get("Text.Strong") };
         name.Inlines.Add(new Run(p.Name));
         if (current) name.Inlines.Add(new Run("   Matches this PC") { Foreground = Brushes2.Ok, FontSize = 12 });
+        var restorable = TweakProfiles.Restorable(p, _states, _backups);
         text.Children.Add(name);
         if (p.Description.Length > 0) text.Children.Add(new TextBlock { Text = p.Description, Foreground = Brushes2.Muted, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+        if (!p.IsDefault || UserLibrary.Current.ProfilesApplied.ContainsKey(p.Id))
+            text.Children.Add(new TextBlock { Text = string.Join("  ·  ", Summary(p, plan)), Foreground = Brushes2.Get("Text.Soft"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
 
         var side = new StackPanel { Orientation = Orientation.Horizontal };
         var available = plan.Apply.Count + plan.AlreadyApplied.Count;
         side.Children.Add(new TextBlock
         {
-            Text = p.IsDefault ? (plan.Undo.Count == 0 ? "Nothing to undo" : $"{plan.Undo.Count} to undo") : $"{plan.AlreadyApplied.Count} of {available} applied",
+            Text = p.IsDefault ? (plan.Undo.Count == 0 ? "Nothing to undo" : $"{plan.Undo.Count} to undo") : (plan.AlreadyApplied.Count == 0 ? "Not applied" : plan.AlreadyApplied.Count == available ? "Applied" : $"{plan.AlreadyApplied.Count} of {available} applied"),
             Foreground = Brushes2.Muted, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
         });
         var apply = Layout.Button(p.IsDefault ? "Review and undo" : "Review and apply", "Secondary", async (_, _) => await ApplyAsync(p));
         apply.IsEnabled = plan.HasChanges || plan.Extra.Count > 0;
         apply.Width = 144;
         side.Children.Add(apply);
-        return Layout.Expandable(text, side, () => Details(p, plan), p.Name, last);
+        return Layout.Expandable(text, side, () => Details(p, plan, restorable), p.Name, last);
     }
 
-    private StackPanel Details(TweakProfile p, ProfilePlan plan)
+    /// <summary>Risk, whether it fits this PC, and when it was last applied from here.</summary>
+    private static IEnumerable<string> Summary(TweakProfile p, ProfilePlan plan)
+    {
+        var tweaks = p.Tweaks.Select(DefinitionCatalog.Default.Find).OfType<Tweak>().ToList();
+        if (tweaks.Count > 0)
+        {
+            var (moderate, high) = (tweaks.Count(t => t.Risk == Risk.Moderate), tweaks.Count(t => t.Risk == Risk.Advanced));
+            yield return high > 0 ? $"High risk ({high} of {tweaks.Count})" : moderate > 0 ? $"Moderate risk ({moderate} of {tweaks.Count})" : "Low risk";
+            yield return plan.Unavailable.Count == 0 ? "Everything in it works on this PC" : $"{plan.Unavailable.Count} not available on this PC";
+        }
+        if (UserLibrary.Current.ProfilesApplied.TryGetValue(p.Id, out var when)) yield return $"Last applied {when:g}";
+    }
+
+    private StackPanel Details(TweakProfile p, ProfilePlan plan, List<Tweak> restorable)
     {
         var sp = new StackPanel();
         static string Names(IEnumerable<Tweak> t) => string.Join("\n", t.Select(x => x.Name));
@@ -101,6 +118,12 @@ public sealed class ProfilesPage : UserControl
             ("Created", p.Created is { } c ? $"{c:g} with Amethyst {p.AppVersion}" : ""),
         ]));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-8, 10, 0, 0) };
+        if (restorable.Count > 0)
+            buttons.Children.Add(Layout.Button("Restore originals", "Secondary", async (_, _) =>
+            {
+                await TweakRunner.RunAsync(_main, "Profile " + p.Name, [], restorable, _states.Where(s => s.Value.Status == TweakStatus.Applied).Select(s => s.Key));
+                await LoadAsync();
+            }, $"Undo the {restorable.Count} of its tweaks that Amethyst applied, using the values it saved"));
         if (!p.IsDefault) buttons.Children.Add(Layout.Button("Export", "Secondary", (_, _) => Export(p), "Save this profile to a file"));
         if (!p.BuiltIn)
             buttons.Children.Add(Layout.Button("Delete", "Danger", async (_, _) =>
@@ -124,7 +147,7 @@ public sealed class ProfilesPage : UserControl
             if (keep == false) plan = TweakProfiles.Plan(p, _states, _backups, revertOthers: true);
         }
         if (!plan.HasChanges) { Dialog.Show(_main, p.Name, "Nothing to change: everything in it is already applied."); return; }
-        await TweakRunner.RunAsync(_main, "Profile " + p.Name, plan.Apply, plan.Undo, _states.Where(s => s.Value.Status == TweakStatus.Applied).Select(s => s.Key));
+        if (await TweakRunner.RunAsync(_main, "Profile " + p.Name, plan.Apply, plan.Undo, _states.Where(s => s.Value.Status == TweakStatus.Applied).Select(s => s.Key))) UserLibrary.Current.ProfileApplied(p.Id);
         await LoadAsync();
     }
 

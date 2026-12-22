@@ -5,15 +5,7 @@
          kept for the main action, selection and focus, restrained status colours. Flat surfaces separated by 1 px borders; no gradients, glass or glow.
          Spacing is a 4 px grid: 4 / 8 / 12 / 16 / 24 / 32. Controls are 32 px tall (34 px in the sidebar). -->
 
-    <!-- ===== Palette ===== -->
-    <Color x:Key="Ink950">#0A090D</Color>   <!-- sidebar, title bar -->
-    <Color x:Key="Ink925">#0E0D12</Color>   <!-- content background -->
-    <Color x:Key="Ink900">#0B0A0F</Color>   <!-- inputs (recessed) -->
-    <Color x:Key="Ink850">#15131B</Color>   <!-- panels -->
-    <Color x:Key="Ink800">#1E1B27</Color>   <!-- raised: popups, dialogs, selected rows -->
-    <Color x:Key="Ink700">#252131</Color>   <!-- hover -->
-    <Color x:Key="Ink600">#282434</Color>   <!-- borders -->
-    <Color x:Key="Ink500">#3B354C</Color>   <!-- strong borders, scrollbars, inactive tracks -->
+    <!-- ===== Palette ===== The surface colours (Ink) are in Colors.xaml, or ColorsBlack.xaml for the Black theme. -->
     <Color x:Key="Mist400">#918D9F</Color>
     <Color x:Key="Mist300">#AFABBB</Color>
     <Color x:Key="Mist200">#D8D5E0</Color>
@@ -242,7 +234,7 @@
                         <Border x:Name="Marker" Width="3" HorizontalAlignment="Left" Margin="0,9" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="0,2,2,0" />
                         <DockPanel x:Name="Row" Margin="12,0,10,0" VerticalAlignment="Center" LastChildFill="True">
                             <TextBlock x:Name="Glyph" DockPanel.Dock="Left" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="16" Width="20" TextAlignment="Center" Foreground="{StaticResource Text.Muted}" />
-                            <Border x:Name="Badge" DockPanel.Dock="Right" CornerRadius="9" MinWidth="20" Height="18" Padding="6,0" Background="{StaticResource Accent.Bg}" VerticalAlignment="Center">
+                            <Border x:Name="Badge" DockPanel.Dock="Right" CornerRadius="9" MinWidth="20" Height="18" Padding="6,0" Margin="{TemplateBinding Padding}" Background="{StaticResource Accent.Bg}" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding (local:Shell.Badge), RelativeSource={RelativeSource TemplatedParent}}" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource Accent.Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
@@ -274,6 +266,41 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent.Text}" />
                         </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
+                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent.Text}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text.Strong}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A Playbook category under its section: smaller, indented, same marker. Hidden while the sidebar is collapsed. -->
+    <Style x:Key="NavChild" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text.Soft}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="GroupName" Value="Nav" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid x:Name="Root" Background="Transparent" Height="29" Margin="8,0">
+                        <Border CornerRadius="4" Background="{StaticResource Bg.Surface}" local:Motion.HoverOpacity="1" />
+                        <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" />
+                        <Border x:Name="Marker" Width="3" HorizontalAlignment="Left" Margin="0,7" Background="{StaticResource Accent}" Visibility="Collapsed" CornerRadius="0,2,2,0" />
+                        <DockPanel Margin="44,0,10,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="13" Width="18" TextAlignment="Center" Foreground="{StaticResource Text.Muted}" />
+                            <ContentPresenter VerticalAlignment="Center" Margin="9,0,4,0" />
+                        </DockPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="local:Shell.Compact" Value="True"><Setter TargetName="Root" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text.Strong}" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent.Text}" /></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Raised}" />
                             <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
@@ -599,6 +626,62 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Favorite star in a list row: quiet until hovered or set. -->
+    <Style x:Key="Star" TargetType="ToggleButton">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Border.Strong}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4" BorderThickness="1" BorderBrush="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextBlock.FontFamily="{StaticResource Font.Icons}" TextBlock.FontSize="13" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{StaticResource Accent.Text}" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text.Strong}" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent.Text}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ContextMenu">
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="6" Padding="4" MinWidth="180">
+                        <StackPanel IsItemsHost="True" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="8,6,12,6">
+                        <DockPanel>
+                            <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource Font.Icons}" FontSize="11" Width="20" VerticalAlignment="Center" Foreground="{StaticResource Accent.Text}" Visibility="Hidden" />
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible" /></Trigger>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg.Hover}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="DetailsToggle" TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource Text.Muted}" />

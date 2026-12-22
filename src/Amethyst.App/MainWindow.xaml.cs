@@ -8,6 +8,7 @@ using Amethyst.App.Search;
 using Amethyst.Core;
 using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Navigation;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Search;
@@ -66,7 +67,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             var files = App.StartupFiles;
-            if (files.Length > 0) OpenFiles(files); else Navigate("dashboard");
+            if (files.Length > 0) OpenFiles(files); else Navigate(_pages.ContainsKey(AppSettings.Current.StartPage) ? AppSettings.Current.StartPage : "dashboard");
             if (QuietMode.Active) _checksDue = true; // done when you come back to Amethyst instead
             else await StartupChecksAsync();
             RefreshNotifications();
@@ -130,14 +131,29 @@ public partial class MainWindow : Window
 
     // ---------- Navigation ----------
 
-    /// <summary>Windows categories, maintenance and the app modules whose app is installed: everything the
-    /// Tweaks, Pending changes and Applied views cover, and what the dashboard counts.</summary>
-    public static List<TweakCategory> TweakCategories()
+    /// <summary>
+    /// Everything in the Playbook except settings of apps that aren't installed: what the lists over all categories
+    /// show and the dashboard counts. An app's own page always shows its settings.
+    /// </summary>
+    public static List<LibraryEntry> Entries()
     {
-        var catalog = DefinitionCatalog.Default;
-        return catalog.ByGroup("windows").Concat(catalog.ByGroup("maintenance"))
-            .Concat(catalog.ByGroup("app").Where(c => c.App == null || c.App.DetectPaths.Select(Environment.ExpandEnvironmentVariables).Any(System.IO.File.Exists)))
-            .ToList();
+        var missing = DefinitionCatalog.Default.ByGroup("app").Where(c => c.App != null && !c.App.DetectPaths.Select(Environment.ExpandEnvironmentVariables).Any(System.IO.File.Exists)).ToHashSet();
+        return LibraryCatalog.All.Where(e => e.Tweak?.Category is not { } c || !missing.Contains(c)).ToList();
+    }
+
+    private static readonly IReadOnlyList<RailNode> AllCategories = Taxonomy.Categories.Append(Taxonomy.UnsortedNode).Select(RailNode.From).ToList();
+
+    private TweaksPage AllList(string title, string description, string filter = "all") =>
+        new(this, new ListSpec(title, description, Entries(), AllCategories) { Filter = filter, AllLabel = "All categories" });
+
+    private TweaksPage CategoryList(TaxonomyNode c) =>
+        new(this, new ListSpec(c.Title, c.Description, Entries().Where(e => e.IsIn(c.Path)).ToList(), c.Children.Select(RailNode.From).ToList()) { Root = c.Path, AllLabel = "All " + c.Title });
+
+    private TweaksPage AppList(TweakCategory app)
+    {
+        var entries = app.Tweaks.Select(t => LibraryCatalog.Find(t.Id)!).ToList();
+        var root = Taxonomy.Find(string.Join('/', entries[0].Path.Split('/').Take(2)))!;
+        return new(this, new ListSpec(app.Title, app.Description, entries, root.Children.Select(RailNode.From).ToList()) { Root = root.Path, AllLabel = "All settings", App = app });
     }
 
     /// <summary>What each built-in page key opens. Where a page sits, its title, icon and description come from
@@ -147,12 +163,17 @@ public partial class MainWindow : Window
         ["dashboard"] = () => new DashboardPage(this),
         ["sysinfo"] = () => new SystemInfoPage(),
         ["history"] = () => new HistoryPage(this),
-        ["optimization"] = () => new TweaksPage(this, "Windows Optimization",
-            "Every change is backed up and can be undone here. Switch tweaks on or off, then apply them together.", TweakCategories()),
-        ["pending"] = () => new TweaksPage(this, "Pending Changes",
-            "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", TweakCategories(), "todo"),
-        ["applied"] = () => new TweaksPage(this, "Applied Tweaks",
-            "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", TweakCategories(), "applied"),
+        ["optimization"] = () => new PlaybookPage(this),
+        ["tweaks"] = () => AllList("All Settings", "Every tweak, action and tool. Changes are backed up and can be undone; switch tweaks on or off, then apply them together."),
+        ["library"] = () => new TweaksPage(this, new ListSpec("Favorites and Collections", "Settings you starred, used recently or grouped yourself. They are the same settings as in the categories.", Entries(), [RailNode.From(Taxonomy.Categories[0])]) { IsLibrary = true }),
+        ["monitor"] = () => new MonitorPage(this),
+        ["processes"] = () => new ProcessesPage(),
+        ["devices"] = () => new DevicesPage(),
+        ["features"] = () => new FeaturesPage(this),
+        ["pending"] = () => AllList("Pending Changes",
+            "Recommended changes that aren't in place on this PC yet, and anything only partly applied. Select them all or pick individually, then apply.", "todo"),
+        ["applied"] = () => AllList("Applied Tweaks",
+            "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", "applied"),
         ["services"] = () => new ServicesPage(this),
         ["startup"] = () => new StartupPage(this),
         ["profiles"] = () => new ProfilesPage(this),
@@ -188,8 +209,9 @@ public partial class MainWindow : Window
         // App modules: one page per app definition, after the built-in pages of their area.
         var apps = catalog.ByGroup("app").Select(c => new NavPage(c.Id, c.Title, c.Description, "app debloat " + (c.App?.Name ?? ""), c.App?.Name)).ToList();
         foreach (var area in NavCatalog.AllAreas)
-            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = [.. area.Pages, .. apps] } : area);
-        foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => new TweaksPage(this, category)); }
+            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = [area.Pages[0], .. apps, .. area.Pages.Skip(1)] } : area);
+        foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => AppList(category)); }
+        foreach (var c in Taxonomy.Categories) { var category = c; factories.Add(NavCatalog.CategoryPage(c.Path), () => CategoryList(category)); }
 
         foreach (var area in _areas)
         {
@@ -205,19 +227,41 @@ public partial class MainWindow : Window
                 .Select(k => (k, NavCatalog.Find(k)!.Title)).ToList());
     }
 
+    /// <summary>The Playbook's categories, under it in the sidebar.</summary>
+    private readonly StackPanel _categories = new() { Margin = new Thickness(0, 1, 0, 4) };
+    private readonly Button _expander = new() { Width = 22, Height = 22, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 0) };
+
     private void AddArea(NavArea area)
     {
-        var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource("NavItem"), ToolTip = $"{area.Title}\n{area.Description}" };
-        // The optimization areas, the tools and the app itself read as three groups.
-        if (area.Key is NavCatalog.Windows or "diagnostics") rb.Margin = new Thickness(0, 12, 0, 0);
+        var child = area.Parent != null;
+        var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource(child ? "NavChild" : "NavItem"), ToolTip = $"{area.Title}\n{area.Description}" };
         ToolTipService.SetInitialShowDelay(rb, 600);
-        System.Windows.Automation.AutomationProperties.SetName(rb, area.Title);
-        rb.Checked += (_, _) =>
-        {
-            if (_currentArea != area.Key) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
-        };
+        System.Windows.Automation.AutomationProperties.SetName(rb, child ? $"Playbook, {area.Title}" : area.Title);
+        rb.Click += (_, _) => Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
         _nav[area.Key] = rb;
-        (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb);
+        if (child) { _categories.Children.Add(rb); return; }
+        if (area.Key != NavCatalog.Playbook) { (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb); return; }
+        rb.Padding = new Thickness(0, 0, 20, 0); // the badge makes room for the expander
+        _expander.Style = (Style)FindResource("IconButton");
+        System.Windows.Documents.TextElement.SetFontSize(_expander, 9);
+        System.Windows.Automation.AutomationProperties.SetName(_expander, "Playbook categories");
+        _expander.Click += (_, _) => ShowCategories(_categories.Visibility != Visibility.Visible, save: true);
+        var row = new Grid();
+        row.Children.Add(rb);
+        row.Children.Add(_expander);
+        NavPanel.Children.Add(row);
+        NavPanel.Children.Add(_categories);
+        ShowCategories(AppSettings.Current.PlaybookExpanded, save: false);
+    }
+
+    private void ShowCategories(bool show, bool save)
+    {
+        _categories.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        _expander.Content = show ? "\uE70D" : "\uE76C";
+        _expander.ToolTip = show ? "Hide categories" : "Show categories";
+        if (!save) return;
+        AppSettings.Current.PlaybookExpanded = show;
+        AppSettings.Current.Save();
     }
 
     public void Navigate(string key)
@@ -231,7 +275,9 @@ public partial class MainWindow : Window
         }
         _currentArea = area.Key;
         _lastPage[area.Key] = key;
-        _nav[area.Key].IsChecked = true;
+        // Collapsed to icons there are no category rows, so their section is marked instead.
+        _nav[area.Parent != null && Shell.GetCompact(Sidebar) ? area.Parent : area.Key].IsChecked = true;
+        if (area.Parent != null) ShowCategories(true, save: false);
         BuildTabs(area, key);
         Show(key);
     }
@@ -288,7 +334,9 @@ public partial class MainWindow : Window
 
     // ---------- Sidebar ----------
 
-    private void Collapse_Click(object sender, RoutedEventArgs e)
+    private void Collapse_Click(object sender, RoutedEventArgs e) => ToggleSidebar();
+
+    public void ToggleSidebar()
     {
         var collapse = !AppSettings.Current.SidebarCollapsed;
         AppSettings.Current.SidebarCollapsed = collapse;
@@ -299,6 +347,8 @@ public partial class MainWindow : Window
     private void SetCollapsed(bool collapsed, bool animate)
     {
         Shell.SetCompact(Sidebar, collapsed);
+        _expander.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        if (_areas.FirstOrDefault(a => a.Key == _currentArea) is { Parent: { } section } current) _nav[collapsed ? section : current.Key].IsChecked = true;
         Brand.Visibility = SearchField.Visibility = VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         SearchIcon.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
         CollapseButton.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
@@ -324,7 +374,7 @@ public partial class MainWindow : Window
     // ---------- Status, updates and notifications ----------
 
     /// <summary>
-    /// The pending count on Windows Optimization. Called whenever a page has just read every tweak (the dashboard,
+    /// The pending count on Playbook. Called whenever a page has just read every tweak (the dashboard,
     /// the tweak views), so there is nothing to poll.
     /// </summary>
     public void SetPending(int recommended) => SetBadge("pending", recommended > 0 ? recommended.ToString() : null);
@@ -357,7 +407,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Log.Warn("Notifications: " + ex.Message); }
 
-        NotifyDot.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NotifyDot.Visibility = items.Count > 0 && AppSettings.Current.ShowNotificationDot ? Visibility.Visible : Visibility.Collapsed;
         NotifyList.Children.Add(new TextBlock { Text = "Notifications", Style = (Style)FindResource("SectionTitle"), Margin = new Thickness(16, 2, 16, 8) });
         if (items.Count == 0)
             NotifyList.Children.Add(new TextBlock { Text = "Nothing needs your attention.", Foreground = Brushes2.Muted, Margin = new Thickness(16, 2, 16, 6) });
@@ -394,7 +444,8 @@ public partial class MainWindow : Window
         if (e.OriginalSource == SearchLayer) CloseSearch();
     }
 
-    public void OpenSearch()
+    /// <param name="query">Typed into the box to begin with.</param>
+    public void OpenSearch(string? query = null)
     {
         if (_searchPanel == null)
         {
@@ -406,7 +457,7 @@ public partial class MainWindow : Window
         SearchLayer.Visibility = Visibility.Visible;
         Motion.Reveal(_searchPanel, 120);
         _searchPanel.SetIndex(_searchIndex);
-        _searchPanel.Reset();
+        _searchPanel.Reset(query);
         if (_searchIndex == null && _searchBuild == null) _searchBuild = BuildSearchIndexAsync();
     }
 
@@ -414,7 +465,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
+            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Parent != null ? $"Playbook › {a.Title}" : a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var index = await Task.Run(() => new SearchIndex(SearchSources.Build(pages)));
             Log.Info($"Search: indexed {index.Count} items in {sw.ElapsedMilliseconds} ms");
@@ -456,12 +507,41 @@ public partial class MainWindow : Window
                 Navigate("bios");
                 (PageHost.Content as ScewinPage)?.ShowSetting(id, e.Title);
                 break;
-            default:
-                // Tweaks: the Windows Optimization page or an app page, scrolled to the tweak with its details open.
-                Navigate(e.Target);
-                if (id != null) (PageHost.Content as TweaksPage)?.ShowTweak(id);
-                break;
+            case LibrarySearch.Target when id != null: OpenItem(id); break;
+            default: Navigate(e.Target); break;
         }
+    }
+
+    // ---------- Playbook items ----------
+
+    /// <summary>Opens a tool, or a tweak in its category with its details open.</summary>
+    public void OpenItem(string id)
+    {
+        if (LibraryCatalog.Find(id) is not { } e) return;
+        if (e.Tool != null) { OpenTool(e.Tool); return; }
+        Navigate(e.Tweak!.Category?.Group == "app" ? e.Tweak.Category.Id : NavCatalog.CategoryPage(Taxonomy.Root(e.Path)));
+        (PageHost.Content as TweaksPage)?.ShowItem(id);
+    }
+
+    public void OpenTool(Tool t)
+    {
+        UserLibrary.Current.Touch(t.Id);
+        if (t.Kind != ToolKind.Page) { Native.Open(t); return; }
+        Navigate(t.Target);
+        if (t.Args != null) (PageHost.Content as ServicesPage)?.ShowFilter(t.Args);
+    }
+
+    /// <summary>A category or subcategory, by its path in the taxonomy.</summary>
+    public void OpenCategory(string path)
+    {
+        Navigate(NavCatalog.CategoryPage(Taxonomy.Root(path)));
+        if (path.Contains('/')) (PageHost.Content as TweaksPage)?.ShowItem(path);
+    }
+
+    public void OpenTag(string tag)
+    {
+        Navigate("tweaks");
+        (PageHost.Content as TweaksPage)?.ShowTag(tag);
     }
 
     // ---------- Files and startup ----------

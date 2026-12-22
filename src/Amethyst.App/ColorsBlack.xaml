@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Surfaces of the Black theme: pure black for OLED screens. Same steps, same accent. -->
+    <Color x:Key="Ink950">#000000</Color>   <!-- sidebar, title bar -->
+    <Color x:Key="Ink925">#000000</Color>   <!-- content background -->
+    <Color x:Key="Ink900">#070608</Color>   <!-- inputs (recessed) -->
+    <Color x:Key="Ink850">#0B0A0E</Color>   <!-- panels -->
+    <Color x:Key="Ink800">#16141C</Color>   <!-- raised: popups, dialogs, selected rows -->
+    <Color x:Key="Ink700">#1E1B27</Color>   <!-- hover -->
+    <Color x:Key="Ink600">#24202E</Color>   <!-- borders -->
+    <Color x:Key="Ink500">#3B354C</Color>   <!-- strong borders, scrollbars, inactive tracks -->
+</ResourceDictionary>

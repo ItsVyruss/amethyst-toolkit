@@ -1,21 +1,80 @@
 using System.Windows.Media;
+using Amethyst.Core.Library;
 using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Pages;
 
-/// <summary>A row on a tweak page: the definition, its detected state, and what the user wants.</summary>
-public sealed class TweakItem : Observable
+/// <summary>A row in a Playbook list: a tweak or a tool, with what the user has marked about it.</summary>
+public abstract class LibraryItem(LibraryEntry entry) : Observable
+{
+    private bool _highlighted, _showPlace, _favorite = UserLibrary.Current.IsFavorite(entry.Id);
+
+    public LibraryEntry Entry { get; } = entry;
+    public string Name => Entry.Name;
+    public string Description => Entry.Description;
+    public string PlaceText => Entry.Breadcrumb;
+    public string TagsText => string.Join("  ·  ", Entry.Tags);
+    public virtual EntryState Known => new(TweakState.NotApplied, false, null, false);
+
+    /// <summary>Where it lives, under the name. Only in lists that aren't grouped by category.</summary>
+    public bool ShowPlace { get => _showPlace; set => Set(ref _showPlace, value); }
+
+    /// <summary>Set when search opens this item, to mark the row.</summary>
+    public bool Highlighted { get => _highlighted; set => Set(ref _highlighted, value); }
+
+    public bool Favorite
+    {
+        get => _favorite;
+        set
+        {
+            if (!Set(ref _favorite, value)) return;
+            Raise(nameof(StarGlyph)); Raise(nameof(StarTip));
+            UserLibrary.Current.SetFavorite(Entry.Id, value);
+        }
+    }
+
+    /// <summary>Reads the star again after it was changed elsewhere, without saving it back.</summary>
+    public void SyncFavorite()
+    {
+        if (Set(ref _favorite, UserLibrary.Current.IsFavorite(Entry.Id), nameof(Favorite))) { Raise(nameof(StarGlyph)); Raise(nameof(StarTip)); }
+    }
+
+    public string StarGlyph => _favorite ? "\uE735" : "\uE734";
+    public string StarTip => _favorite ? "Remove from favorites" : "Add to favorites";
+}
+
+/// <summary>A subcategory heading between rows.</summary>
+public sealed record GroupRow(string Title, int Count);
+
+/// <summary>A page or Windows tool that is opened, not switched.</summary>
+public sealed class ToolItem(LibraryEntry entry) : LibraryItem(entry)
+{
+    public Tool Tool => Entry.Tool!;
+    public bool Available { get; } = HardwareFacts.Has(entry.Requires);
+    public string KindText => Available ? Tool.KindLabel : $"Needs {HardwareFacts.Describe(Entry.Requires!)}";
+    public string OpenTip => Tool.Kind switch
+    {
+        ToolKind.Page => $"Open {Name} in Amethyst", ToolKind.WindowsSettings => "Opens Windows Settings. Changes you make there are Windows' own, so Amethyst doesn't back them up.",
+        _ => "Opens a program that comes with Windows. Changes you make there aren't backed up by Amethyst.",
+    };
+}
+
+/// <summary>A tweak: the definition, its detected state, and what the user wants.</summary>
+public sealed class TweakItem : LibraryItem
 {
     public Tweak Tweak { get; }
     private TweakState _state = TweakState.NotApplied;
     private bool _desired;
     private bool _expanded;
-    private bool _highlighted;
+    private bool _technical;
 
-    public TweakItem(Tweak tweak) => Tweak = tweak;
+    public TweakItem(LibraryEntry entry) : base(entry) => Tweak = entry.Tweak!;
 
-    public string Name => Tweak.Name;
-    public string Description => Tweak.Description;
+    public override EntryState Known => new(_state, HasBackup, Changed, Updated);
+    /// <summary>When Amethyst first changed it, from its backup.</summary>
+    public DateTime? Changed { get; set; }
+    /// <summary>Applied by an older Amethyst whose definition set other values.</summary>
+    public bool Updated { get; set; }
     public string Impact => Tweak.Impact;
     public bool IsAction => Tweak.Kind == TweakKind.Action;
     public bool IsToggle => !IsAction;
@@ -38,14 +97,14 @@ public sealed class TweakItem : Observable
 
     public string RiskExplanation => Tweak.Risk switch
     {
+        Risk.Safe when !IsToggle => "Low.",
+        Risk.Moderate when !IsToggle => "Moderate. Read the trade-off first.",
         Risk.Safe => "Low. Changes a preference and reverts cleanly from its backup.",
         Risk.Moderate => "Moderate. Turns off something some people rely on; read the trade-off first. Reverts cleanly from its backup.",
         _ => "Advanced. Can break a feature or depend on your hardware. Apply only if you know you need it; a restore point is offered first.",
     };
     public Brush RiskBrush => Tweak.Risk switch { Risk.Safe => Brushes2.Muted, Risk.Moderate => Brushes2.Warn, _ => Brushes2.Bad };
     public bool NeedsAdmin => Tweak.RequiresAdmin;
-    public string CategoryId => Tweak.Category?.Id ?? "";
-    public string CategoryTitle => Tweak.Category?.Title ?? "";
     public bool RequiresRestart => Tweak.Restart != RestartRequirement.None;
 
     /// <summary>Windows versions it applies to, and whether it needs administrator rights.</summary>
@@ -65,8 +124,19 @@ public sealed class TweakItem : Observable
         }
     }
 
-    /// <summary>Set when search opens this tweak, to mark the row.</summary>
-    public bool Highlighted { get => _highlighted; set => Set(ref _highlighted, value); }
+    public string AlsoText => string.Join("\n", Entry.Also.Select(a => Taxonomy.Breadcrumb(a)));
+    public string FiledUnder => PlaceText + (Entry.Also.Count > 0 ? "\nAlso listed under " + string.Join(", ", Entry.Also.Select(a => Taxonomy.Breadcrumb(a))) : "");
+
+    /// <summary>What it is now and what Amethyst suggests, side by side.</summary>
+    public string StateText => IsAction ? "" : (_state.Status switch
+    {
+        TweakStatus.Applied => "On", TweakStatus.Partial => "Partly on", TweakStatus.Unavailable => "Not available on this PC", TweakStatus.Error => "Couldn't be read", _ => "Off",
+    }) + (Changed is { } c && HasBackup ? $", changed by Amethyst on {c:g}" : IsApplied ? ", not set by Amethyst" : "")
+       + (Updated ? ". A newer version of this tweak sets different values: apply it again to update it." : "");
+
+    /// <summary>Registry paths, evidence and sources, for those who want them.</summary>
+    public bool ShowTechnical { get => _technical; set { if (Set(ref _technical, value)) Raise(nameof(TechnicalChevron)); } }
+    public string TechnicalChevron => _technical ? "\uE70D" : "\uE76C";
 
     public string ChangesText => string.Join("\n", Tweak.Registry.Select(r => r.ToString())
         .Concat(Tweak.Services.Select(s => $"Service {s.Name}: startup {s.Startup} (Windows default: {s.Default})"))
@@ -83,9 +153,9 @@ public sealed class TweakItem : Observable
 
     public string RecommendationText => IsRetired ? "Removed from Amethyst, undo it: " + Tweak.RetiredReason : Tweak.Recommended switch
     {
-        true => "Recommended: apply",
-        false => "Recommended: leave off unless you need it",
-        _ => "Personal preference",
+        true => "On",
+        false => "Off, unless you need what it does",
+        _ => "Up to you: it is a preference",
     };
 
     public TweakState State
@@ -96,7 +166,7 @@ public sealed class TweakItem : Observable
             _state = value;
             _desired = IsApplied;
             Raise(); Raise(nameof(Desired)); Raise(nameof(IsPending)); Raise(nameof(StatusText)); Raise(nameof(StatusBrush)); Raise(nameof(CanToggle)); Raise(nameof(CompatibilityText));
-            Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow)); Raise(nameof(ShowRecommended)); Raise(nameof(UndoText));
+            Raise(nameof(StatusBackground)); Raise(nameof(StatusTooltip)); Raise(nameof(HasStatus)); Raise(nameof(SwitchTooltip)); Raise(nameof(CanApplyNow)); Raise(nameof(CanRevertNow)); Raise(nameof(ShowRecommended)); Raise(nameof(UndoText)); Raise(nameof(StateText));
         }
     }
 
@@ -111,7 +181,7 @@ public sealed class TweakItem : Observable
         }
     }
 
-    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(Chevron)); } }
+    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) { Raise(nameof(Chevron)); if (value) Opened?.Invoke(); } } }
 
     public string Chevron => _expanded ? "\uE70D" : "\uE76C";
 
@@ -199,4 +269,6 @@ public sealed class TweakItem : Observable
         : "On applies it, off reverts it. Changes are staged until you select Apply changes.";
 
     public event Action? PendingChanged;
+    /// <summary>Its details were opened.</summary>
+    public event Action? Opened;
 }

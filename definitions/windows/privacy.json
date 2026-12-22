@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "privacy.advertising-id",
+      "place": "privacy/advertising",
+      "since": "0.1.0",
       "name": "Turn off advertising ID",
       "description": "Stops apps from using your advertising ID to show personalised ads across apps.",
       "impact": "Ads inside apps are less targeted. Nothing stops working.",
@@ -22,6 +24,8 @@
     },
     {
       "id": "privacy.diagnostic-data",
+      "place": "privacy/diagnostic-data",
+      "since": "0.1.0",
       "name": "Send only required diagnostic data",
       "description": "Sets the diagnostic data policy to its lowest level. Home and Pro editions treat this as \"Required diagnostic data\".",
       "impact": "Settings will show \"Some settings are managed by your organization\". Windows Update and security updates are not affected.",
@@ -37,6 +41,9 @@
     },
     {
       "id": "privacy.tailored-experiences",
+      "place": "privacy/diagnostic-data",
+      "also": ["privacy/advertising"],
+      "since": "0.1.0",
       "name": "Turn off tailored experiences",
       "description": "Stops Microsoft from using your diagnostic data to show personalised tips, ads and recommendations.",
       "impact": "Fewer personalised suggestions in Windows.",
@@ -51,6 +58,9 @@
     },
     {
       "id": "privacy.feedback-requests",
+      "place": "privacy/diagnostic-data",
+      "also": ["system/notifications"],
+      "since": "0.1.0",
       "name": "Stop feedback requests",
       "description": "Windows will no longer ask you to rate it or give feedback.",
       "impact": "None.",
@@ -66,6 +76,8 @@
     },
     {
       "id": "privacy.activity-history",
+      "place": "privacy/activity",
+      "since": "0.1.0",
       "name": "Turn off activity history",
       "description": "Stops Windows from collecting and uploading the apps, files and websites you use.",
       "impact": "Timeline-style \"pick up where you left off\" features stop working.",
@@ -82,6 +94,9 @@
     },
     {
       "id": "privacy.inking-typing",
+      "place": "privacy/input",
+      "also": ["privacy/diagnostic-data"],
+      "since": "0.1.0",
       "name": "Turn off inking and typing personalisation",
       "description": "Stops Windows from collecting your typing and handwriting to build a personal dictionary.",
       "impact": "Handwriting recognition and text suggestions learn less from you.",
@@ -100,6 +115,8 @@
     },
     {
       "id": "privacy.online-speech",
+      "place": "privacy/input",
+      "since": "0.1.0",
       "name": "Turn off online speech recognition",
       "description": "Keeps voice input on your PC instead of sending it to Microsoft's cloud service.",
       "impact": "Voice typing and some dictation features become less accurate or unavailable.",
@@ -115,6 +132,8 @@
     },
     {
       "id": "privacy.language-list",
+      "place": "privacy/permissions",
+      "since": "0.1.0",
       "name": "Hide your language list from websites",
       "description": "Websites can no longer read your installed languages to customise content.",
       "impact": "Some sites may not pick your language automatically.",
@@ -130,6 +149,9 @@
     },
     {
       "id": "privacy.app-launch-tracking",
+      "place": "privacy/activity",
+      "also": ["system/taskbar"],
+      "since": "0.1.0",
       "name": "Stop tracking app launches",
       "description": "Windows stops recording which apps you open to rank Start and search results.",
       "impact": "The \"Most used\" list in Start stops updating.",
@@ -145,6 +167,9 @@
     },
     {
       "id": "privacy.suggested-content",
+      "place": "privacy/advertising",
+      "also": ["system/notifications"],
+      "since": "0.1.0",
       "name": "Turn off suggestions and tips",
       "description": "Removes suggested content in Settings, \"tips and suggestions\" notifications and the \"finish setting up your device\" prompts.",
       "impact": "You won't see Microsoft's promotional suggestions. Nothing stops working.",
@@ -163,6 +188,9 @@
     },
     {
       "id": "privacy.web-search",
+      "place": "system/search",
+      "also": ["privacy/activity"],
+      "since": "0.1.0",
       "name": "Turn off search suggestions and web results",
       "description": "Turns off search suggestions in File Explorer and, on many Windows builds, Bing web results in the Start menu.",
       "impact": "File Explorer no longer remembers what you searched for. Some builds ignore this in Start. Takes effect after restarting Explorer.",
@@ -179,6 +207,9 @@
     },
     {
       "id": "privacy.recall",
+      "place": "privacy/activity",
+      "also": ["performance/background"],
+      "since": "0.5.0",
       "name": "Turn off Recall snapshots",
       "description": "Stops Recall saving snapshots of your screen on Copilot+ PCs.",
       "impact": "Any snapshots Recall has already saved are deleted by Windows. Undoing this does not bring them back. PCs without Recall are not affected.",
@@ -195,6 +226,10 @@
     },
     {
       "id": "privacy.background-apps",
+      "place": "privacy/permissions",
+      "also": ["system/background", "performance/background"],
+      "tags": ["Background"],
+      "since": "0.1.0",
       "name": "Stop Store apps running in the background",
       "description": "Microsoft Store apps can no longer run in the background when you are not using them.",
       "impact": "Store apps such as Mail, Phone Link or Teams (new) may stop sending notifications until you open them.",
@@ -210,6 +245,10 @@
     },
     {
       "id": "privacy.diagtrack-service",
+      "place": "privacy/diagnostic-data",
+      "also": ["services/windows", "performance/background"],
+      "tags": ["Background"],
+      "since": "0.1.0",
       "name": "Disable the telemetry service",
       "description": "Sets \"Connected User Experiences and Telemetry\" (DiagTrack) to Disabled so it no longer sends diagnostic data.",
       "impact": "Windows Insider builds and some troubleshooters rely on it. Takes effect after a restart.",

@@ -101,7 +101,25 @@ public sealed class Tweak
     /// <summary>Why it was retired, shown to the user. Required when <see cref="Retired"/> is set.</summary>
     public string? RetiredReason { get; set; }
 
+    /// <summary>
+    /// Its category and subcategory, a path in <see cref="Library.Taxonomy"/>. Left out, the categorizer works it out,
+    /// and a tweak it can't place clearly is a definition problem.
+    /// </summary>
+    public string? Place { get; set; }
+    /// <summary>Other places that list it too.</summary>
+    public List<string> Also { get; set; } = [];
+    /// <summary>Topic and hardware tags on top of the ones worked out from the definition. See <see cref="Library.Tags"/>.</summary>
+    public List<string> Tags { get; set; } = [];
+    /// <summary>The Amethyst version that introduced it.</summary>
+    public string Since { get; set; } = "";
+    /// <summary>Hardware it needs to be of any use: one of <see cref="Library.HardwareFacts.Known"/>.</summary>
+    public string? Requires { get; set; }
+
     [JsonIgnore] public TweakCategory? Category { get; set; }
+    /// <summary>Set when the definitions load.</summary>
+    [JsonIgnore] public Library.Placement? Placement { get; set; }
+    /// <summary>The main category's title, for history and lists.</summary>
+    [JsonIgnore] public string AreaTitle => Library.Taxonomy.Find(Library.Taxonomy.Root((Placement ??= Library.Categorizer.Place(this)).Path))?.Title ?? Category?.Title ?? "";
 
     /// <summary>Services become registry writes to ...\Services\{name}\Start so they share backup/undo logic.</summary>
     public IEnumerable<RegistryChange> AllRegistryChanges()

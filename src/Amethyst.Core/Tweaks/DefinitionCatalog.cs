@@ -45,7 +45,7 @@ public sealed class DefinitionCatalog
                 var cat = JsonSerializer.Deserialize<TweakCategory>(json, Json.Options)
                           ?? throw new InvalidDataException("empty file");
                 cat.SourceFile = name;
-                foreach (var t in cat.Tweaks) t.Category = cat;
+                foreach (var t in cat.Tweaks) { t.Category = cat; t.Placement = Library.Categorizer.Place(t); }
                 categories.Add(cat);
             }
             catch (Exception ex)
@@ -78,6 +78,7 @@ public sealed class DefinitionCatalog
                 if (t.Kind != TweakKind.Toggle) problems.Add($"{where}: only toggles can be retired; delete retired actions");
             }
             problems.AddRange(ValidateAudit(t).Select(p => $"{where}: {p}"));
+            problems.AddRange(ValidatePlace(t).Select(p => $"{where}: {p}"));
             if (t.Kind == TweakKind.Toggle)
             {
                 if (!t.Registry.Any() && !t.Services.Any()) problems.Add($"{where}: a toggle needs registry or service changes");
@@ -101,6 +102,12 @@ public sealed class DefinitionCatalog
             }
         }
         var known = ids;
+        // Two tweaks writing the same value would fight over it, and the second backup would hold the first one's change.
+        foreach (var shared in all.Where(x => !x.t.Retired).SelectMany(x => x.t.AllRegistryChanges().Select(r => (x.t.Id, Target: $"{r.Path}\\{r.Name}".ToUpperInvariant())))
+                     .GroupBy(x => x.Target).Where(g => g.Select(x => x.Id).Distinct().Count() > 1))
+            problems.Add($"{string.Join(" and ", shared.Select(x => x.Id).Distinct())}: both change {shared.Key}");
+        foreach (var same in all.Where(x => !x.t.Retired).GroupBy(x => x.t.Name.Trim(), StringComparer.OrdinalIgnoreCase).Where(g => g.Key.Length > 0 && g.Select(x => x.t.Id).Distinct().Count() > 1))
+            problems.Add($"{string.Join(" and ", same.Select(x => x.t.Id))}: both are named '{same.Key}'");
         foreach (var (c, t) in all)
             foreach (var conflict in t.Conflicts.Where(x => !known.Contains(x)))
                 problems.Add($"{c.SourceFile} / {t.Id}: conflicts with unknown id '{conflict}'");
@@ -113,6 +120,18 @@ public sealed class DefinitionCatalog
                     problems.Add($"{c.SourceFile}: preset '{p.Id}' lists retired tweak '{id}'");
             }
         return problems;
+    }
+
+    /// <summary>Every tweak sits in a category that exists and uses known tags, so nothing ships unsorted.</summary>
+    private static IEnumerable<string> ValidatePlace(Tweak t)
+    {
+        var p = t.Placement ?? Library.Categorizer.Place(t);
+        if (p.NeedsReview) yield return $"has no 'place', and the best guess is too uncertain ({p.Confidence:0.##}): {(p.Evidence.Count > 0 ? string.Join("; ", p.Evidence) : "nothing recognised")}";
+        foreach (var path in p.Also.Prepend(p.Path).Where(x => Library.Taxonomy.Find(x) == null || (!x.Contains('/') && x != Library.Taxonomy.Unsorted))) yield return $"unknown place '{path}'; use a subcategory from Taxonomy.cs";
+        if (p.Also.Contains(p.Path)) yield return "'also' repeats its own place";
+        foreach (var tag in t.Tags.Where(x => !Library.Tags.IsKnown(x))) yield return $"unknown tag '{tag}'; see Tags.cs";
+        foreach (var tag in t.Tags.Where(Library.Tags.Derived.Contains)) yield return $"tag '{tag}' is worked out automatically; remove it";
+        if (t.Requires != null && !Library.HardwareFacts.Known.Contains(t.Requires)) yield return $"unknown hardware '{t.Requires}'";
     }
 
     /// <summary>Every offered tweak says how it works and what to expect; only proven ones may be recommended.</summary>

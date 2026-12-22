@@ -49,6 +49,9 @@
   "tweaks": [
     {
       "id": "brave.p3a",
+      "place": "apps/brave/privacy",
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Turn off Brave product analytics (P3A)",
       "description": "Stops Brave sending its privacy-preserving product analytics.",
       "impact": "None for browsing.",
@@ -71,6 +74,9 @@
     },
     {
       "id": "brave.stats-ping",
+      "place": "apps/brave/privacy",
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Turn off the daily usage ping",
       "description": "Stops the anonymous daily ping Brave uses to count active installs.",
       "impact": "None for browsing.",
@@ -93,6 +99,9 @@
     },
     {
       "id": "brave.web-discovery",
+      "place": "apps/brave/privacy",
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Turn off Web Discovery Project",
       "description": "Stops Brave contributing anonymised browsing data to improve Brave Search.",
       "impact": "None for browsing.",
@@ -115,6 +124,9 @@
     },
     {
       "id": "brave.metrics",
+      "place": "apps/brave/privacy",
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Turn off usage and crash reports",
       "description": "Stops Chromium-level usage statistics and crash reports being sent.",
       "impact": "Brave's developers get no crash reports from you.",
@@ -137,6 +149,10 @@
     },
     {
       "id": "brave.background",
+      "place": "apps/brave/background",
+      "also": ["system/background"],
+      "tags": ["Background"],
+      "since": "0.1.0",
       "name": "Don't keep running after closing",
       "description": "Brave stops running in the background (and in the tray) after you close the last window.",
       "impact": "Extensions that work in the background and push notifications from closed sites stop until you open Brave.",
@@ -159,6 +175,8 @@
     },
     {
       "id": "brave.rewards",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Brave Rewards",
       "description": "Removes Brave Rewards and its ads (BAT earning).",
       "impact": "You won't earn BAT or see Brave Ads.",
@@ -181,6 +199,8 @@
     },
     {
       "id": "brave.wallet",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Brave Wallet",
       "description": "Removes the built-in crypto wallet.",
       "impact": "Wallet and Web3 sites that need it won't work. Other wallet extensions still can.",
@@ -203,6 +223,8 @@
     },
     {
       "id": "brave.vpn",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Brave VPN",
       "description": "Removes the Brave VPN button and its paid service prompts.",
       "impact": "You can't use Brave VPN from the browser.",
@@ -225,6 +247,8 @@
     },
     {
       "id": "brave.leo",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Leo AI assistant",
       "description": "Removes the Leo AI chat from the sidebar and address bar.",
       "impact": "No built-in AI chat.",
@@ -247,6 +271,8 @@
     },
     {
       "id": "brave.news",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Brave News",
       "description": "Removes the news feed from the new tab page.",
       "impact": "New tab page shows no news.",
@@ -269,6 +295,8 @@
     },
     {
       "id": "brave.talk",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Brave Talk",
       "description": "Removes the Brave Talk video calling shortcut.",
       "impact": "You can still use Brave Talk at talk.brave.com.",
@@ -291,6 +319,8 @@
     },
     {
       "id": "brave.playlist",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Playlist",
       "description": "Removes the Playlist feature for saving media to watch later.",
       "impact": "No Playlist button.",
@@ -313,6 +343,8 @@
     },
     {
       "id": "brave.wayback",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Wayback Machine prompts",
       "description": "Stops Brave offering archived copies of pages that return 404 errors.",
       "impact": "No automatic archive suggestions.",
@@ -335,6 +367,8 @@
     },
     {
       "id": "brave.speedreader",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable Speedreader",
       "description": "Removes the reader-mode Speedreader feature.",
       "impact": "No reader view.",
@@ -357,6 +391,8 @@
     },
     {
       "id": "brave.tor",
+      "place": "apps/brave/features",
+      "since": "0.1.0",
       "name": "Disable private windows with Tor",
       "description": "Removes the \"New private window with Tor\" option.",
       "impact": "This is a privacy feature: only disable it if you never use Tor windows.",
@@ -379,6 +415,9 @@
     },
     {
       "id": "brave.search-suggest",
+      "place": "apps/brave/privacy",
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Turn off search suggestions",
       "description": "The address bar stops sending what you type to your search engine for suggestions.",
       "impact": "No search suggestions while typing.",

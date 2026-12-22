@@ -10,7 +10,23 @@ public static class Log
 
     public static string CurrentFile => Path.Combine(AppPaths.Logs, $"amethyst-{DateTime.Now:yyyyMMdd}.log");
 
-    public static void Info(string message) => Write("INFO ", message);
+    /// <summary>Off: only warnings and errors are written.</summary>
+    public static bool Detailed { get; set; } = true;
+
+    /// <summary>Deletes Amethyst's own daily files older than <paramref name="days"/>; 0 keeps them all.</summary>
+    public static void Prune(int days)
+    {
+        if (days <= 0) return;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(AppPaths.Logs, "amethyst-*.log"))
+                if (DateTime.TryParseExact(Path.GetFileNameWithoutExtension(f)["amethyst-".Length..], "yyyyMMdd", null, System.Globalization.DateTimeStyles.None, out var day) && day < DateTime.Today.AddDays(-days))
+                    File.Delete(f);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Warn("Old logs: " + ex.Message); }
+    }
+
+    public static void Info(string message) { if (Detailed) Write("INFO ", message); }
     public static void Warn(string message) => Write("WARN ", message);
     public static void Error(string message, Exception? ex = null) =>
         Write("ERROR", ex == null ? message : $"{message}: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");

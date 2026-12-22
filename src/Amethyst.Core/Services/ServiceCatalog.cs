@@ -95,6 +95,17 @@ public static class ServiceCatalog
         return new(ServiceSafety.ThirdParty, "Installed by another program, which may stop working or updating without it.");
     }
 
+    private static readonly HashSet<string> HardwareNames = new(StringComparer.OrdinalIgnoreCase)
+        { "bthserv", "BTAGService", "BthAvctpSvc", "Audiosrv", "AudioEndpointBuilder", "Spooler", "PrintNotify", "WlanSvc", "SensorService", "SensrSvc", "SensorDataService", "TabletInputService", "TextInputManagementService",
+          "hidserv", "DeviceAssociationService", "DeviceInstall", "DsmSvc", "PlugPlay", "Power", "stisvc", "WbioSrvc", "SCardSvr", "StorSvc", "WiaRpc", "FrameServer", "TapiSrv", "dot3svc" };
+
+    private static readonly string[] HardwareMakers =
+        ["nvidia", "nvdisplay", "amd ", "radeon", "intel", "realtek", "logitech", "logi ", "razer", "corsair", "steelseries", "asus", "armoury", "msi ", "gigabyte", "asrock", "bluetooth", "hp ", "canon", "epson", "brother", "synaptics", "elgato", "nzxt"];
+
+    /// <summary>Serves a device: Windows' own device services, and services from hardware makers. For finding them, not for deciding what may change.</summary>
+    public static bool IsHardware(ServiceInfo s) =>
+        HardwareNames.Contains(s.Name) || (!s.IsMicrosoft && HardwareMakers.Any(m => $"{s.Name} {s.DisplayName} ".Contains(m, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>Whether a service's program is in the Windows folder (not a full publisher check, and only ever used to be stricter).</summary>
     public static bool IsInWindowsFolder(string binaryPath)
     {

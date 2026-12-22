@@ -1,0 +1,85 @@
+namespace Amethyst.Core.Search;
+
+/// <summary>
+/// What people type, and what the thing is called. Searching "ping" also finds latency and network diagnostics;
+/// "vbs" finds virtualization. A related word ranks below the word itself, so exact names stay on top.
+/// </summary>
+public static class SearchVocabulary
+{
+    private static readonly Dictionary<string, string[]> Related = new()
+    {
+        ["ping"] = ["latency", "network diagnostics", "packet loss"],
+        ["lag"] = ["latency", "responsiveness"],
+        ["latency"] = ["responsiveness", "jitter"],
+        ["internet"] = ["network", "dns"],
+        ["wifi"] = ["wi-fi", "wireless"],
+        ["wireless"] = ["wi-fi"],
+        ["lan"] = ["ethernet", "network"],
+        ["nic"] = ["network adapter"],
+        ["ram"] = ["memory"],
+        ["memory"] = ["ram"],
+        ["vram"] = ["video memory", "gpu"],
+        ["pagefile"] = ["virtual memory"],
+        ["cpu"] = ["processor"],
+        ["processor"] = ["cpu"],
+        ["gpu"] = ["graphics", "nvidia", "amd"],
+        ["graphics"] = ["gpu"],
+        ["fps"] = ["frame rate", "gaming", "game"],
+        ["game"] = ["gaming"],
+        ["games"] = ["gaming", "game"],
+        ["stutter"] = ["latency", "gaming", "background"],
+        ["mouse"] = ["pointer"],
+        ["accel"] = ["mouse acceleration"],
+        ["startup"] = ["sign-in", "scheduled tasks", "task scheduler"],
+        ["boot"] = ["startup", "bios"],
+        ["autostart"] = ["startup"],
+        ["bloat"] = ["debloat", "installed apps"],
+        ["debloat"] = ["playbook", "installed apps", "background"],
+        ["appx"] = ["store apps", "installed apps"],
+        ["uninstall"] = ["installed apps"],
+        ["telemetry"] = ["diagnostic data", "privacy"],
+        ["spying"] = ["privacy", "diagnostic data"],
+        ["tracking"] = ["privacy", "activity"],
+        ["ads"] = ["advertising", "suggested"],
+        ["copilot"] = ["recall", "taskbar"],
+        ["ai"] = ["recall"],
+        ["vbs"] = ["virtualization", "memory integrity"],
+        ["hvci"] = ["memory integrity", "virtualization"],
+        ["hyperv"] = ["hyper-v", "virtualization"],
+        ["vm"] = ["virtualization", "hyper-v"],
+        ["linux"] = ["wsl"],
+        ["hags"] = ["hardware-accelerated gpu"],
+        ["vrr"] = ["variable refresh"],
+        ["gsync"] = ["variable refresh"],
+        ["freesync"] = ["variable refresh"],
+        ["dvr"] = ["captures", "recording"],
+        ["ssd"] = ["trim", "drives", "storage"],
+        ["hdd"] = ["defragment", "drives", "storage"],
+        ["disk"] = ["storage", "drive"],
+        ["storage"] = ["disk", "drive"],
+        ["space"] = ["cleanup", "disk"],
+        ["clean"] = ["cleanup", "temporary"],
+        ["junk"] = ["temporary files", "cleanup"],
+        ["temp"] = ["temporary"],
+        ["usb"] = ["selective suspend"],
+        ["sleep"] = ["power saving", "suspend"],
+        ["battery"] = ["power saving", "power"],
+        ["corrupt"] = ["sfc", "dism", "repair"],
+        ["fix"] = ["repair", "troubleshoot"],
+        ["broken"] = ["repair", "troubleshoot"],
+        ["undo"] = ["restore", "rollback", "backups"],
+        ["revert"] = ["restore", "rollback", "backups"],
+        ["restore"] = ["rollback", "backups"],
+        ["update"] = ["windows update"],
+        ["uefi"] = ["bios"],
+        ["driver"] = ["drivers"],
+        ["benchmark"] = ["before and after", "measure"],
+        ["temperature"] = ["monitor"],
+        ["svchost"] = ["services"],
+        ["regedit"] = ["registry"],
+    };
+
+    public static IReadOnlyList<string> For(string word) => Related.TryGetValue(word, out var r) ? r : [];
+
+    public static IEnumerable<string> Words => Related.Keys;
+}

@@ -15,13 +15,29 @@ public sealed class SettingsPage : UserControl
         Content = root;
         var s = AppSettings.Current;
 
-        body.Children.Add(Layout.Section("Launch", 0));
-        var launch = new StackPanel();
-        launch.Children.Add(SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
+        body.Children.Add(Layout.Section("General", 0));
+        var general = new StackPanel();
+        general.Children.Add(ChoiceRow("Open Amethyst on", "The page shown when the app starts.", s.StartPage,
+            [("dashboard", "Dashboard"), ("optimization", "Playbook overview"), ("pending", "Pending changes"), ("library", "Favorites and collections"), ("monitor", "Resource Monitor")], v => s.StartPage = v));
+        general.Children.Add(SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background. Amethyst never starts with Windows.",
             s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
-        launch.Children.Add(SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",
+        general.Children.Add(SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",
             s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
-        body.Children.Add(Layout.Panel(launch));
+        body.Children.Add(Layout.Panel(general));
+
+        body.Children.Add(Layout.Section("Appearance and notifications"));
+        var look = new StackPanel();
+        look.Children.Add(ChoiceRow("Theme", "Black uses pure black surfaces, for OLED screens. Takes effect the next time Amethyst starts.", s.Theme, [("amethyst", "Amethyst"), ("black", "Black")], v => s.Theme = v));
+        look.Children.Add(SwitchRow("Animations", "Amethyst's own short transitions. Turning off animation effects in Windows also turns these off.", s.Animations, v => s.Animations = v));
+        look.Children.Add(SwitchRow("Show a dot on the bell", "When an update is available or a playbook is waiting for a restart. Amethyst doesn't send Windows notifications.", s.ShowNotificationDot,
+            v => { s.ShowNotificationDot = v; main.RefreshNotifications(); }, last: true));
+        body.Children.Add(Layout.Panel(look));
+
+        body.Children.Add(Layout.Section("Administrator"));
+        var admin = Layout.Button("Restart as administrator", "Secondary", (_, _) => RestartElevated(main));
+        admin.IsEnabled = !Admin.IsElevated;
+        body.Children.Add(Layout.Panel(ActionRow(Admin.IsElevated ? "Running as administrator" : "Running as a standard user",
+            Admin.IsElevated ? "Changes don't ask for permission again until you close Amethyst. Start it normally to go back." : "Windows asks for permission each time a change needs it, which is the safer way to work. Restarting as administrator asks once instead.", admin)));
 
         body.Children.Add(Layout.Section("Gaming Mode"));
         var gaming = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
@@ -47,7 +63,11 @@ public sealed class SettingsPage : UserControl
             "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backup of every value it changes either way.",
             s.CreateRestorePoints, v => s.CreateRestorePoints = v, last: true)));
 
-        body.Children.Add(Layout.Section("Data"));
+        body.Children.Add(Layout.Section("Logging and data"));
+        var logging = new StackPanel();
+        logging.Children.Add(SwitchRow("Detailed log", "Also write routine steps, not only warnings and errors. Helpful when reporting a problem; logs stay on this PC.", s.DetailedLog, v => { s.DetailedLog = v; Log.Detailed = v; }));
+        logging.Children.Add(ChoiceRow("Keep log files", "Older ones are deleted when Amethyst starts. Backups and history are never deleted.", s.LogDays.ToString(), [("0", "Always"), ("90", "90 days"), ("30", "30 days"), ("7", "7 days")], v => s.LogDays = int.Parse(v), last: true));
+        body.Children.Add(Layout.Panel(logging));
         var data = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(buttons, Dock.Right);
@@ -59,7 +79,41 @@ public sealed class SettingsPage : UserControl
         text.Children.Add(new TextBlock { Text = AppPaths.DataRoot, Style = (Style)FindResource("Mono"), Foreground = Brushes2.Muted, Margin = new Thickness(0, 4, 0, 0) });
         text.Children.Add(Layout.Muted("Updates never touch this folder.", 12));
         data.Children.Add(text);
-        body.Children.Add(Layout.Panel(data));
+        var folder = Layout.Panel(data);
+        folder.Margin = new Thickness(0, 12, 0, 0);
+        body.Children.Add(folder);
+    }
+
+    private static void RestartElevated(MainWindow main)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return; } // the prompt was declined: keep this one open
+        catch (Exception ex) { Dialog.Show(main, "Amethyst couldn't restart", ex.Message, DialogKind.Error); return; }
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>A label and explanation with a control on the right.</summary>
+    private static DockPanel ActionRow(string label, string help, FrameworkElement control)
+    {
+        var row = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
+        control.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(control, Dock.Right);
+        row.Children.Add(control);
+        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Get("Text.Strong") });
+        text.Children.Add(new TextBlock { Text = help, Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left });
+        row.Children.Add(text);
+        return row;
+    }
+
+    private static Border ChoiceRow(string label, string help, string value, (string Key, string Label)[] options, Action<string> set, bool last = false)
+    {
+        var box = new ComboBox { Width = 230 };
+        System.Windows.Automation.AutomationProperties.SetName(box, label);
+        foreach (var (key, text) in options) box.Items.Add(new ComboBoxItem { Content = text, Tag = key, IsSelected = key == value });
+        if (box.SelectedIndex < 0) box.SelectedIndex = 0;
+        box.SelectionChanged += (_, _) => { if (box.SelectedItem is ComboBoxItem { Tag: string key }) { set(key); AppSettings.Current.Save(); } };
+        return Layout.Line(ActionRow(label, help, box), last);
     }
 
     /// <summary>A preference row: label and explanation on the left, a switch on the right. The whole row toggles it.</summary>

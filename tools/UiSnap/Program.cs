@@ -1,5 +1,6 @@
 // Renders Amethyst's pages to PNG for design review and layout checks.
 //   UiSnap <outDir> [WxH] [page,page,...]     "page*" also opens that page's first row
+//   Also "search:words", "item:id", "tag:Tag", "path:category/subcategory", "filters:page" and "narrow:page" (collapsed sidebar).
 // The window sits off-screen, never takes focus and isn't in the taskbar. Pages only read this PC; nothing is applied.
 // Settings, backups and history go to a throwaway data folder, and the launch-time network checks are off.
 using System.IO;
@@ -11,6 +12,7 @@ using Amethyst.App;
 using Amethyst.Core;
 using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Navigation;
 using Amethyst.Core.Registry;
 using Amethyst.Core.Services;
@@ -36,6 +38,8 @@ internal static class Program
 
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
+        // UISNAP_THEME=black renders the Black theme.
+        App.ApplyTheme(Environment.GetEnvironmentVariable("UISNAP_THEME") ?? "");
         var failed = 0;
         try
         {
@@ -50,15 +54,31 @@ internal static class Program
                 var key = arg.TrimEnd('*');
                 try
                 {
-                    w.Navigate(key);
-                    Pump(key is "gpudebloat" or "nvidia" || key.StartsWith("net") ? 4000 : 1800);
+                    var special = key.Split(':', 2);
+                    // Through the dispatcher, like a click, so async work in the app comes back to this thread.
+                    w.Dispatcher.Invoke(() => { switch (special[0])
+                    {
+                        case "search": w.OpenSearch(special[1].Replace('+', ' ')); break;
+                        case "item": w.OpenItem(special[1]); break;
+                        case "tag": w.OpenTag(special[1].Replace('+', ' ')); break;
+                        case "path": w.OpenCategory(special[1]); break;
+                        case "filters": w.Navigate(special[1]); Pump(1200); foreach (var b in Descendants(w).OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(b => b.Name == "FilterToggle")) b.IsChecked = true; break;
+                        // Switches the first tweak without applying it: shows the bar with the staged changes.
+                        case "staged": w.Navigate(special[1]); Pump(1500); foreach (var i in Descendants(w).OfType<FrameworkElement>().Select(f => f.DataContext).OfType<Amethyst.App.Pages.TweakItem>().Distinct().Take(2)) i.Desired = !i.Desired; break;
+                        case "collection": w.Navigate("library"); Pump(800); foreach (var b in Descendants(w).OfType<System.Windows.Controls.RadioButton>().Where(b => System.Windows.Automation.AutomationProperties.GetName(b) == special[1].Replace('+', ' '))) b.IsChecked = true; break;
+                        case "narrow": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); w.Navigate(special[1]); break;
+                        default: w.Navigate(key); break;
+                    } });
+                    Pump(key is "gpudebloat" or "nvidia" || key.StartsWith("net") ? 4000 : key == "monitor" ? 9000 : 1800);
                     if (arg.EndsWith('*')) { OpenFirstRow(w); Pump(500); }
-                    Save((FrameworkElement)w.Content, Path.Combine(outDir, key + ".png"));
+                    Save((FrameworkElement)w.Content, Path.Combine(outDir, string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_')) + ".png"));
                     Console.WriteLine("ok   " + key);
                 }
                 catch (Exception ex) { failed++; Console.WriteLine($"FAIL {key}: {ex.Message}"); }
             }
             w.Close();
+            if (File.Exists(Log.CurrentFile)) // timings and anything that went wrong while the pages were open
+                foreach (var line in File.ReadLines(Log.CurrentFile).Where(l => l.Contains("ERROR") || l.Contains("WARN") || l.Contains("Search:"))) Console.WriteLine("log  " + line);
         }
         finally
         {
@@ -80,6 +100,13 @@ internal static class Program
             });
             OperationHistory.Add("Windows Optimization", $"{t.Category?.Title}: {t.Name}", n == 1 ? OperationOutcome.Partial : OperationOutcome.Success, n == 1 ? "Sample detail" : "");
         }
+        var l = UserLibrary.Current;
+        l.SetFavorite("gaming.hags", true);
+        l.SetFavorite("tool:game-mode", true);
+        var c = l.AddCollection("My Gaming Setup");
+        foreach (var id in new[] { "gaming.mouse-acceleration", "gaming.hags", "tool:net-latency" }) l.SetInCollection(c.Id, id, true);
+        l.Touch("privacy.recall");
+        l.AddSearch("ping");
         ServiceBackups.AddIfMissing("MapsBroker", new ServiceBackup { Captured = DateTime.Now, Start = ServiceStart.AutomaticDelayed, DisplayName = "Downloaded Maps Manager", AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build });
         var folder = AppPaths.Sub("snapshots");
         for (var i = 0; i < 2; i++)

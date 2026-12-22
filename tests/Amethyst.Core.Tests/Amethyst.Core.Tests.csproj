@@ -12,4 +12,7 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Amethyst.Core\Amethyst.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

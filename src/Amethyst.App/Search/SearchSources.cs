@@ -1,10 +1,10 @@
 using Amethyst.Core;
 using Amethyst.Core.Bios;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Nvidia;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Search;
-using Amethyst.Core.Tweaks;
 
 namespace Amethyst.App.Search;
 
@@ -15,7 +15,7 @@ namespace Amethyst.App.Search;
 public static class SearchSources
 {
     /// <summary>Targets the window knows how to open (see MainWindow.OpenSearchResult).</summary>
-    public const string Page = "page", Optimization = "optimization", Playbook = "playbook", Gpu = "nvidia",
+    public const string Page = "page", Playbook = "playbook", Gpu = "nvidia",
         BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
 
     /// <param name="pages">Sidebar pages: key, title, description, the sidebar area (null when the page is the whole area) and extra keywords.</param>
@@ -30,17 +30,13 @@ public static class SearchSources
 
         // "Page · Network": results say where in the sidebar the page lives, and the group's name is searchable too.
         foreach (var (key, title, description, section, keywords) in pages)
-            list.Add(new(section == null ? "Page" : "Page · " + section, title, description, Page, key, $"{keywords} {section}".Trim()));
+            list.Add(new(section == null ? "Page" : "Page · " + section, title, description, Page, key, $"{keywords} {section}".Trim(), LibrarySearch.PageBoost));
 
-        Safe("tweaks", () =>
+        Safe("tweaks and tools", () =>
         {
-            foreach (var cat in DefinitionCatalog.Default.Categories)
-            {
-                var target = cat.Group == "app" ? cat.Id : Optimization;
-                foreach (var t in cat.Tweaks)
-                    list.Add(new(t.Kind == TweakKind.Action ? "Maintenance" : cat.Group == "app" ? cat.Title : "Windows · " + cat.Title,
-                        t.Name, t.Description, target, t.Id, t.Impact));
-            }
+            // A tool that only opens a page of the same name would be the same result twice.
+            var titles = list.Select(e => e.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            list.AddRange(LibrarySearch.Entries().Where(e => LibraryCatalog.Find(e.ItemId!) is not { Tool: { Kind: ToolKind.Page, Args: null } } || !titles.Contains(e.Title)));
         });
 
         Safe("playbooks", () =>
@@ -86,6 +82,11 @@ public static class SearchSources
         new("Setting", "Check playbooks for updates when Amethyst opens", "Uses each playbook's own GitHub source", Settings, null, "playbook update"),
         new("Setting", "Offer a System Restore point before risky changes", "Asked before playbooks, moderate and advanced tweaks", Settings, null, "restore point backup"),
         new("Setting", "Download and install update", "Install a newer Amethyst Toolkit release", Page, "updates", "update upgrade"),
+        new("Setting", "Theme", "Amethyst or Black", Settings, null, "appearance dark black color colour look"),
+        new("Setting", "Animations", "Amethyst's own animations", Settings, null, "appearance motion"),
+        new("Setting", "Open Amethyst on", "The page shown at start", Settings, null, "start page startup"),
+        new("Setting", "Gaming Mode", "Keep Amethyst out of the way while a full-screen game runs", Settings, null, "game quiet"),
+        new("Setting", "Restart Amethyst as administrator", "Asks once instead of at each change that needs it", Settings, null, "admin elevated uac"),
         new("Setting", "Open data folder", "Settings, backups, imported profiles and logs", Settings, null, "backup folder"),
         new("Setting", "Open logs", "Amethyst's log files", Settings, null, "log diagnostics"),
     ];

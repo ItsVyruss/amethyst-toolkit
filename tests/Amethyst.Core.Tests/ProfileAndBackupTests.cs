@@ -23,7 +23,7 @@ public class ProfileAndBackupTests
     {
         var catalog = DefinitionCatalog.LoadEmbedded();
         var profiles = TweakProfiles.BuiltIn(catalog);
-        Assert.Equal(["windows-default", "recommended", "gaming", "low-background", "productivity"], profiles.Select(p => p.Id));
+        Assert.Equal(["windows-default", "recommended", "gaming", "low-background", "max-performance", "productivity"], profiles.Select(p => p.Id));
         foreach (var p in profiles)
             foreach (var id in p.Tweaks)
             {
@@ -52,6 +52,11 @@ public class ProfileAndBackupTests
         // Applied by something else (no backup): never touched, not even by Windows Default.
         var standard = TweakProfiles.BuiltIn(catalog)[0];
         Assert.False(TweakProfiles.Plan(standard, states, new HashSet<string>(), catalog: catalog).HasChanges);
+        // Restoring a profile covers only its own tweaks, and only those with a saved original.
+        var ab = TweakProfiles.Create("AB", "", ["t.a", "t.b"]);
+        Assert.Empty(TweakProfiles.Restorable(ab, states, new HashSet<string>(), catalog));
+        Assert.Equal(["t.b"], TweakProfiles.Restorable(ab, states, new HashSet<string> { "t.a", "t.b" }, catalog).Select(t => t.Id));
+        Assert.Empty(TweakProfiles.Restorable(profile, states, new HashSet<string> { "t.b" }, catalog));
         Assert.Equal(["t.b"], TweakProfiles.Plan(standard, states, new HashSet<string> { "t.b" }, catalog: catalog).Undo.Select(t => t.Id));
     }
 

@@ -40,9 +40,11 @@ public sealed class ServicesPage : UserControl
             ("changeable", "Can be changed", "Optional Windows services and those installed by other programs"),
             ("changed", "Changed by Amethyst", "Services with a saved original startup type"),
             ("thirdParty", "Other programs", "Services installed by other programs"),
+            ("hardware", "Hardware", "Bluetooth, audio, printing, Wi-Fi and services from hardware makers"),
             ("running", "Running", "Running now"),
             ("all", "All", "Every service, including the ones Amethyst won't change"),
         ], f => { _filter = f; Fill(); }));
+        _filters = (WrapPanel)tools.Children[^1];
         bar.Children.Add(tools);
         body.Children.Add(bar);
         body.Children.Add(_list);
@@ -50,6 +52,15 @@ public sealed class ServicesPage : UserControl
         _search.TextChanged += (_, _) => Fill();
         _list.Children.Add(Layout.Empty("Reading services…", "\uE895"));
         Loaded += async (_, _) => await LoadAsync();
+    }
+
+    private readonly WrapPanel _filters;
+
+    /// <summary>Opens on one of the filters, from a tool link.</summary>
+    public void ShowFilter(string key)
+    {
+        var i = key switch { "thirdParty" => 2, "hardware" => 3, _ => 0 };
+        ((RadioButton)_filters.Children[i]).IsChecked = true;
     }
 
     private async Task LoadAsync()
@@ -66,7 +77,7 @@ public sealed class ServicesPage : UserControl
         var shown = _all.Where(s => _filter switch
         {
             "changeable" => s.Advice.Safety != ServiceSafety.Locked, "changed" => _backups.ContainsKey(s.Name),
-            "thirdParty" => !s.IsMicrosoft, "running" => s.Running, _ => true,
+            "thirdParty" => !s.IsMicrosoft, "hardware" => ServiceCatalog.IsHardware(s), "running" => s.Running, _ => true,
         } && words.All(w => $"{s.DisplayName} {s.Name} {s.Description}".Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
         _count.Text = $"{shown.Count} of {_all.Count}";
         _list.Children.Clear();

@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "performance.menu-delay",
+      "place": "performance/interface",
+      "since": "0.1.0",
       "name": "Faster menus",
       "description": "Shortens the delay before submenus open from 400 ms to 100 ms.",
       "impact": "Menus open sooner when you hover. Applies after signing out.",
@@ -23,6 +25,8 @@
     },
     {
       "id": "performance.startup-delay",
+      "place": "system/startup",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "The delay keeps sign-in from competing with startup apps; removing it only moves the same work earlier. No measurement shows a faster usable desktop. Disable the startup apps themselves on the Startup Apps page instead.",
       "name": "Remove startup app delay",
@@ -37,6 +41,8 @@
     },
     {
       "id": "performance.window-animations",
+      "place": "performance/interface",
+      "since": "0.1.0",
       "name": "Turn off window animations",
       "description": "Windows open, close, minimise and maximise instantly instead of animating.",
       "impact": "Snappier feel; less visual polish. Applies after signing out.",
@@ -53,6 +59,8 @@
     },
     {
       "id": "performance.taskbar-animations",
+      "place": "performance/interface",
+      "since": "0.1.0",
       "name": "Turn off taskbar animations",
       "description": "Removes the taskbar's slide and fade animations.",
       "impact": "Purely visual. Takes effect after restarting Explorer.",
@@ -68,6 +76,10 @@
     },
     {
       "id": "performance.transparency",
+      "place": "performance/interface",
+      "also": ["system/taskbar"],
+      "tags": ["GPU"],
+      "since": "0.1.0",
       "name": "Turn off transparency effects",
       "description": "Makes the taskbar, Start and window backgrounds solid instead of translucent.",
       "impact": "Purely visual. The compositor saving is too small to measure on any GPU that runs Windows 11.",
@@ -82,6 +94,8 @@
     },
     {
       "id": "performance.sysmain",
+      "place": "services/windows",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "SysMain's cache lives in standby memory that Windows frees the moment an app needs it, so disabling it does not lower real RAM use; apps you use often just start slower. No measured benefit on SSD systems.",
       "name": "Disable SysMain (Superfetch)",
@@ -97,6 +111,10 @@
     },
     {
       "id": "performance.search-indexing",
+      "place": "system/search",
+      "also": ["performance/background", "services/windows"],
+      "tags": ["Background", "HDD"],
+      "since": "0.1.0",
       "name": "Disable search indexing",
       "description": "Stops the Windows Search service from indexing your files in the background.",
       "impact": "Removes the resident indexer process and its background disk work. Start and File Explorer searches of file contents become much slower and Outlook search may stop working. Only worth it if you rarely search files.",
@@ -113,6 +131,8 @@
     },
     {
       "id": "performance.maps-broker",
+      "place": "services/windows",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "Microsoft retired the Maps app in July 2025, so this service has nothing left to do, and changing how it starts has no measured benefit. On PCs where it was already disabled, the tweak would even have switched it partly back on.",
       "name": "Set Downloaded Maps Manager to manual",
@@ -128,6 +148,8 @@
     },
     {
       "id": "performance.retail-demo",
+      "place": "services/windows",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "The Retail Demo service only starts on shop display PCs. Everywhere else it never runs, so disabling it changed nothing.",
       "name": "Disable Retail Demo service",
@@ -142,6 +164,8 @@
     },
     {
       "id": "performance.fax",
+      "place": "services/windows",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "The Fax service is manual-start and only runs while you send or receive a fax. Disabling it saved nothing and only removed the feature.",
       "name": "Disable Fax service",

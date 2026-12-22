@@ -6,6 +6,7 @@ using System.Windows.Media;
 using Amethyst.Core;
 using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
+using Amethyst.Core.Library;
 using Amethyst.Core.Playbooks;
 using Amethyst.Core.Power;
 using Amethyst.Core.Services;
@@ -29,10 +30,10 @@ public sealed class DashboardPage : UserControl
     private List<(Tweak Tweak, TweakState State)> _rows = [];
     private StackPanel _playbookRows = new();
 
-    private sealed record Area(string Title, string CategoryId, string Page, List<(Tweak Tweak, TweakState State)> Rows);
+    private sealed record Area(TaxonomyNode Category, List<(Tweak Tweak, TweakState State)> Rows);
 
     private sealed record Reading(List<Area> Areas, SystemSummary Info, PowerPlan? Plan, List<PlaybookEntry> Playbooks, IReadOnlyList<OperationRecord> Recent,
-        (ulong Used, ulong Total)? Memory, string Drive, Dictionary<string, TweakBackup> Backups, int ServiceBackups, List<HealthCheck> Health, string Profile);
+        (ulong Used, ulong Total)? Memory, string Drive, Dictionary<string, TweakBackup> Backups, int ServiceBackups, List<HealthCheck> Health, string Profile, string Network, ResourceSample? Use);
 
     public DashboardPage(MainWindow main)
     {
@@ -72,11 +73,10 @@ public sealed class DashboardPage : UserControl
     {
         var engine = new TweakEngine();
         var areas = new List<Area>();
-        foreach (var cat in MainWindow.TweakCategories())
-        {
-            var rows = cat.Tweaks.Where(t => t.Kind == TweakKind.Toggle && !t.Retired).Select(t => (t, engine.Evaluate(t))).ToList();
-            if (rows.Count > 0) areas.Add(new Area(cat.Title, cat.Id, cat.Group == "app" ? cat.Id : "optimization", rows));
-        }
+        // Each tweak counts once, in its main category.
+        foreach (var g in MainWindow.Entries().Where(e => e.Tweak is { Kind: TweakKind.Toggle, Retired: false }).GroupBy(e => Taxonomy.Root(e.Path)).ToDictionary(g => g.Key, g => g.ToList())
+                     .OrderBy(g => Taxonomy.Categories.ToList().FindIndex(c => c.Path == g.Key)))
+            areas.Add(new Area(Taxonomy.Find(g.Key) ?? Taxonomy.UnsortedNode, g.Value.Select(e => (e.Tweak!, engine.Evaluate(e.Tweak!))).ToList()));
         var states = areas.SelectMany(a => a.Rows).ToDictionary(r => r.Tweak.Id, r => r.State);
         var applied = states.Values.Count(s => s.Status == TweakStatus.Applied);
         var drive = "Unknown";
@@ -88,7 +88,27 @@ public sealed class DashboardPage : UserControl
         catch (IOException) { }
         return new(areas, SystemInfoService.Collect(), PowerService.ActivePlan(), PlaybookLibrary.All(), OperationHistory.Recent(5), Native.Memory(), drive,
             BackupStore.All(), ServiceBackups.All().Count, HealthChecks.Read(),
-            applied == 0 ? "Windows Default" : TweakProfiles.Detect(states, TweakProfiles.All())?.Name ?? $"Custom ({applied} tweak{(applied == 1 ? "" : "s")})");
+            applied == 0 ? "Windows Default" : TweakProfiles.Detect(states, TweakProfiles.All())?.Name ?? $"Custom ({applied} tweak{(applied == 1 ? "" : "s")})", Network(), Use());
+    }
+
+    /// <summary>One reading over half a second. The live view is the Resource Monitor.</summary>
+    private static ResourceSample? Use()
+    {
+        using var s = new ResourceSampler();
+        Thread.Sleep(500);
+        return s.Read();
+    }
+
+    /// <summary>The adapter in use, with its link speed. Addresses are on the diagnostics page.</summary>
+    private static string Network()
+    {
+        try
+        {
+            var n = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
+                && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Count > 0);
+            return n == null ? "Not connected" : $"{n.Name}, {(n.Speed >= 1_000_000_000 ? $"{n.Speed / 1e9:0.#} Gbps" : $"{n.Speed / 1e6:0} Mbps")} ({n.Description})";
+        }
+        catch (Exception ex) { Log.Warn("Dashboard network: " + ex.Message); return "Unknown"; }
     }
 
     private void Render(Reading d)
@@ -105,8 +125,10 @@ public sealed class DashboardPage : UserControl
             ("Windows", d.Info.Windows),
             ("Processor", $"{d.Info.Cpu} ({d.Info.Cores} cores, {d.Info.Threads} threads)"),
             ("Graphics", gpu == null ? "Not detected" : $"{gpu.Name}, driver {gpu.NvidiaVersion ?? gpu.DriverVersion}"),
+            ("In use now", d.Use == null ? "" : string.Join(", ", new[] { d.Use.Cpu is { } c ? $"Processor {c:0}%" : null, d.Use.Gpu is { } gu ? $"GPU {gu:0}%" : null, d.Use.DiskActive is { } da ? $"disk {da:0}%" : null }.Where(x => x != null))),
             ("Memory", d.Memory is { } m ? $"{Maintenance.FormatBytes((long)m.Used)} in use of {Maintenance.FormatBytes((long)m.Total)}" : Maintenance.FormatBytes(d.Info.MemoryBytes)),
             ("System drive", d.Drive),
+            ("Network", d.Network),
             ("Motherboard", d.Info.Motherboard),
             ("Power plan", d.Plan?.Name ?? "Unknown"),
             ("Tweak profile", d.Profile),
@@ -114,9 +136,10 @@ public sealed class DashboardPage : UserControl
         ], 112));
 
         _body.Children.Add(StatusStrip(d, applied, total, todoCount));
+        _body.Children.Add(QuickAccess());
 
         var left = new StackPanel();
-        UIElement header = todo.Count == 0 ? LinkTo("Browse all tweaks", "optimization") : TodoActions(todo);
+        UIElement header = todo.Count == 0 ? LinkTo("Browse the Playbook", "optimization") : TodoActions(todo);
         left.Children.Add(Layout.Section("Recommended changes", header, 0));
         if (todo.Count == 0) left.Children.Add(Layout.Empty("Every recommended tweak is applied.", "\uE73E"));
         else
@@ -133,7 +156,7 @@ public sealed class DashboardPage : UserControl
         right.Children.Add(Layout.Section("Checks", LinkTo("Diagnostics", "sysinfo"), 0));
         right.Children.Add(Layout.Panel(Checks(d.Health, attention)));
 
-        right.Children.Add(Layout.Section("Applied by area"));
+        right.Children.Add(Layout.Section("Applied by category"));
         var table = new StackPanel();
         foreach (var a in d.Areas)
         {
@@ -142,11 +165,7 @@ public sealed class DashboardPage : UserControl
             var rec = a.Rows.Count(r => TweakRunner.IsTodo(r.Tweak, r.State));
             var att = a.Rows.Count(r => r.State.Status is TweakStatus.Partial or TweakStatus.Error);
             var note = att > 0 ? ($"{att} need attention", Tone.Warn) : rec > 0 ? ($"{rec} recommended", Tone.Accent) : ("", Tone.Neutral);
-            table.Children.Add(AreaRow(a.Title, $"{ok} of {n}", note.Item1, note.Item2, () =>
-            {
-                _main.Navigate(a.Page);
-                if (a.Page == "optimization") (_main.PageHost.Content as TweaksPage)?.ShowTweak("category:" + a.CategoryId);
-            }));
+            table.Children.Add(AreaRow(a.Category.Title, $"{ok} of {n}", note.Item1, note.Item2, () => _main.OpenCategory(a.Category.Path)));
         }
         _playbookRows = new StackPanel();
         foreach (var p in d.Playbooks) _playbookRows.Children.Add(AreaRow(p.Title, "", "Checking…", Tone.Neutral, () => OpenPlaybook(p.Id)));
@@ -246,6 +265,27 @@ public sealed class DashboardPage : UserControl
         return list;
     }
 
+    /// <summary>Favorites first, then what was used recently, then a few common places.</summary>
+    private WrapPanel QuickAccess()
+    {
+        var l = UserLibrary.Current;
+        var items = l.Favorites.Concat(l.Recent.Select(r => r.Id)).Concat(["tool:startup-apps", "tool:power-plans", "tool:net-diagnostics", "tool:monitor-cpu", "tool:driver-debloat", "tool:storage-settings"])
+            .Distinct().Select(LibraryCatalog.Find).OfType<LibraryEntry>().Where(e => e.Tweak is not { Retired: true }).Take(6).ToList();
+        var w = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
+        w.Children.Add(new TextBlock { Text = "Quick access", Foreground = Brushes2.Muted, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 6) });
+        foreach (var e in items)
+        {
+            var b = Layout.Button(e.Name, "Secondary", (_, _) => _main.OpenItem(e.Id), $"{e.Breadcrumb}\n{e.Description}");
+            b.Margin = new Thickness(0, 0, 8, 6);
+            w.Children.Add(b);
+        }
+        var all = LinkTo("Favorites and collections", "library");
+        all.VerticalAlignment = VerticalAlignment.Center;
+        all.Margin = new Thickness(4, 0, 0, 6);
+        w.Children.Add(all);
+        return w;
+    }
+
     // ---------- Rows ----------
 
     private Button LinkTo(string text, string page)
@@ -280,15 +320,14 @@ public sealed class DashboardPage : UserControl
         DockPanel.SetDock(right, Dock.Right);
         right.Children.Add(Layout.Button("Details", "Ghost", (_, _) =>
         {
-            _main.Navigate(t.Category?.Group == "app" ? t.Category.Id : "optimization");
-            (_main.PageHost.Content as TweaksPage)?.ShowTweak(t.Id);
+            _main.OpenItem(t.Id);
         }, "What it changes, the evidence, the trade-off and how to undo it"));
         right.Children.Add(Layout.Button("Apply", "Secondary", async (s, _) => { ((Button)s).IsEnabled = false; await RunAsync([t]); }));
         g.Children.Add(right);
         var text = new StackPanel { Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         var name = new TextBlock { Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis };
         name.Inlines.Add(new Run(t.Name));
-        name.Inlines.Add(new Run("   " + (t.Category?.Title ?? "")) { Foreground = Brushes2.Muted, FontSize = 12 });
+        name.Inlines.Add(new Run("   " + Taxonomy.Breadcrumb(LibraryCatalog.Find(t.Id)?.Path ?? Taxonomy.Unsorted)) { Foreground = Brushes2.Muted, FontSize = 12 });
         if (state.Status == TweakStatus.Partial) name.Inlines.Add(new Run("   Partly applied") { Foreground = Brushes2.Warn, FontSize = 12 });
         text.Children.Add(name);
         text.Children.Add(new TextBlock { Text = t.Description, Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0), ToolTip = t.Description });

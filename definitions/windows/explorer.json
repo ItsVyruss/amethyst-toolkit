@@ -7,6 +7,9 @@
   "tweaks": [
     {
       "id": "explorer.file-extensions",
+      "place": "system/explorer",
+      "tags": ["Security"],
+      "since": "0.1.0",
       "name": "Show file extensions",
       "description": "Shows extensions such as .exe and .pdf on file names.",
       "impact": "Makes it easier to spot disguised files like invoice.pdf.exe.",
@@ -22,6 +25,8 @@
     },
     {
       "id": "explorer.hidden-files",
+      "place": "system/explorer",
+      "since": "0.1.0",
       "name": "Show hidden files",
       "description": "Shows files and folders marked as hidden. Protected system files stay hidden.",
       "impact": "Folders look busier.",
@@ -37,6 +42,8 @@
     },
     {
       "id": "explorer.open-this-pc",
+      "place": "system/explorer",
+      "since": "0.1.0",
       "name": "Open File Explorer to This PC",
       "description": "File Explorer opens on This PC (your drives) instead of Home.",
       "impact": "Preference only.",
@@ -52,6 +59,10 @@
     },
     {
       "id": "explorer.recent-files",
+      "place": "system/explorer",
+      "also": ["privacy/activity"],
+      "tags": ["Privacy"],
+      "since": "0.1.0",
       "name": "Hide recent files and folders in Home",
       "description": "Stops File Explorer showing recently opened files and frequently used folders.",
       "impact": "Privacy on shared PCs. Pinned folders stay.",
@@ -68,6 +79,8 @@
     },
     {
       "id": "explorer.classic-context-menu",
+      "place": "system/explorer",
+      "since": "0.1.0",
       "name": "Classic right-click menu",
       "description": "Windows 11 shows the full right-click menu straight away instead of \"Show more options\".",
       "impact": "Preference only. Takes effect after restarting Explorer.",
@@ -85,6 +98,8 @@
     },
     {
       "id": "explorer.taskbar-left",
+      "place": "system/taskbar",
+      "since": "0.1.0",
       "name": "Align taskbar to the left",
       "description": "Moves the Windows 11 taskbar icons and Start button to the left like Windows 10.",
       "impact": "Preference only.",
@@ -100,6 +115,8 @@
     },
     {
       "id": "explorer.task-view",
+      "place": "system/taskbar",
+      "since": "0.1.0",
       "name": "Hide the Task View button",
       "description": "Removes the Task View button from the taskbar. Win+Tab still works.",
       "impact": "Preference only.",
@@ -114,6 +131,10 @@
     },
     {
       "id": "explorer.widgets",
+      "place": "system/taskbar",
+      "also": ["performance/background"],
+      "tags": ["Background"],
+      "since": "0.1.0",
       "name": "Turn off Widgets",
       "description": "Removes the Widgets board and its taskbar button (News and Interests on Windows 10).",
       "impact": "No weather or news on the taskbar, and the Widgets processes (with their WebView2 helpers) no longer run in the background.",
@@ -131,6 +152,9 @@
     },
     {
       "id": "explorer.lock-screen-tips",
+      "place": "system/notifications",
+      "also": ["privacy/advertising"],
+      "since": "0.1.0",
       "name": "Turn off lock screen tips and ads",
       "description": "Removes fun facts, tips and promotions from the lock screen.",
       "impact": "Your lock screen picture stays.",
@@ -146,6 +170,8 @@
     },
     {
       "id": "explorer.dark-mode",
+      "place": "system/taskbar",
+      "since": "0.1.0",
       "name": "Dark mode",
       "description": "Uses the dark theme for Windows and apps.",
       "impact": "Preference only.",

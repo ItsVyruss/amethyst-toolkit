@@ -7,6 +7,8 @@
   "tweaks": [
     {
       "id": "gaming.game-mode",
+      "place": "gaming/windows",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "Game Mode is already on by default. The tweak wrote a value Windows does not need, and showed \"Not applied\" on PCs where Game Mode was on. Use Settings > Gaming > Game Mode if it was turned off.",
       "name": "Game Mode on",
@@ -21,6 +23,8 @@
     },
     {
       "id": "gaming.game-dvr",
+      "place": "gaming/capture",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "Background recording is already off by default, so there is nothing running to save. These values also switched off Game Bar captures entirely (not only background recording, as the description said).",
       "name": "Turn off background recording",
@@ -36,6 +40,9 @@
     },
     {
       "id": "gaming.game-bar-controller",
+      "place": "gaming/windows",
+      "tags": ["Controller"],
+      "since": "0.1.0",
       "name": "Stop the controller button opening Game Bar",
       "description": "The Xbox button on a controller no longer opens Game Bar.",
       "impact": "Useful if you use Steam's overlay or the button opens Game Bar by accident.",
@@ -50,6 +57,10 @@
     },
     {
       "id": "gaming.hags",
+      "place": "gaming/graphics",
+      "also": ["performance/gpu/graphics"],
+      "tags": ["GPU", "FPS", "Latency"],
+      "since": "0.1.0",
       "name": "Hardware-accelerated GPU scheduling",
       "description": "Lets the GPU schedule its own work instead of Windows. Required for DLSS Frame Generation on NVIDIA RTX 40 and 50 series. Recent drivers already turn it on by default on supported GPUs.",
       "impact": "Needed for Frame Generation; otherwise the effect depends on the GPU and game and is usually within measurement noise. Needs a supported GPU and driver. Takes effect after a restart.",
@@ -67,6 +78,10 @@
     },
     {
       "id": "gaming.mouse-acceleration",
+      "place": "gaming/input",
+      "also": ["devices/hid"],
+      "tags": ["Mouse", "Gaming"],
+      "since": "0.1.0",
       "name": "Turn off mouse acceleration",
       "description": "Disables \"Enhance pointer precision\" so the pointer moves the same distance however fast you move the mouse.",
       "impact": "Consistent aim in games. The desktop pointer may feel slower at first. Applies after signing out.",
@@ -85,6 +100,10 @@
     },
     {
       "id": "gaming.sticky-keys",
+      "place": "gaming/input",
+      "also": ["devices/hid"],
+      "tags": ["Keyboard", "Gaming"],
+      "since": "0.1.0",
       "name": "Stop the Sticky Keys prompt",
       "description": "Pressing Shift five times no longer pops up the Sticky Keys dialog mid-game.",
       "impact": "You can still turn Sticky Keys on in Accessibility settings.",
@@ -100,6 +119,8 @@
     },
     {
       "id": "gaming.system-responsiveness",
+      "place": "gaming/scheduling",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "SystemResponsiveness only affects threads registered with the multimedia scheduler (MMCSS), mainly audio. It does not raise game frame rates; no measured benefit.",
       "name": "Reserve less CPU for background tasks",
@@ -115,6 +136,8 @@
     },
     {
       "id": "gaming.games-priority",
+      "place": "gaming/scheduling",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "The MMCSS \"Games\" task only affects games that register with MMCSS, which almost none do. No measured effect on frame rate or latency.",
       "name": "Raise MMCSS priority for games",
@@ -132,6 +155,8 @@
     },
     {
       "id": "gaming.fso",
+      "place": "gaming/fullscreen",
+      "since": "0.1.0",
       "retired": true,
       "retiredReason": "Undocumented global values with no demonstrated benefit on Windows 10 2004 and later, where flip-model presentation already gives fullscreen latency. They can break Alt+Tab, overlays and HDR. If one old game needs it, use that game's Properties > Compatibility > Disable fullscreen optimizations.",
       "name": "Disable fullscreen optimizations globally",

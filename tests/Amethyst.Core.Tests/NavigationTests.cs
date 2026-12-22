@@ -14,6 +14,8 @@ public class NavigationTests
         // Related links are matched to a page by its title, and search shows titles, so two pages can't share one.
         Assert.Equal(Pages.Count, Pages.Select(p => p.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var areas = NavCatalog.AllAreas.ToList();
+        Assert.Equal(["Dashboard", "Playbook", "Profiles", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
+        Assert.Equal(Library.Taxonomy.Categories.Select(c => c.Path), areas.Where(a => a.Parent == NavCatalog.Playbook).Select(a => a.Key));
         Assert.Equal(areas.Count, areas.Select(a => a.Key).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Title).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Icon).Distinct().Count());
@@ -34,7 +36,7 @@ public class NavigationTests
             Assert.True(a.Description.Length > 10, a.Key);
             Assert.Equal(a.Pages.Count, a.Pages.Select(p => p.TabLabel).Distinct().Count());
         });
-        Assert.InRange(NavCatalog.AllAreas.Count(), 1, 11);
+        Assert.Equal(7, NavCatalog.Primary.Count());
     }
 
     [Fact]
@@ -59,9 +61,17 @@ public class NavigationTests
     public void Network_settings_are_together_with_recovery_last_and_measuring_is_under_diagnostics()
     {
         var network = NavCatalog.Areas.Single(s => s.Key == NavCatalog.Network).Pages.Select(p => p.Key).ToList();
-        Assert.Equal("netprofiles", network[0]);
+        Assert.Equal(["cat-network", "netprofiles"], network.Take(2));
         Assert.Equal("netrecovery", network[^1]);
         Assert.All(NavCatalog.AllPages.Where(p => p.Key.StartsWith("net")), p => Assert.Contains(NavCatalog.AreaOf(p.Key)!.Key, new[] { NavCatalog.Network, "diagnostics" }));
+    }
+
+    /// <summary>Links, notifications and the release before this one use these keys.</summary>
+    [Fact]
+    public void Every_page_from_0_5_0_can_still_be_opened()
+    {
+        foreach (var key in "dashboard optimization pending applied netprofiles netdns nettcp netadapter netethernet netwifi netadvanced netrecovery nvidia gpudebloat services startup power bios playbooks sysinfo compare netdiag netlatency netstability profiles backups history settings updates about".Split(' '))
+            Assert.True(NavCatalog.Find(key) != null, key);
     }
 
     [Fact]
