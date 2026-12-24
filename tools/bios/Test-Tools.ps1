@@ -11,8 +11,8 @@ function New-Block($name, $help, $options) {
 }
 $auto = "Options`t=[00]Disabled`t// Move `"*`" to the desired Option", '         [01]Enabled', '         *[0F]Auto'
 $text = @("// AMISCE Utility. Ver 5.05`r`nHIICrc32= 1234`r`n",
-    (New-Block '{a3# ASPM' "Link power $([char]0xB5)s" $auto), (New-Block 'ASPM' 'Second copy' $auto), (New-Block 'PSPP Policy' 'x' $auto), (New-Block 'CPPC' 'x' $auto),
-    (New-Block 'Re-Size BAR Support' 'x' $auto), (New-Block 'Memory Context Restore' 'x' $auto), (New-Block 'Odd Thing' 'Raises the voltage' $auto),
+    (New-Block '{a3# PM L1 SS' "Link power $([char]0xB5)s" $auto), (New-Block 'PM L1 SS' 'Second copy' $auto), (New-Block 'PSPP Policy' 'x' $auto), (New-Block 'L1 Stride Prefetcher' 'x' $auto),
+    (New-Block 'Global C-state Control' 'x' $auto), (New-Block 'Memory Context Restore' 'x' $auto), (New-Block 'Odd Thing' 'Raises the voltage' $auto),
     (New-Block 'Mystery' 'x' $auto), (New-Block 'VDDG CCD Voltage' 'mV' "Value`t=<900>"), (New-Block 'Tcl' 'x' "Value`t=<30>")) -join "`r`n"
 $export = "$dir\in.txt"
 [IO.File]::WriteAllText($export, $text, $enc)
@@ -23,8 +23,8 @@ try {
     Assert 'profiles build and pass' ($LASTEXITCODE -eq 0)
     $good = [IO.File]::ReadAllText("$dir\out\EXTREME_PERFORMANCE.txt", $enc)
     Assert 'original is byte-identical' ((Get-FileHash $export).Hash -eq (Get-FileHash "$dir\out\ORIGINAL_UNMODIFIED.txt").Hash)
-    Assert 'both ASPM copies, PSPP and CPPC changed' (([regex]::Matches($good, '\*\[00\]').Count -eq 3) -and ([regex]::Matches($good, '\*\[01\]').Count -eq 1))
-    Assert 'Resizable BAR needs confirmed UEFI' ((Get-Content "$dir\out\EXTREME_PERFORMANCE.report.md" -Raw) -match 'Re-Size BAR Support: not set')
+    Assert 'both PM L1 SS copies, PSPP and a prefetcher changed' (([regex]::Matches($good, '\*\[00\]').Count -eq 3) -and ([regex]::Matches($good, '\*\[01\]').Count -eq 1))
+    Assert 'opt-in settings are left out by default' ((Get-Content "$dir\out\EXTREME_PERFORMANCE.report.md" -Raw) -match 'Global C-state Control: not set')
     function Move-Star($t, $name) { [regex]::Replace($t, "(?s)(= $([regex]::Escape($name))\r\n.*?)=\[00\](.*?)\*\[0F\]", '$1=*[00]$2[0F]', 'None') }
     $cases = [ordered]@{
         'memory setting'      = Move-Star $good 'Memory Context Restore'
