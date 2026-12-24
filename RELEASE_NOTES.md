@@ -1,14 +1,24 @@
-## Amethyst Toolkit 0.6.2
+## Amethyst Toolkit 0.7.0
 
-A new BIOS preset for AM5 Ryzen desktops. Your settings, backups, profiles and applied tweaks carry over.
+See more of your PC at a glance: storage, disk health, installed apps, scheduled tasks and Windows Update. Your settings, backups, profiles and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
+### Changed
+
+- **The built-in BIOS presets are gone**, including AM5 Extreme Performance from 0.6.2. BIOS settings depend too much on the board and the PC to ship ready-made. SCEWIN support stays: read, back up and change settings, import files, and save your own presets. BIOS changes you already made are not touched.
+
 ### New
 
-- **AM5 Extreme Performance**, on the BIOS (SCEWIN) page under Presets. It turns off PCIe and NVMe power saving and chipset clock spread spectrum, and pins the CPU's prefetchers on. Turning off CPU C-states is offered too, unticked until you choose it. Its setting names were checked on an ASRock X870E Taichi.
-- It never changes memory settings, voltages, Infinity Fabric, clock speeds, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
-- Each setting says what to expect from it. Many of these gains are small or unproven, and the preset says so.
+- **Storage and Disk Health** (Cleanup). Free space, how much temporary files and caches take up, and what each disk reports about its health. It only measures; clearing is still up to you.
+- **Installed Apps** and **Scheduled Tasks** (Cleanup), and **Windows Update Status** (System), which explains failed updates and why a restart is waiting. All three only show information.
+- **System Information** adds memory modules, disks, activation, uptime and Secure Boot. Copy it, or export it as text or JSON. Your PC's name, serial numbers and addresses are left out.
+- **Ping and DNS lookup** in Network Diagnostics.
+- **Technical details** of a tweak show each value now, what the tweak sets, and your saved original.
+- The **Dashboard** warns when the Windows disk reports a problem or another drive is nearly full.
+- **Keyboard shortcuts.** Press F1 for the list: back and forward, refresh, and a key for each section.
+
+If you're updating from before 0.6.2: it added the AM5 BIOS preset, which this version removes again.
 
 If you're updating from before 0.6.1, here's what 0.6.1 brought:
 
