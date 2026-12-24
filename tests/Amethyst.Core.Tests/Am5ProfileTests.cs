@@ -21,15 +21,17 @@ public class Am5ProfileTests
     {
         using var policy = JsonDocument.Parse(File.ReadAllText(RepoFile("tools", "bios", "am5-policy.json")));
         var isProtected = new Regex(policy.RootElement.GetProperty("protectedName").GetString()!, RegexOptions.IgnoreCase);
-        foreach (var name in new[] { "DRAM Frequency", "Tcl", "TrdrdScL", "FCLK Frequency", "VDDG IOD Voltage", "VDD_SOC", "CPU LLC", "EXPO Profile", "Memory Context Restore", "DF Cstates", "Precision Boost Overdrive", "Address Hash Bank", "TX DFE Taps", "RX2D_TrainOpt", "tCCD_L", "Tref", "Read Drift Adjustment P0", "PHY VrefDAC0 P0", "BankSwapMode" })
+        foreach (var name in new[] { "DRAM Frequency", "Tcl", "TrdrdScL", "FCLK Frequency", "VDDG IOD Voltage", "VDD_SOC", "CPU LLC", "EXPO Profile", "Memory Context Restore", "DF Cstates", "Precision Boost Overdrive", "Address Hash Bank", "TX DFE Taps", "RX2D_TrainOpt", "tCCD_L", "Tref", "Read Drift Adjustment P0", "PHY VrefDAC0 P0", "BankSwapMode", "CPU Spread Spectrum Clocking" })
             Assert.Matches(isProtected, name);
 
         var p = Profile();
-        Assert.True(p.PreserveOverclocks);
+        // Off so FCH Spread Spectrum can be changed: the app-wide guard refuses it. It is the only exception.
+        Assert.False(p.PreserveOverclocks);
         Assert.All(p.Settings, e =>
         {
             Assert.DoesNotMatch(isProtected, e.Name);
-            Assert.False(BiosRisks.IsOverclock(e.Name) || BiosRisks.IsSecurity(e.Name), e.Name);
+            Assert.Equal(e.Name == "FCH Spread Spectrum", BiosRisks.IsOverclock(e.Name));
+            Assert.False(BiosRisks.IsSecurity(e.Name), e.Name);
             Assert.False(string.IsNullOrWhiteSpace(e.Note) || string.IsNullOrWhiteSpace(e.Section), e.Name);
         });
         Assert.Equal(p.Settings.Count, p.Settings.Select(e => BiosPresets.Normal(e.Name)).Distinct().Count());

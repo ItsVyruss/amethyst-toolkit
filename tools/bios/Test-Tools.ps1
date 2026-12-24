@@ -13,7 +13,7 @@ $auto = "Options`t=[00]Disabled`t// Move `"*`" to the desired Option", '        
 $text = @("// AMISCE Utility. Ver 5.05`r`nHIICrc32= 1234`r`n",
     (New-Block '{a3# PM L1 SS' "Link power $([char]0xB5)s" $auto), (New-Block 'PM L1 SS' 'Second copy' $auto), (New-Block 'PSPP Policy' 'x' $auto), (New-Block 'L1 Stride Prefetcher' 'x' $auto),
     (New-Block 'Global C-state Control' 'x' $auto), (New-Block 'Memory Context Restore' 'x' $auto), (New-Block 'Odd Thing' 'Raises the voltage' $auto),
-    (New-Block 'Mystery' 'x' $auto), (New-Block 'VDDG CCD Voltage' 'mV' "Value`t=<900>"), (New-Block 'Tcl' 'x' "Value`t=<30>")) -join "`r`n"
+    (New-Block 'Mystery' 'x' $auto), (New-Block 'FCH Spread Spectrum' 'x' $auto), (New-Block 'CPU Spread Spectrum Clocking' 'x' $auto), (New-Block 'VDDG CCD Voltage' 'mV' "Value`t=<900>"), (New-Block 'Tcl' 'x' "Value`t=<30>")) -join "`r`n"
 $export = "$dir\in.txt"
 [IO.File]::WriteAllText($export, $text, $enc)
 $bad = 0
@@ -23,12 +23,13 @@ try {
     Assert 'profiles build and pass' ($LASTEXITCODE -eq 0)
     $good = [IO.File]::ReadAllText("$dir\out\EXTREME_PERFORMANCE.txt", $enc)
     Assert 'original is byte-identical' ((Get-FileHash $export).Hash -eq (Get-FileHash "$dir\out\ORIGINAL_UNMODIFIED.txt").Hash)
-    Assert 'both PM L1 SS copies, PSPP and a prefetcher changed' (([regex]::Matches($good, '\*\[00\]').Count -eq 3) -and ([regex]::Matches($good, '\*\[01\]').Count -eq 1))
+    Assert 'both PM L1 SS copies, PSPP, FCH spread spectrum and a prefetcher changed' (([regex]::Matches($good, '\*\[00\]').Count -eq 4) -and ([regex]::Matches($good, '\*\[01\]').Count -eq 1))
     Assert 'opt-in settings are left out by default' ((Get-Content "$dir\out\EXTREME_PERFORMANCE.report.md" -Raw) -match 'Global C-state Control: not set')
     function Move-Star($t, $name) { [regex]::Replace($t, "(?s)(= $([regex]::Escape($name))\r\n.*?)=\[00\](.*?)\*\[0F\]", '$1=*[00]$2[0F]', 'None') }
     $cases = [ordered]@{
         'memory setting'      = Move-Star $good 'Memory Context Restore'
         'voltage in help'     = Move-Star $good 'Odd Thing'
+        'CPU spread spectrum' = Move-Star $good 'CPU Spread Spectrum Clocking'
         'unknown setting'     = Move-Star $good 'Mystery'
         'voltage number'      = $good.Replace('<900>', '<950>')
         'memory timing'       = $good.Replace('<30>', '<28>')

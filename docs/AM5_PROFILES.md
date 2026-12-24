@@ -12,8 +12,13 @@ and onboard devices can't be set by this preset there. Set those in the BIOS its
 ## Never changed
 
 DRAM frequency, timings, training and voltage, EXPO, UCLK, MCLK, FCLK and Infinity Fabric, every voltage, load-line
-calibration, Curve Optimizer and PBO. The preset lists none of these, and `preserveOverclocks` makes the app refuse
-clock, voltage, timing and PBO entries even if one is added later.
+calibration, Curve Optimizer and PBO. The preset lists none of these, which the unit tests and
+`tools/bios/am5-policy.json` check.
+
+`preserveOverclocks` is off because that guard also refuses every spread spectrum setting, and the preset turns off
+**FCH Spread Spectrum**. That is the one clock-related entry. It sets no frequency, but where the chipset supplies the
+reference clock it can raise the real CPU and memory speed by a fraction of a percent. The CPU and PCIe spread spectrum
+settings are not changed.
 
 ## Looked at and left alone
 
