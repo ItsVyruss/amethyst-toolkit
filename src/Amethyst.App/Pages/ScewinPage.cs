@@ -22,7 +22,7 @@ public sealed class BiosSettingRow
 }
 
 /// <summary>
-/// Everything SCEWIN in one page: status, presets, individual settings, the change preview, backups and the
+/// Everything SCEWIN in one page: status, individual settings, the user's own presets (Amethyst ships none), the change preview, backups and the
 /// activity log. Nothing reaches the BIOS without a fresh read, a backup (unless turned off), an explicit
 /// confirmation and a read-back of what SCEWIN actually wrote.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class ScewinPage : UserControl
     private BiosSnapshotInfo? _currentInfo;
     private readonly List<BiosChange> _pending = [];
     private bool _backupFirst = true;
-    private string _tab = "presets";
+    private string _tab = "settings";
 
     private readonly StackPanel _status = new();
     private readonly ContentControl _banner = new();
@@ -227,9 +227,9 @@ public sealed class ScewinPage : UserControl
         _tabs.Children.Clear();
         foreach (var (key, label) in new[]
                  {
-                     ("presets", "Presets"), ("settings", "All settings"),
+                     ("settings", "All settings"),
                      ("review", _pending.Count > 0 ? $"Review & apply ({_pending.Count})" : "Review & apply"),
-                     ("backups", "Backups"), ("activity", "Activity"),
+                     ("presets", "My presets"), ("backups", "Backups"), ("activity", "Activity"),
                  })
         {
             var rb = new RadioButton { Content = label, Style = (Style)FindResource("PageTab"), GroupName = "biosTabs", IsChecked = key == _tab };
@@ -269,7 +269,16 @@ public sealed class ScewinPage : UserControl
 
     private UIElement PresetsTab()
     {
-        var all = BiosPresets.All();
+        var all = BiosPresets.Custom();
+        if (all.Count == 0)
+        {
+            var none = new StackPanel();
+            none.Children.Add(Layout.Empty("You have no presets. Amethyst doesn't include or suggest BIOS settings. Import a preset file you trust, or save the changes in Review & apply as your own.", "\uE8A5"));
+            var start = PresetButtons();
+            start.HorizontalAlignment = HorizontalAlignment.Center;
+            none.Children.Add(start);
+            return none;
+        }
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
@@ -287,7 +296,7 @@ public sealed class ScewinPage : UserControl
         {
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = p.Title, Foreground = Brushes2.Get("Text.Strong"), TextWrapping = TextWrapping.Wrap });
-            var line = new TextBlock { FontSize = 11.5, Foreground = Brushes2.Muted, Text = $"{p.Category}  ·  {p.Platform}{(p.Bundled ? "" : "  ·  yours")}" };
+            var line = new TextBlock { FontSize = 11.5, Foreground = Brushes2.Muted, Text = $"{p.Category}  ·  {p.Platform}" };
             if (_current != null)
             {
                 var fit = BiosPresets.Check(p, _current, _hw).Fit;
@@ -309,14 +318,19 @@ public sealed class ScewinPage : UserControl
         _presetId = (list.SelectedItem as ListBoxItem)?.Tag as string;
         detail.Content = PresetDetail(all.FirstOrDefault(p => p.Id == _presetId));
         left.Children.Add(Layout.Panel(list, new Thickness(4)));
-        var leftButtons = new WrapPanel { Margin = new Thickness(-8, 8, 0, 0) };
-        leftButtons.Children.Add(Layout.Button("Import preset…", "Ghost", (_, _) => PickImport("BIOS presets (*.json;*.txt)|*.json;*.txt")));
-        leftButtons.Children.Add(Layout.Button("New from my changes…", "Ghost", (_, _) => SaveChangesAsPreset(), "Saves the changes in Review & apply as your own preset"));
-        left.Children.Add(leftButtons);
+        left.Children.Add(PresetButtons());
         grid.Children.Add(left);
         Grid.SetColumn(detail, 2);
         grid.Children.Add(detail);
         return grid;
+    }
+
+    private WrapPanel PresetButtons()
+    {
+        var w = new WrapPanel { Margin = new Thickness(-8, 8, 0, 0) };
+        w.Children.Add(Layout.Button("Import preset…", "Ghost", (_, _) => PickImport("BIOS presets (*.json;*.txt)|*.json;*.txt")));
+        w.Children.Add(Layout.Button("New from my changes…", "Ghost", (_, _) => SaveChangesAsPreset(), "Saves the changes in Review & apply as your own preset"));
+        return w;
     }
 
     private UIElement PresetDetail(BiosPreset? p)
@@ -325,7 +339,7 @@ public sealed class ScewinPage : UserControl
         var sp = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
         sp.Children.Add(new TextBlock { Text = p.Title, Style = (Style)FindResource("SectionTitle"), TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(Text($"{p.Category}  ·  {(p.Platform == "Any" ? "any platform" : p.Platform + " only")}{(p.CpuMatchText != null ? "  ·  " + p.CpuMatchText : "")}"
-                             + (p.Author != null ? $"  ·  by {p.Author}" : p.Bundled ? p.VerifiedOn != null ? $"  ·  names checked on {p.VerifiedOn}" : "  ·  built in" : "  ·  your preset"), Brushes2.Muted, 12));
+                             + (p.Author != null ? $"  ·  by {p.Author}" : "") + (p.VerifiedOn != null ? $"  ·  names checked on {p.VerifiedOn}" : ""), Brushes2.Muted, 12));
         if (p.Description.Length > 0) sp.Children.Add(Text(p.Description, Brushes2.Get("Text"), margin: new Thickness(0, 8, 0, 0)));
 
         sp.Children.Add(Eyebrow("COMPATIBILITY"));
@@ -380,14 +394,13 @@ public sealed class ScewinPage : UserControl
             var dlg = new SaveFileDialog { Filter = "Amethyst BIOS preset (*.json)|*.json", FileName = Safe(p.Title) + ".json" };
             if (dlg.ShowDialog(_main) == true) BiosPresets.Export(p, dlg.FileName);
         }));
-        if (!p.Bundled)
-            buttons.Children.Add(Layout.Button("Delete", "Danger", (_, _) =>
-            {
-                if (!Dialog.Confirm(_main, "Delete this preset?", p.Title, "Delete", DialogKind.Warning)) return;
-                BiosPresets.DeleteCustom(p);
-                _presetId = null;
-                RenderTab();
-            }));
+        buttons.Children.Add(Layout.Button("Delete", "Danger", (_, _) =>
+        {
+            if (!Dialog.Confirm(_main, "Delete this preset?", p.Title, "Delete", DialogKind.Warning)) return;
+            BiosPresets.DeleteCustom(p);
+            _presetId = null;
+            RenderTab();
+        }));
         sp.Children.Add(buttons);
         return Layout.Panel(sp);
     }

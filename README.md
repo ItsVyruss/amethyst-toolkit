@@ -60,7 +60,6 @@ To try it without touching your real settings folder, set `AMETHYST_DATA_DIR` to
 ```
 definitions/        Tweak and app-module definitions (JSON). No code needed to add a tweak.
 profiles/nvidia/    The bundled .nip collection and its collection.json.
-profiles/bios/      Built-in BIOS (SCEWIN) presets.
 src/Amethyst.Core/  Engine: registry, tweaks, elevation, network, NVIDIA, playbooks, BIOS, updates, navigation map.
 src/Amethyst.App/   WPF interface.
 tests/              xUnit tests for the engine.
@@ -77,7 +76,7 @@ docs/               Architecture and contributor guides.
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection
 - [Playbooks (.apbx)](docs/APBX_PROFILES.md)
-- [BIOS settings (SCEWIN)](docs/SCEWIN.md): file format, apply and verify steps, presets
+- [BIOS settings (SCEWIN)](docs/SCEWIN.md): file format, apply and verify steps, your own presets
 - [Releasing](docs/RELEASING.md)
 - [Design](docs/DESIGN.md)
 - [Contributing](CONTRIBUTING.md)

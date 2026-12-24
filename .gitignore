@@ -14,5 +14,5 @@ signing-key*
 playbook-download/
 dist/
 
-# Full BIOS exports of your own PC (tools/bios)
+# Full BIOS exports of your own PC: never commit them.
 /bios-profiles/

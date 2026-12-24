@@ -60,7 +60,7 @@ public static class SearchSources
 
         Safe("BIOS presets", () =>
         {
-            foreach (var p in BiosPresets.All())
+            foreach (var p in BiosPresets.Custom())
                 list.Add(new("BIOS preset", p.Title, p.Description, BiosPreset, p.Id, $"{p.Category} {p.Platform}"));
         });
 

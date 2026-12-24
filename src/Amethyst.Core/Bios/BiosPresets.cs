@@ -31,7 +31,7 @@ public sealed class BiosPreset
     public string? CpuMatchText { get; set; }
     /// <summary>Where the setting names were checked against a real export.</summary>
     public string? VerifiedOn { get; set; }
-    /// <summary>Who wrote the preset, when it isn't Amethyst's own.</summary>
+    /// <summary>Who wrote the preset.</summary>
     public string? Author { get; set; }
     /// <summary>
     /// Never change overclocking settings (clocks, ratios, voltages, memory timings and training, PBO, EXPO), even if
@@ -40,7 +40,6 @@ public sealed class BiosPreset
     public bool PreserveOverclocks { get; set; }
     public List<BiosPresetEntry> Settings { get; set; } = [];
 
-    [JsonIgnore] public bool Bundled { get; set; }
     [JsonIgnore] public string? FilePath { get; set; }
 }
 
@@ -72,23 +71,7 @@ public static class BiosPresets
 
     private static string CustomDir => AppPaths.Sub("bios", "presets");
 
-    public static List<BiosPreset> All() => Bundled().Concat(Custom()).ToList();
-
-    public static List<BiosPreset> Bundled()
-    {
-        var asm = typeof(BiosPresets).Assembly;
-        var list = new List<BiosPreset>();
-        foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("bios/") && n.EndsWith(".json")).Order())
-        {
-            using var stream = asm.GetManifestResourceStream(name)!;
-            var preset = System.Text.Json.JsonSerializer.Deserialize<BiosPreset>(stream, Json.Options);
-            if (preset == null) continue;
-            preset.Bundled = true;
-            list.Add(preset);
-        }
-        return list;
-    }
-
+    /// <summary>The user's own presets. Amethyst ships none and never suggests BIOS values.</summary>
     public static List<BiosPreset> Custom()
     {
         var list = new List<BiosPreset>();
@@ -106,7 +89,6 @@ public static class BiosPresets
     {
         if (string.IsNullOrWhiteSpace(preset.Id)) preset.Id = "custom-" + Guid.NewGuid().ToString("N")[..8];
         if (!Categories.Contains(preset.Category)) preset.Category = "Custom";
-        preset.Bundled = false;
         preset.FilePath = Path.Combine(CustomDir, Safe(preset.Id) + ".json");
         Json.Save(preset.FilePath, preset);
         return preset;
@@ -114,7 +96,7 @@ public static class BiosPresets
 
     public static void DeleteCustom(BiosPreset preset)
     {
-        if (preset.Bundled || preset.FilePath == null) throw new InvalidOperationException("Built-in presets can't be deleted.");
+        if (preset.FilePath == null) throw new InvalidOperationException("This preset isn't saved.");
         File.Delete(preset.FilePath);
     }
 
@@ -230,11 +212,10 @@ public static class BiosPresets
                 {
                     // Presets never switch security features off by default: such changes start unticked in the review,
                     // judged by the setting's name and by the section the preset's author put it in.
-                    // Overclocking settings (clocks, voltages, power limits, memory timings and training) in an imported or
-                    // custom preset start unticked too: a wrong value can stop the PC from booting. Bundled presets were
-                    // reviewed setting by setting, and the match is broad on purpose, so it isn't applied to them.
+                    // Overclocking settings (clocks, voltages, power limits, memory timings and training) start
+                    // unticked too: a wrong value can stop the PC from booting.
                     var reason = BiosRisks.IsSecurity(c.Name) || entry.Section?.Contains("security", StringComparison.OrdinalIgnoreCase) == true ? SecurityOptIn
-                        : !preset.Bundled && BiosRisks.IsOverclock(c.Name) ? OverclockOptIn
+                        : BiosRisks.IsOverclock(c.Name) ? OverclockOptIn
                         : entry.OptIn ? PresetOptIn
                         : null;
                     if (reason != null) { c.Include = false; c.OptIn = true; c.OptInReason = reason; }

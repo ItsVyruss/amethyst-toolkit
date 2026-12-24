@@ -5,9 +5,9 @@ The **BIOS (SCEWIN)** page reads, backs up and changes motherboard BIOS settings
 | Tab | What it's for |
 |---|---|
 | Status (always shown) | SCEWIN's location, signer and version; your board, BIOS and CPU; when settings were last read. |
-| Presets | Built-in and your own presets, by category, each checked against your BIOS setting by setting. |
 | All settings | Every setting SCEWIN exports: search, filter, see current and available values, change one. |
 | Review & apply | Every pending change, current → new, with its risk, before anything is written. |
+| My presets | Presets you imported or saved, each checked against your BIOS setting by setting. Amethyst includes none. |
 | Backups | Automatic and manual backups: create, import, export, review a restore, delete. |
 | Activity | Each apply: what was written, SCEWIN's warnings, the log, and the check after a restart. |
 
@@ -79,6 +79,8 @@ Some boards protect the BIOS variables SCEWIN writes. ASRock and ASUS boards, fo
 
 ## Presets
 
+Amethyst ships no BIOS presets and never suggests BIOS values: what suits one board can stop another from starting. You bring your own, by importing a file or saving your own changes.
+
 A preset is a list of setting names and values:
 
 ```json
@@ -97,11 +99,10 @@ A preset is a list of setting names and values:
 - `platform`: `AMD`, `Intel` or `Any`. `cpuMatch` is an optional regular expression the CPU name must match, with `cpuMatchText` describing it.
 - `value`: an option label (`Disabled`), an exact option code (`[00]` or `0x0`), or a number (decimal or `0x` hex).
 - `note` (optional): a warning shown under the entry. `section` (optional): a heading the entry is listed under.
-- `author` (optional): who wrote the preset, when it isn't Amethyst.
+- `author` (optional): who wrote the preset.
 - `optIn` (optional, per entry): the change starts unticked in the review, for settings that only suit some PCs.
 - `preserveOverclocks` (optional): the preset never changes overclocking or memory-training settings, even if it lists
   one. This covers clocks, ratios, voltages, PBO, Curve Optimizer, EXPO, timings, Memory Context Restore and Power Down.
-  The bundled AMD preset uses it; see [AMD_BIOS_PROFILE.md](AMD_BIOS_PROFILE.md).
 
 Labels match ignoring case and spaces (`1kb` finds `1 KB`), and `Enabled`/`Disabled` find `Enable`/`Disable`, but only when exactly one option matches that way. Anything else counts as not offered rather than guessed.
 
@@ -114,16 +115,13 @@ The check compares the preset with the settings read from your PC:
 - **Repeated names:** a name that appears more than once (the same question in several places) has every copy changed, and each copy is listed in the preview.
 - **No usable settings:** if none of the preset's settings exist with the values it needs, it's not compatible.
 
-### Built-in and imported presets
-
-Built-in presets are in `profiles/bios/*.json` and compiled into the app. There are four: **AM5 Extreme Performance** (see [AM5_PROFILES.md](AM5_PROFILES.md)), **AMD (AM4 / AM5)**, **Intel desktop** and **Intel laptop**. They're complete tuning configs, broad and with high-risk entries, so read the compatibility list before applying. Whatever your board doesn't have is listed, not guessed.
+### Importing presets
 
 **Security changes are opt-in.** Any preset change that switches off a security protection (named as one, or listed under a "Security" section by its author) starts **unticked** in Review & apply, with a note saying why. It's only written if you tick it.
 
-**Overclocking settings from imported presets are opt-in.** In an imported or custom preset, a change to a clock, ratio,
+**Overclocking settings are opt-in.** A change to a clock, ratio,
 voltage, power limit, PBO/EXPO/XMP, memory timing or memory-training setting (the same broad match `preserveOverclocks`
 uses) also starts **unticked**, with a note that a value that doesn't suit the hardware can stop the PC from booting.
-Bundled presets were reviewed setting by setting, so the broad match doesn't untick their entries.
 
 You can import presets as Amethyst `.json`, or as text, the format other SCEWIN tools use:
 
