@@ -51,7 +51,10 @@
                         <DockPanel><TextBlock Text="Evidence" Style="{StaticResource DetailLabel}" /><TextBlock Text="{Binding EvidenceText, Mode=OneWay}" Style="{StaticResource DetailValue}" /></DockPanel>
                         <DockPanel Visibility="{Binding HasSource, Converter={StaticResource Vis}}"><TextBlock Text="Source" Style="{StaticResource DetailLabel}" /><Button Style="{StaticResource Link}" Content="{Binding Tweak.Source, Mode=OneWay}" Tag="{Binding Tweak.Source, Mode=OneWay}" Click="Source_Click" Margin="0,-3,0,2" HorizontalAlignment="Left" ToolTip="Open in your browser" /></DockPanel>
                         <Border Background="{StaticResource Bg.Input}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding ChangesText, Mode=OneWay}" Style="{StaticResource Mono}" FontSize="11.5" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding ValuesText, Mode=OneWay}" Style="{StaticResource Mono}" FontSize="11.5" Visibility="{Binding HasValues, Converter={StaticResource Vis}}" />
+                                <TextBlock Text="{Binding ChangesText, Mode=OneWay}" Style="{StaticResource Mono}" FontSize="11.5" Visibility="{Binding ShowSteps, Converter={StaticResource Vis}}" />
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">

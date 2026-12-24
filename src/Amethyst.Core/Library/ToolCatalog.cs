@@ -46,6 +46,10 @@ public static class ToolCatalog
         Settings("multitasking", "Multitasking", "Snap layouts, Alt+Tab contents and virtual desktops.", "ms-settings:multitasking", "system/configuration", ["Appearance"]),
         WinTool("system-properties", "System Properties", "Computer name, performance options, System Protection and environment variables.", "SystemPropertiesAdvanced.exe", "system/configuration", ["Advanced"]),
 
+        WinTool("computer-management", "Computer Management", "Disks, users, shared folders, events and services in one window.", "compmgmt.msc", "system/configuration", ["Advanced"]),
+        WinTool("registry-editor", "Registry Editor", "Windows' settings database. A wrong change can stop Windows from working; export a key before editing it.", "regedt32.exe", "system/configuration", ["Advanced"]),
+        Page("update-status", "Windows Update status", "Last check and installation, failed updates with what their error means, and pending restarts.", "winupdate", "system/updates", ["Updates", "Diagnostics"], also: ["repair/update"]),
+
         // ---- Performance
         WinTool("performance-options", "Processor scheduling", "Windows' choice between programs and background services, in Performance Options > Advanced. \"Programs\" is right for a PC you sit at.", "SystemPropertiesPerformance.exe", "performance/cpu/scheduling", ["CPU"], also: ["gaming/scheduling"]),
         WinTool("visual-effects", "Visual effects", "Every Windows animation and shadow, one by one.", "SystemPropertiesPerformance.exe", "performance/interface", ["Appearance"]),
@@ -97,6 +101,11 @@ public static class ToolCatalog
         Settings("installed-apps", "Installed apps", "Uninstall programs and Store apps (AppX), or repair and reset them.", "ms-settings:appsfeatures", "cleanup/apps", ["Disk space", "Background"]),
         WinTool("task-scheduler", "Task Scheduler", "Everything Windows and other programs run on a schedule. Disable a task rather than deleting it.", "taskschd.msc", "cleanup/tasks", ["Startup", "Background", "Advanced"], also: ["system/startup", "system/background"]),
 
+        Page("storage-use", "Storage and disk health", "What temporary files and caches take up, free space, and what each disk reports about its health.", "storage", "cleanup/storage", ["Disk space", "SSD", "HDD", "Diagnostics"], also: ["performance/storage/diagnostics"]),
+        Page("installed-programs", "Installed programs by size", "Every desktop program with its size, version, publisher and install date.", "installed", "cleanup/apps", ["Disk space"]),
+        Page("task-list", "Scheduled tasks", "What Windows and other programs run on a schedule, and what each task starts.", "tasks", "cleanup/tasks", ["Startup", "Background"]),
+        WinTool("disk-management", "Disk Management", "Partitions and drive letters. Deleting or formatting a volume erases it.", "diskmgmt.msc", "cleanup/storage", ["SSD", "HDD", "Advanced"]),
+
         // ---- Privacy
         Settings("privacy-general", "Recommendations and offers", "Advertising ID, language list access and suggested content, in Windows Settings.", "ms-settings:privacy", "privacy/advertising", ["Privacy"]),
         Settings("privacy-diagnostics", "Diagnostics and feedback", "Diagnostic data level, viewing and deleting it.", "ms-settings:privacy-feedback", "privacy/diagnostic-data", ["Privacy"]),
@@ -120,6 +129,8 @@ public static class ToolCatalog
         Settings("printers", "Printers and scanners", "Add, remove and set up printers.", "ms-settings:printers", "devices/printers", ["Printer"]),
         WinTool("game-controllers", "Game controllers", "Test buttons and axes, and calibrate.", "joy.cpl", "devices/hid", ["Controller", "Gaming"], also: ["gaming/input"]),
         Settings("typing", "Typing", "Autocorrect, suggestions and keyboard behaviour.", "ms-settings:typing", "devices/hid", ["Keyboard"]),
+
+        WinTool("msinfo", "System Information (Windows)", "Windows' own full hardware and driver report.", "msinfo32.exe", "devices/inspection", ["Diagnostics", "Advanced"]),
 
         // ---- Windows features
         Page("feature-state", "Virtualization and Windows features", "Whether virtualization (VBS, Hyper-V, WSL, Sandbox) and optional components are on. Read-only.", "features", "features/virtualization", ["Virtualization", "Diagnostics"]),

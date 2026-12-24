@@ -28,6 +28,10 @@ public sealed class NetDiagnosticsPage : UserControl
         body.Children.Add(_results);
         body.Children.Add(Layout.Section("Interfaces", 0));
         body.Children.Add(_overview);
+        body.Children.Add(Layout.Section("Ping"));
+        body.Children.Add(PingPanel());
+        body.Children.Add(Layout.Section("DNS lookup"));
+        body.Children.Add(LookupPanel());
         body.Children.Add(Layout.Section("Route trace"));
         body.Children.Add(TracePanel());
         Content = root;
@@ -93,6 +97,53 @@ public sealed class NetDiagnosticsPage : UserControl
         facts.BorderThickness = new Thickness(0);
         sp.Children.Add(facts);
         return new Border { Style = (Style)FindResource("Panel"), Margin = new Thickness(0, 0, 0, 12), Child = sp };
+    }
+
+    private Border PingPanel() => HostTool("Sends 10 pings and reports the time, variation and loss. A host that ignores pings may still work fine.", "one.one.one.one", "Ping", async (host, progress, ct) =>
+    {
+        var ip = await HostLookup.AddressAsync(host, ct);
+        var s = await LatencyProbe.MeasureAsync(ip, 10, 300, null, new Progress<int>(n => progress($"{ip}: {n} of 10…")), ct);
+        return s.AnyReply ? $"{ip} answered. {s.Describe()}" : $"{ip} didn't answer. Either it ignores pings, or it can't be reached.";
+    });
+
+    private Border LookupPanel() => HostTool("Asks Windows for the addresses of a name, the way every program on this PC does, or for the name of an address.", "github.com", "Look up", async (host, progress, ct) =>
+    {
+        progress("Looking it up…");
+        return HostLookup.Describe(await HostLookup.RunAsync(host, ct));
+    });
+
+    /// <summary>A host box with one button that runs a test and shows its answer in words.</summary>
+    private Border HostTool(string about, string example, string verb, Func<string, Action<string>, CancellationToken, Task<string>> run)
+    {
+        var sp = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
+        sp.Children.Add(Layout.Muted(about, 12.5));
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var host = new TextBox { Text = example, Width = 280, Height = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(host, $"{verb}: host name or IP address");
+        var answer = new TextBlock { Foreground = Brushes2.Get("Text"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+        CancellationTokenSource? cts = null;
+        Button? go = null;
+        async Task Go()
+        {
+            if (cts != null) { cts.Cancel(); return; }
+            answer.Visibility = Visibility.Visible;
+            if (RouteTrace.Validate(host.Text) is { } problem) { answer.Text = problem; return; }
+            go!.Content = "Stop";
+            using var c = cts = new CancellationTokenSource();
+            try { answer.Text = await run(host.Text.Trim(), t => { if (cts == c) answer.Text = t; }, c.Token); }
+            catch (OperationCanceledException) { answer.Text = "Stopped."; }
+            catch (System.Net.Sockets.SocketException ex) { answer.Text = HostLookup.Explain(ex, host.Text.Trim()); }
+            catch (Exception ex) { answer.Text = "That didn't work: " + ex.Message; }
+            finally { cts = null; go.Content = verb; }
+        }
+        go = Layout.Button(verb, "Secondary", async (_, _) => await Go());
+        host.KeyDown += async (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && cts == null) { e.Handled = true; await Go(); } };
+        Unloaded += (_, _) => cts?.Cancel();
+        bar.Children.Add(host);
+        bar.Children.Add(go);
+        sp.Children.Add(bar);
+        sp.Children.Add(answer);
+        return Layout.Panel(sp);
     }
 
     /// <summary>The routers between this PC and a host, one row per hop as each answers.</summary>

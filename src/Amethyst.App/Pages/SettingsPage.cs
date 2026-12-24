@@ -33,6 +33,9 @@ public sealed class SettingsPage : UserControl
             v => { s.ShowNotificationDot = v; main.RefreshNotifications(); }, last: true));
         body.Children.Add(Layout.Panel(look));
 
+        body.Children.Add(Layout.Section("Keyboard shortcuts"));
+        body.Children.Add(Layout.Facts(MainWindow.Shortcuts.Select(k => (k.Keys, k.Does)), 150));
+
         body.Children.Add(Layout.Section("Administrator"));
         var admin = Layout.Button("Restart as administrator", "Secondary", (_, _) => RestartElevated(main));
         admin.IsEnabled = !Admin.IsElevated;

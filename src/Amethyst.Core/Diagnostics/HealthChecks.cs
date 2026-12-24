@@ -9,7 +9,7 @@ public sealed record HealthCheck(string Title, HealthLevel Level, string Detail)
 /// <summary>A few facts about the PC worth knowing before changing anything. Each is read directly; there is no overall score.</summary>
 public static class HealthChecks
 {
-    public static List<HealthCheck> Read() => [Drive(), Restart(), Protection()];
+    public static List<HealthCheck> Read() => [Drive(), .. OtherDrives(), .. Disk(), Restart(), Protection()];
 
     private static HealthCheck Drive()
     {
@@ -29,13 +29,38 @@ public static class HealthChecks
         return free < 20L << 30 ? new("Free space", HealthLevel.Warning, text + ". Large Windows updates may not install.") : new("Free space", HealthLevel.Ok, text);
     }
 
+    /// <summary>Other drives are only mentioned when they are nearly full.</summary>
+    private static List<HealthCheck> OtherDrives()
+    {
+        var list = new List<HealthCheck>();
+        try
+        {
+            var system = Path.GetPathRoot(Environment.SystemDirectory)!;
+            foreach (var d in DriveInfo.GetDrives().Where(d => d is { DriveType: DriveType.Fixed, IsReady: true } && !d.Name.Equals(system, StringComparison.OrdinalIgnoreCase)))
+                if (SystemInfo.StorageUse.SpaceWarning(d.AvailableFreeSpace, d.TotalSize, system: false) is { } w)
+                    list.Add(new("Drive " + d.Name[..2], HealthLevel.Warning, $"{Tweaks.Maintenance.FormatBytes(d.AvailableFreeSpace)} free. {w}"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Drive space: " + ex.Message); }
+        return list;
+    }
+
+    /// <summary>The disk Windows is on. Left out when it doesn't report its health; the Storage page says why.</summary>
+    private static List<HealthCheck> Disk()
+    {
+        try
+        {
+            return SystemInfo.StorageDevices.SystemDisk() is { Health: not SystemInfo.DiskHealth.Unknown } d
+                ? [new("System disk", d.Health == SystemInfo.DiskHealth.Good ? HealthLevel.Ok : HealthLevel.Warning, d.HealthDetail)] : [];
+        }
+        catch (Exception ex) { Log.Warn("Disk health: " + ex.Message); return []; }
+    }
+
     private static HealthCheck Restart()
     {
         try
         {
-            var pending = Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired")
-                          || Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            return pending ? new("Restart", HealthLevel.Warning, "Windows is waiting for a restart to finish an update.") : new("Restart", HealthLevel.Ok, "None pending");
+            var why = PendingRestart.Reasons();
+            return why.Count > 0 ? new("Restart", HealthLevel.Warning, $"Windows is waiting for a restart {string.Join(" and ", why)}.") : new("Restart", HealthLevel.Ok, "None pending");
         }
         catch (Exception ex) { return new("Restart", HealthLevel.Unknown, ex.Message); }
     }
@@ -50,11 +75,5 @@ public static class HealthChecks
                 : new("System Protection", HealthLevel.Info, "Off. Amethyst's own backups work without it, but Windows can't make restore points.");
         }
         catch (Exception ex) { return new("System Protection", HealthLevel.Unknown, ex.Message); }
-    }
-
-    private static bool Exists(string key)
-    {
-        using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(key);
-        return k != null;
     }
 }

@@ -14,9 +14,10 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
 - **Monitoring**: live processor, GPU, memory, disk and network use, and what is running. Read only while the page is open.
 - **Before and after**: measure your PC, make a change, measure again. Real readings, no scores.
+- **PC overview**: hardware and Windows details with text or JSON export, storage use and disk health, installed apps, scheduled tasks, and Windows Update history with its errors explained. All read-only.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
 
-Ctrl+K searches every page, tweak, tool, profile and setting, by what it does ("ping", "game fps") or by its technical name. Small typos are corrected.
+Ctrl+K searches every page, tweak, tool, profile and setting, by what it does ("ping", "game fps") or by its technical name. Small typos are corrected. F1 lists the other keyboard shortcuts.
 
 ## Safety
 

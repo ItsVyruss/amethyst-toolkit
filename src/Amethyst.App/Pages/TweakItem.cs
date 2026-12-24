@@ -135,12 +135,17 @@ public sealed class TweakItem : LibraryItem
        + (Updated ? ". A newer version of this tweak sets different values: apply it again to update it." : "");
 
     /// <summary>Registry paths, evidence and sources, for those who want them.</summary>
-    public bool ShowTechnical { get => _technical; set { if (Set(ref _technical, value)) Raise(nameof(TechnicalChevron)); } }
+    public bool ShowTechnical { get => _technical; set { if (Set(ref _technical, value)) { Raise(nameof(TechnicalChevron)); Raise(nameof(ValuesText)); Raise(nameof(HasValues)); } } }
     public string TechnicalChevron => _technical ? "\uE70D" : "\uE76C";
 
     public string ChangesText => string.Join("\n", Tweak.Registry.Select(r => r.ToString())
         .Concat(Tweak.Services.Select(s => $"Service {s.Name}: startup {s.Startup} (Windows default: {s.Default})"))
         .Concat(Tweak.Steps.Select(s => s.Describe() + (s.Admin ? "  [admin]" : ""))));
+
+    /// <summary>Now, what the tweak sets and the saved original. Read only while Technical details is open.</summary>
+    public string ValuesText => _technical && IsToggle ? TweakValues.Describe(TweakValues.Read(Tweak)) : "";
+    public bool HasValues => _technical && IsToggle;
+    public bool ShowSteps => !IsToggle;
 
     public string RestartText => Tweak.Restart switch
     {

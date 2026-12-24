@@ -97,6 +97,21 @@ public static class Native
     }
 }
 
+public static class ClipboardText
+{
+    /// <summary>Another program can hold the clipboard for a moment, which makes WPF throw. Says so instead of failing silently.</summary>
+    public static bool Copy(Window owner, string text)
+    {
+        try { Clipboard.SetDataObject(text, true); return true; }
+        catch (ExternalException ex)
+        {
+            Log.Warn("Clipboard: " + ex.Message);
+            Dialog.Show(owner, "Couldn't copy", "Another program is using the clipboard. Try again in a moment.", DialogKind.Warning);
+            return false;
+        }
+    }
+}
+
 /// <summary>Shared flow for running a job: confirm restore point, elevate if needed, show honest results.</summary>
 public static class Jobs
 {

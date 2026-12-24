@@ -96,6 +96,13 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         PreviewKeyDown += OnWindowKey;
+        PreviewMouseDown += (_, e) =>
+        {
+            if (SearchLayer.Visibility == Visibility.Visible || e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2)) return;
+            GoHistory(e.ChangedButton == MouseButton.XButton1 ? _back : _forward, e.ChangedButton == MouseButton.XButton1 ? _forward : _back);
+            e.Handled = true;
+        };
+        _toast.Tick += (_, _) => { _toast.Stop(); ToastHost.Visibility = Visibility.Collapsed; };
         // In the background Amethyst has nothing to do; efficiency mode makes sure anything left over stays out of the way.
         Deactivated += (_, _) => QuietMode.SetEfficiency(true);
         Activated += async (_, _) =>
@@ -161,7 +168,7 @@ public partial class MainWindow : Window
     private Dictionary<string, Func<UserControl>> PageFactories() => new()
     {
         ["dashboard"] = () => new DashboardPage(this),
-        ["sysinfo"] = () => new SystemInfoPage(),
+        ["sysinfo"] = () => new SystemInfoPage(this),
         ["history"] = () => new HistoryPage(this),
         ["optimization"] = () => new TweaksOverviewPage(this),
         ["tweaks"] = () => AllList("All Tweaks", "Every tweak, action and tool. Switch tweaks on or off, then apply them together; they are backed up and can be undone."),
@@ -176,6 +183,10 @@ public partial class MainWindow : Window
             "Tweaks currently in place on this PC, read from the registry. Switch one off and apply to restore its original values.", "applied"),
         ["services"] = () => new ServicesPage(this),
         ["startup"] = () => new StartupPage(this),
+        ["storage"] = () => new StoragePage(this),
+        ["installed"] = () => new InstalledAppsPage(),
+        ["tasks"] = () => new ScheduledTasksPage(),
+        ["winupdate"] = () => new UpdateStatusPage(this),
         ["profiles"] = () => new ProfilesPage(this),
         ["backups"] = () => new BackupsPage(this),
         ["compare"] = () => new ComparePage(this),
@@ -275,6 +286,8 @@ public partial class MainWindow : Window
             Log.Warn($"Navigation: no page '{key}'");
             return;
         }
+        if (_currentPage != null && _currentPage != key && !_inHistory) { _back.Push(_currentPage); _forward.Clear(); }
+        _currentPage = key;
         _currentArea = area.Key;
         _lastPage[area.Key] = key;
         // Collapsed to icons there are no category rows, so their section is marked instead.
@@ -283,6 +296,23 @@ public partial class MainWindow : Window
         BuildTabs(area, key);
         Show(key);
     }
+
+    private string? _currentPage;
+    private bool _inHistory;
+    private readonly Stack<string> _back = new(), _forward = new();
+
+    /// <summary>Back and Forward, as in a browser: moves to the top of one stack and leaves this page on the other.</summary>
+    private void GoHistory(Stack<string> from, Stack<string> to)
+    {
+        if (from.Count == 0 || _currentPage == null) return;
+        to.Push(_currentPage);
+        _inHistory = true;
+        try { Navigate(from.Pop()); }
+        finally { _inHistory = false; }
+    }
+
+    /// <summary>Pages that only show what they read, so opening them again loses nothing. F5 leaves the others alone.</summary>
+    private static readonly HashSet<string> Refreshable = ["dashboard", "sysinfo", "devices", "features", "storage", "installed", "tasks", "winupdate", "startup", "history", "backups"];
 
     /// <summary>The area's pages as tabs. Hidden for areas with a single page.</summary>
     private void BuildTabs(NavArea area, string current)
@@ -435,8 +465,42 @@ public partial class MainWindow : Window
 
     private void OnWindowKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenSearch(); e.Handled = true; }
-        else if (e.Key == Key.Escape && SearchLayer.Visibility == Visibility.Visible) { CloseSearch(); e.Handled = true; }
+        var control = Keyboard.Modifiers == ModifierKeys.Control;
+        if (e.Key == Key.K && control) { OpenSearch(); e.Handled = true; return; }
+        if (SearchLayer.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape) { CloseSearch(); e.Handled = true; }
+            return;
+        }
+        // With Alt held, WPF reports the real key as SystemKey.
+        var alt = Keyboard.Modifiers == ModifierKeys.Alt && e.Key == Key.System ? e.SystemKey : Key.None;
+        if (alt == Key.Left) GoHistory(_back, _forward);
+        else if (alt == Key.Right) GoHistory(_forward, _back);
+        else if (e.Key == Key.F5 && _currentPage != null && Refreshable.Contains(_currentPage)) Show(_currentPage);
+        else if (e.Key == Key.F1) Dialog.Show(this, "Keyboard shortcuts", "", DialogKind.Info, Shortcuts.Select(s => $"{s.Keys}:  {s.Does}"));
+        else if (control && e.Key == Key.OemComma) Navigate("settings");
+        else if (control && e.Key is >= Key.D1 and <= Key.D8 && _areas.Where(a => a.Parent == null).ElementAtOrDefault(e.Key - Key.D1) is { } area) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+        else return;
+        e.Handled = true;
+    }
+
+    public static IReadOnlyList<(string Keys, string Does)> Shortcuts { get; } =
+    [
+        ("Ctrl+K", "Search everything"), ("Ctrl+1 to Ctrl+8", "Open a section, in sidebar order"), ("Alt+Left, Alt+Right", "Back and forward (or the mouse's side buttons)"),
+        ("F5", "Read the page again, on pages that only show information"), ("Ctrl+Comma", "Settings"), ("F1", "This list"), ("Esc", "Close search or a dialog"),
+    ];
+
+    /// <summary>One-shot: started by a toast, stopped when it hides it.</summary>
+    private readonly System.Windows.Threading.DispatcherTimer _toast = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    /// <summary>Confirms something small that worked, without a dialog to close. Problems always get a dialog.</summary>
+    public void Toast(string text)
+    {
+        ToastText.Text = text;
+        ToastHost.Visibility = Visibility.Visible;
+        Motion.Reveal(ToastHost, 120);
+        _toast.Stop();
+        _toast.Start();
     }
 
     private void SearchButton_Click(object sender, RoutedEventArgs e) => OpenSearch();

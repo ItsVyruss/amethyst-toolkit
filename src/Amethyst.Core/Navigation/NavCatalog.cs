@@ -54,7 +54,9 @@ public static class NavCatalog
             new("library", "Favorites and Collections", "Favorite settings, recently used ones and your own collections.", "favorite star bookmark collection recent my setup", "Favorites"),
         ]),
         Category("system",
-            new NavPage("startup", "Startup Apps", "Programs that start when you sign in.", "autostart autorun boot sign-in login startup")),
+            new NavPage("startup", "Startup Apps", "Programs that start when you sign in.", "autostart autorun boot sign-in login startup"),
+            new NavPage("winupdate", "Windows Update Status", "When Windows last checked and installed updates, what failed and why, and whether a restart is waiting.",
+                "windows update history failed error code kb pending restart reboot paused", "Update status")),
         Category("performance",
             new NavPage("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
                 "nvidia profile inspector nip gpu graphics driver settings"),
@@ -83,7 +85,11 @@ public static class NavCatalog
                 "network reset winsock undo restore backup rollback recovery", "Recovery")),
         Category("services",
             new NavPage("services", "Windows Services", "Windows services: what each does, what needs it and how it starts.", "background service disable manual automatic spooler", "All services")),
-        Category("cleanup"),
+        Category("cleanup",
+            new NavPage("storage", "Storage and Disk Health", "Free space, what temporary files and caches take up, and what each disk reports about its health.",
+                "disk space ssd hdd nvme smart health wear temperature temp files cache shader cache recycle bin cleanup analyzer full", "Storage"),
+            new NavPage("installed", "Installed Apps", "Desktop programs on this PC with their size, version and publisher.", "programs software uninstall remove size publisher applications", "Installed apps"),
+            new NavPage("tasks", "Scheduled Tasks", "What Windows and other programs run on a schedule.", "task scheduler schedule background automatic updater", "Scheduled tasks")),
         Category("privacy"),
         Category("power",
             new NavPage("power", "Power Plans", "Power plans and processor limits.", "ultimate high performance balanced cpu processor state")),
@@ -143,7 +149,7 @@ public static class NavCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string[]> Related { get; } = new Dictionary<string, string[]>
     {
-        ["sysinfo"] = ["power", "features"],
+        ["sysinfo"] = ["storage", "features"],
         ["devices"] = ["cat-devices", "gpudebloat"],
         ["history"] = ["netrecovery", "playbooks"],
         ["applied"] = ["backups", "profiles"],
@@ -153,7 +159,7 @@ public static class NavCatalog
         ["compare"] = ["profiles", "monitor"],
         ["monitor"] = ["compare", "netlatency"],
         ["processes"] = ["startup", "services"],
-        ["startup"] = ["services", "processes"],
+        ["startup"] = ["tasks", "services"],
         ["power"] = ["monitor"],
         ["features"] = ["sysinfo"],
         ["netdiag"] = ["netdns", "netrecovery"],
@@ -165,6 +171,10 @@ public static class NavCatalog
         ["netrecovery"] = ["history", "netdiag"],
         ["gpudebloat"] = ["devices"],
         ["bios"] = ["sysinfo"],
+        ["storage"] = ["sysinfo"],
+        ["installed"] = ["startup"],
+        ["tasks"] = ["startup", "services"],
+        ["winupdate"] = ["cat-repair", "history"],
         ["playbooks"] = ["history"],
     };
 

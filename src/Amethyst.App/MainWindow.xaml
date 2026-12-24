@@ -100,7 +100,17 @@
                 <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="18,0,0,0" />
             </Border>
 
-            <ContentControl x:Name="PageHost" Focusable="False" />
+            <Grid>
+                <ContentControl x:Name="PageHost" Focusable="False" />
+                <!-- A short confirmation that goes away by itself -->
+                <Border x:Name="ToastHost" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="28,0,28,24" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}"
+                        BorderThickness="1" CornerRadius="6" Padding="16,10" Visibility="Collapsed" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource Status.Ok}" Margin="0,0,10,0" />
+                        <TextBlock x:Name="ToastText" Foreground="{StaticResource Text.Strong}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </DockPanel>
 
         <!-- Notifications -->

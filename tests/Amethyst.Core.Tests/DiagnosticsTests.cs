@@ -54,7 +54,8 @@ public class DiagnosticsTests
     {
         Assert.Equal(HealthLevel.Warning, HealthChecks.DriveSpace(5L << 30, 500L << 30).Level);
         Assert.Equal(HealthLevel.Ok, HealthChecks.DriveSpace(100L << 30, 500L << 30).Level);
-        Assert.Equal(3, HealthChecks.Read().Count);
+        // Other drives and the system disk are added only when there is something to say about them.
+        Assert.Equal(["Free space", "Restart", "System Protection"], HealthChecks.Read().Select(c => c.Title).Where(t => t != "System disk" && !t.StartsWith("Drive ")));
     }
 
     [Theory]

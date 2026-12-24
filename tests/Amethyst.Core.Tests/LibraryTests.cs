@@ -60,7 +60,7 @@ public class LibraryTests
                 case ToolKind.Page: Assert.True(NavCatalog.Find(t.Target) != null, $"{t.Id}: {t.Target}"); break;
                 case ToolKind.WindowsSettings: Assert.Matches("^ms-settings:[a-z-]+$", t.Target); break;
                 default:
-                    Assert.Matches(@"^[A-Za-z]+\.(exe|msc|cpl)$", t.Target);
+                    Assert.Matches(@"^[A-Za-z0-9]+\.(exe|msc|cpl)$", t.Target);
                     Assert.True(!client || File.Exists(Path.Combine(Environment.SystemDirectory, t.Target)), $"{t.Id}: {t.Target} isn't in System32");
                     break;
             }

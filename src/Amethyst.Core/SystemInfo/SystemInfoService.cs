@@ -227,6 +227,15 @@ public static class Hardware
     /// <summary>"AuthenticAMD", "GenuineIntel", …</summary>
     public static string CpuVendorId => Read(CpuKey, "VendorIdentifier").Trim();
 
+    /// <summary>Family, model and stepping, e.g. "AMD64 Family 26 Model 68 Stepping 0".</summary>
+    public static string CpuIdentifier => Read(CpuKey, "Identifier").Trim();
+
+    /// <summary>The base clock Windows measured at startup.</summary>
+    public static int? CpuMhz => int.TryParse(Read(CpuKey, "~MHz"), out var mhz) && mhz > 0 ? mhz : null;
+
+    /// <summary>Null on a PC that starts in legacy BIOS mode.</summary>
+    public static bool? SecureBoot => Read(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled") switch { "1" => true, "0" => false, _ => null };
+
     /// <summary>A value from HKLM\HARDWARE\DESCRIPTION\System\BIOS, e.g. BaseBoardProduct, BIOSVersion, BIOSReleaseDate.</summary>
     public static string Bios(string name) => Read(BiosKey, name).Trim();
 
