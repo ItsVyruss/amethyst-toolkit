@@ -6,8 +6,8 @@ A new BIOS preset for AM5 Ryzen desktops. Your settings, backups, profiles and a
 
 ### New
 
-- **AM5 Extreme Performance**, on the BIOS (SCEWIN) page under Presets. It turns off PCIe and NVMe power saving, and pins the CPU's prefetchers on. Turning off CPU C-states is offered too, unticked until you choose it. Its setting names were checked on an ASRock X870E Taichi.
-- It never changes memory, voltages, Infinity Fabric, clocks, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
+- **AM5 Extreme Performance**, on the BIOS (SCEWIN) page under Presets. It turns off PCIe and NVMe power saving and chipset clock spread spectrum, and pins the CPU's prefetchers on. Turning off CPU C-states is offered too, unticked until you choose it. Its setting names were checked on an ASRock X870E Taichi.
+- It never changes memory settings, voltages, Infinity Fabric, clock speeds, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
 - Each setting says what to expect from it. Many of these gains are small or unproven, and the preset says so.
 
 If you're updating from before 0.6.1, here's what 0.6.1 brought:
