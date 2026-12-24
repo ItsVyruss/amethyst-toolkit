@@ -17,8 +17,8 @@ clock, voltage, timing and PBO entries even if one is added later.
 | Setting | Why |
 |---|---|
 | PBO, PPT/TDC/EDC, scalar, boost override, thermal limit | They change how much voltage the CPU requests, or can drop an existing Curve Optimizer setup. The 7800X3D's boost is mostly limited by its fixed maximum clock and temperature, so little is lost. |
-| Global C-State Control, Cool'n'Quiet, idle control | Ryzen's highest single-core boost relies on other cores sleeping. |
-| DF C-States, APBDIS, TSME, Memory Context Restore, Power Down | Tied to Infinity Fabric or memory behaviour. |
+| Cool'n'Quiet, Power Supply Idle Control | No benefit beyond turning C-states off, which the preset offers unticked. |
+| DF C-States (as a separate setting), APBDIS, TSME, Memory Context Restore, Power Down | Tied to Infinity Fabric or memory behaviour. |
 | SMT | Turning it off costs multicore performance. |
 | PCIe link speed | Auto already trains to the fastest speed both ends support. |
 | SVM, IOMMU, TPM, Secure Boot | Security features. Windows and some anti-cheats need them. |
@@ -35,7 +35,7 @@ tools\bios\New-BiosProfiles.ps1 -OutDir bios-profiles
 ```
 
 It uses the last settings the toolkit read (or `-Export nvram.txt`) and writes `ORIGINAL_UNMODIFIED.txt`,
-`EXTREME_PERFORMANCE.txt` and a before/after report. Resizable BAR and Fast Boot are
+`EXTREME_PERFORMANCE.txt` and a before/after report. Resizable BAR, C-states and Fast Boot are
 left out unless you add `-IncludeOptIn`.
 
 `Test-BiosProfile.ps1` does the check, and fails when a memory or voltage setting changed, a setting outside the preset

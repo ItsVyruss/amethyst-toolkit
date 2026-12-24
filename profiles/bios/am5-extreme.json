@@ -5,7 +5,7 @@
   "platform": "AMD",
   "cpuMatch": "Ryzen \\d (PRO )?[789]\\d{3}(X3D2?|XT|X|F|GE|G)?\\b",
   "cpuMatchText": "AM5 desktop Ryzen (7000 to 9000 series)",
-  "description": "The most aggressive AM5 profile that leaves an existing overclock alone. Stops PCIe and NVMe idle power saving, pins CPU scheduling hints and prefetchers on, and skips network boot, ignoring idle power. Memory, every voltage, Infinity Fabric, clocks, EXPO, Curve Optimizer and PBO are left exactly as they are, and so are security features and onboard devices. Sections say how much to expect: most gains here are small or unproven. Resizable BAR and Fast Boot start unticked. See docs/AM5_PROFILES.md.",
+  "description": "The most aggressive AM5 profile that leaves an existing overclock alone. Stops PCIe and NVMe idle power saving, pins CPU scheduling hints and prefetchers on, and skips network boot, ignoring idle power. Memory, every voltage, Infinity Fabric, clocks, EXPO, Curve Optimizer and PBO are left exactly as they are, and so are security features and onboard devices. Sections say how much to expect: most gains here are small or unproven. Resizable BAR, C-states and Fast Boot start unticked. See docs/AM5_PROFILES.md.",
   "preserveOverclocks": true,
   "settings": [
     {"name": "Above 4G Decoding", "value": "Enabled", "section": "Resizable BAR (gain varies by game)", "optIn": true, "note": "Required for Resizable BAR. Tick only if Windows boots in UEFI mode with CSM off."},
@@ -16,6 +16,7 @@
     {"name": "PSPP Policy", "value": "Disabled", "section": "Experimental (unproven gain)", "note": "Stops the platform lowering PCIe link speed to save power."},
     {"name": "D3Cold Support", "value": "Disabled", "section": "Experimental (unproven gain)", "note": "Stops devices being fully powered off at idle."},
     {"name": "NVME D3Cold", "value": "Disabled", "section": "Experimental (unproven gain)", "note": "Avoids the NVMe wake-up delay after idle."},
+    {"name": "Global C-state Control", "value": "Disabled", "section": "Experimental (unproven gain)", "optIn": true, "note": "Keeps CPU cores awake, removing their wake-up delay. Raises idle power and heat. Tick only if your CPU holds its full clock with every core awake; otherwise it can lower single-core boost."},
     {"name": "Fast Boot", "value": "Fast", "section": "Experimental (unproven gain)", "optIn": true, "note": "Skips some device checks at start-up. USB drives may not be bootable, and the key to enter the BIOS can be harder to catch. Never uses Ultra Fast."},
     {"name": "CPPC", "value": "Enabled", "section": "On by default (negligible gain)", "note": "Lets Windows request CPU performance levels directly. Auto normally does this already; this pins it."},
     {"name": "CPPC Preferred Cores", "value": "Enabled", "section": "On by default (negligible gain)", "note": "Reports the best-boosting cores to Windows. Auto normally does this already."},
