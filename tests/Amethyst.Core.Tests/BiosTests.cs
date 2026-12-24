@@ -213,7 +213,7 @@ public class BiosTests
     public void Bundled_presets_are_valid_and_never_switch_off_security_by_default()
     {
         var presets = BiosPresets.Bundled();
-        Assert.Equal(["am5-daily", "am5-extreme", "amd", "intel-desktop", "intel-laptop"], presets.Select(p => p.Id));
+        Assert.Equal(["am5-extreme", "amd", "intel-desktop", "intel-laptop"], presets.Select(p => p.Id));
         Assert.Equal(presets.Count, presets.Select(p => p.Id).Distinct().Count());
         foreach (var p in presets)
         {

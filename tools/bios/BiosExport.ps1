@@ -41,6 +41,6 @@ function Get-ProtectedReason($Setting, $Policy) {
     if ($Setting.Name -match $Policy.protectedName) { "name matches '$($Matches[0])'" }
     elseif ($Setting.Help -match $Policy.protectedHelp) { "help text mentions '$($Matches[0])'" }
 }
-function Read-Preset([string]$Kind) {
-    Get-Content (Join-Path $PSScriptRoot "..\..\profiles\bios\am5-$Kind.json") -Raw | ConvertFrom-Json
+function Read-Preset {
+    Get-Content (Join-Path $PSScriptRoot "..\..\profiles\bios\am5-extreme.json") -Raw | ConvertFrom-Json
 }

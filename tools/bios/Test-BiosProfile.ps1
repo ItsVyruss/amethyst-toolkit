@@ -1,12 +1,11 @@
 <# Compares a profile with the original SCEWIN export. Exit code 0 = PASS, 1 = FAIL.
-   Only settings listed in the preset profiles\bios\am5-<kind>.json may differ, and only to the listed value.
+   Only settings listed in the preset profiles\bios\am5-extreme.json may differ, and only to the listed value.
    Protected memory and voltage settings, and anything unknown, fail even if someone adds them to the list. #>
-param([Parameter(Mandatory)][string]$Original, [Parameter(Mandatory)][string]$Profile,
-      [Parameter(Mandatory)][ValidateSet('daily', 'extreme')][string]$Kind, [string]$Report)
+param([Parameter(Mandatory)][string]$Original, [Parameter(Mandatory)][string]$Profile, [string]$Report)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\BiosExport.ps1"
 $policy = Get-Content "$PSScriptRoot\am5-policy.json" -Raw | ConvertFrom-Json
-$preset = Read-Preset $Kind
+$preset = Read-Preset
 $errors = New-Object Collections.Generic.List[string]
 $rows = New-Object Collections.Generic.List[string]
 $a = Read-ExportLines $Original

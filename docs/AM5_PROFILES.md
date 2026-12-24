@@ -1,7 +1,7 @@
-# AM5 BIOS profiles
+# AM5 BIOS profile
 
-`profiles/bios/am5-extreme.json` and `profiles/bios/am5-daily.json` are bundled presets for the BIOS (SCEWIN) page.
-They were written for an ASRock X870E Taichi with a Ryzen 7 7800X3D that already has a tuned memory overclock.
+`profiles/bios/am5-extreme.json` is a bundled preset for the BIOS (SCEWIN) page.
+It was written for an ASRock X870E Taichi with a Ryzen 7 7800X3D that already has a tuned memory overclock.
 
 **Status: the setting names have not been checked against an export from that board, and nothing has been measured on
 hardware.** A name or value the BIOS doesn't have is reported and skipped, never guessed.
@@ -9,7 +9,7 @@ hardware.** A name or value the BIOS doesn't have is reported and skipped, never
 ## Never changed
 
 DRAM frequency, timings, training and voltage, EXPO, UCLK, MCLK, FCLK and Infinity Fabric, every voltage, load-line
-calibration, Curve Optimizer and PBO. The presets list none of these, and `preserveOverclocks` makes the app refuse
+calibration, Curve Optimizer and PBO. The preset lists none of these, and `preserveOverclocks` makes the app refuse
 clock, voltage, timing and PBO entries even if one is added later.
 
 ## Looked at and left alone
@@ -35,7 +35,7 @@ tools\bios\New-BiosProfiles.ps1 -OutDir bios-profiles
 ```
 
 It uses the last settings the toolkit read (or `-Export nvram.txt`) and writes `ORIGINAL_UNMODIFIED.txt`,
-`DAILY_PERFORMANCE.txt`, `EXTREME_PERFORMANCE.txt` and a before/after report for each. Resizable BAR and Fast Boot are
+`EXTREME_PERFORMANCE.txt` and a before/after report. Resizable BAR and Fast Boot are
 left out unless you add `-IncludeOptIn`.
 
 `Test-BiosProfile.ps1` does the check, and fails when a memory or voltage setting changed, a setting outside the preset

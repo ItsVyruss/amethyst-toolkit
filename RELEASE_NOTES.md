@@ -1,14 +1,14 @@
 ## Amethyst Toolkit 0.6.2
 
-Two new BIOS presets for AM5 Ryzen desktops. Your settings, backups, profiles and applied tweaks carry over.
+A new BIOS preset for AM5 Ryzen desktops. Your settings, backups, profiles and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
 ### New
 
-- **AM5 Extreme Performance** and **AM5 Daily Performance**, on the BIOS (SCEWIN) page under Presets. They turn off PCIe idle power saving and network boot, and offer Resizable BAR. Extreme goes further and also pins CPU scheduling hints and prefetchers on.
-- Neither preset changes memory, voltages, Infinity Fabric, clocks, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
-- Each setting says what to expect from it. Many of these gains are small or unproven, and the presets say so.
+- **AM5 Extreme Performance**, on the BIOS (SCEWIN) page under Presets. It turns off PCIe and NVMe idle power saving and network boot, pins CPU scheduling hints and prefetchers on, and offers Resizable BAR.
+- It never changes memory, voltages, Infinity Fabric, clocks, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
+- Each setting says what to expect from it. Many of these gains are small or unproven, and the preset says so.
 
 If you're updating from before 0.6.1, here's what 0.6.1 brought:
 

@@ -40,7 +40,7 @@ try {
     }
     foreach ($c in $cases.Keys) {
         [IO.File]::WriteAllText("$dir\t.txt", $cases[$c], $enc)
-        & "$PSScriptRoot\Test-BiosProfile.ps1" -Original $export -Profile "$dir\t.txt" -Kind extreme 6>$null
+        & "$PSScriptRoot\Test-BiosProfile.ps1" -Original $export -Profile "$dir\t.txt" 6>$null
         Assert "rejects: $c" (($cases[$c] -cne $good) -and $LASTEXITCODE -eq 1)
     }
 }

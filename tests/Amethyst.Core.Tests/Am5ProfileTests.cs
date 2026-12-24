@@ -4,10 +4,10 @@ using Amethyst.Core.Bios;
 
 namespace Amethyst.Core.Tests;
 
-/// <summary>The AM5 presets never touch memory, voltages or an existing overclock (see docs/AM5_PROFILES.md).</summary>
+/// <summary>The AM5 preset never touches memory, voltages or an existing overclock (see docs/AM5_PROFILES.md).</summary>
 public class Am5ProfileTests
 {
-    private static BiosPreset Profile(string id) => BiosPresets.Bundled().Single(p => p.Id == id);
+    private static BiosPreset Profile() => BiosPresets.Bundled().Single(p => p.Id == "am5-extreme");
 
     private static string RepoFile(params string[] parts)
     {
@@ -16,17 +16,15 @@ public class Am5ProfileTests
         return Path.Combine([dir!.FullName, .. parts]);
     }
 
-    [Theory]
-    [InlineData("am5-daily")]
-    [InlineData("am5-extreme")]
-    public void Lists_no_protected_or_security_setting(string id)
+    [Fact]
+    public void Lists_no_protected_or_security_setting()
     {
         using var policy = JsonDocument.Parse(File.ReadAllText(RepoFile("tools", "bios", "am5-policy.json")));
         var isProtected = new Regex(policy.RootElement.GetProperty("protectedName").GetString()!, RegexOptions.IgnoreCase);
         foreach (var name in new[] { "DRAM Frequency", "Tcl", "TrdrdScL", "FCLK Frequency", "VDDG IOD Voltage", "VDD_SOC", "CPU LLC", "EXPO Profile", "Memory Context Restore", "DF Cstates", "Precision Boost Overdrive" })
             Assert.Matches(isProtected, name);
 
-        var p = Profile(id);
+        var p = Profile();
         Assert.True(p.PreserveOverclocks);
         Assert.All(p.Settings, e =>
         {
@@ -35,13 +33,6 @@ public class Am5ProfileTests
             Assert.False(string.IsNullOrWhiteSpace(e.Note) || string.IsNullOrWhiteSpace(e.Section), e.Name);
         });
         Assert.Equal(p.Settings.Count, p.Settings.Select(e => BiosPresets.Normal(e.Name)).Distinct().Count());
-    }
-
-    [Fact]
-    public void Daily_is_a_subset_of_extreme()
-    {
-        var extreme = Profile("am5-extreme").Settings.Select(e => (e.Name, e.Value, e.OptIn)).ToHashSet();
-        Assert.All(Profile("am5-daily").Settings, e => Assert.Contains((e.Name, e.Value, e.OptIn), extreme));
     }
 
     [Theory]
@@ -53,7 +44,7 @@ public class Am5ProfileTests
     public void Fits_AM5_desktop_processors_only(string cpu, bool fits)
     {
         var script = NvramScript.Parse("Setup Question\t= ASPM\r\nToken\t=01\r\nOffset\t=01\r\nWidth\t=01\r\nOptions\t=[00]Disabled\r\n         *[0F]Auto\r\n");
-        var check = BiosPresets.Check(Profile("am5-extreme"), script, new BiosHardware { CpuVendor = "AMD", CpuName = cpu });
+        var check = BiosPresets.Check(Profile(), script, new BiosHardware { CpuVendor = "AMD", CpuName = cpu });
         Assert.Equal(fits, check.Blocker == null);
         if (fits) Assert.Equal("ASPM: Auto → Disabled", Assert.Single(check.Changes).Describe());
     }
