@@ -13,3 +13,6 @@ signing-key*
 # Downloaded by the release workflow; never committed.
 playbook-download/
 dist/
+
+# Full BIOS exports of your own PC (tools/bios)
+/bios-profiles/

@@ -1,0 +1,4 @@
+{
+  "protectedName": "volt|\\bvdd|vcore|vsoc|\\bsoc\\b|vddio|vddp|vddg|\\bvdimm|\\bvpp\\b|\\bvid\\b|\\bllc\\b|load ?line|dram|\\bddr|memory|\\bmem\\b|\\bmclk|\\buclk|\\bfclk|infinity fabric|\\bdf\\b|\\bexpo\\b|\\bxmp\\b|x\\.m\\.p|\\bdocp\\b|timing|training|refresh|\\bodt|rtt|drive strength|impedance|power down|gear ?down|\\bgdm\\b|nitro|mbist|\\becc\\b|interleav|scrambl|\\btsme\\b|\\bsme\\b|apbdis|\\bt(cl|rcd|rp|ras|rc|wr|rfc|refi|rrd|faw|wtr|rtp|cwl|cke|rdrd|wrwr|wrrd|rdwr|stag|mod|mrd|phy)|frequency|\\bbclk|base clock|curve optimi|curve shaper|\\bscalar\\b|spread spectrum|overclock|\\bpbo\\b|precision boost|boost override",
+  "protectedHelp": "voltage|\\bdram\\b|memory (training|clock|timing|frequency)|\\bfclk\\b|\\buclk\\b|\\bmclk\\b|overclock"
+}

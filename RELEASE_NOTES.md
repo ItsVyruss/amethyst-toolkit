@@ -1,10 +1,24 @@
-## Amethyst Toolkit 0.6.1
+## Amethyst Toolkit 0.6.2
+
+Two new BIOS presets for AM5 Ryzen desktops. Your settings, backups, profiles and applied tweaks carry over.
+
+- The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
+
+### New
+
+- **AM5 Extreme Performance** and **AM5 Daily Performance**, on the BIOS (SCEWIN) page under Presets. They turn off PCIe idle power saving and network boot, and offer Resizable BAR. Extreme goes further and also pins CPU scheduling hints and prefetchers on.
+- Neither preset changes memory, voltages, Infinity Fabric, clocks, EXPO, Curve Optimizer or PBO, so an existing overclock stays as it is.
+- Each setting says what to expect from it. Many of these gains are small or unproven, and the presets say so.
+
+If you're updating from before 0.6.1, here's what 0.6.1 brought:
+
+### Amethyst Toolkit 0.6.1
 
 A small update that fixes clipboard history and a crash. Your settings, backups, profiles and applied tweaks carry over.
 
 - The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
 
-### Fixed
+#### Fixed
 
 - **Clipboard history (Win+V)** could stop working after running a playbook with every option turned on. To get it back, open **Repair**, run **Turn clipboard history back on**, and restart your PC.
 - **Playbook options that go beyond the defaults** are now named before you apply. OPTIONS says how many are on, shows their full text, and has a **Use defaults** button.
