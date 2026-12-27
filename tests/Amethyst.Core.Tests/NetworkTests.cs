@@ -375,22 +375,22 @@ public class NetworkProfileTests
         plan.Changes.Where(c => c.Target.AdapterGuid == guid && c.Target.Kind == NetSettingKind.AdapterProperty).ToDictionary(c => c.Target.Key, c => c.To);
 
     [Fact]
-    public void Low_latency_turns_off_power_saving_but_keeps_offloads_and_moderation()
+    public void Maximum_stability_turns_off_power_saving_but_keeps_offloads_and_moderation()
     {
         var s = NetFixtures.Snapshot();
-        var plan = NetworkProfiles.Plan(NetProfile.LowLatency, s);
+        var plan = NetworkProfiles.Plan(NetProfile.MaxStability, s);
         var eth = Planned(plan, NetFixtures.EthGuid);
         Assert.Equal("0", eth["*EEE"]);
         Assert.Equal("0", eth["EnableGreenEthernet"]);
         Assert.Equal("0", eth["PowerSavingMode"]);
         Assert.False(eth.ContainsKey("*InterruptModeration"));
-        Assert.False(eth.ContainsKey("*SpeedDuplex"));
+        Assert.Equal("0", eth["*SpeedDuplex"]); // back to auto negotiation
         Assert.False(eth.ContainsKey("*WakeOnMagicPacket"));
         Assert.False(eth.ContainsKey("VendorThing"));
 
         var wifi = Planned(plan, NetFixtures.WifiGuid);
         Assert.Equal("3", wifi["MIMOPowerSaveMode"]);  // "No SMPS"
-        Assert.Equal("1", wifi["RoamAggressiveness"]); // "2. Medium-low"
+        Assert.False(wifi.ContainsKey("RoamAggressiveness"));
         Assert.False(wifi.ContainsKey("*SpeedDuplex")); // an Ethernet setting never reaches a Wi-Fi adapter
         Assert.Contains(plan.Changes, c => c.Target is { Kind: NetSettingKind.WifiPowerSaving, Key: "ac" } && c.To == "0");
         // "Allow the computer to turn off" can't be set on this Windows: reported, not attempted.
@@ -400,8 +400,6 @@ public class NetworkProfileTests
 
     [Theory]
     [InlineData(NetProfile.Balanced)]
-    [InlineData(NetProfile.LowLatency)]
-    [InlineData(NetProfile.MaxThroughput)]
     [InlineData(NetProfile.MaxStability)]
     public void No_profile_disables_offloads_forces_speed_or_touches_dns_and_ipv6(NetProfile profile)
     {
@@ -440,22 +438,11 @@ public class NetworkProfileTests
     }
 
     [Fact]
-    public void Max_throughput_raises_buffers_within_driver_limits()
-    {
-        var s = NetFixtures.Snapshot();
-        var eth = Planned(NetworkProfiles.Plan(NetProfile.MaxThroughput, s), NetFixtures.EthGuid);
-        Assert.Equal("4096", eth["*ReceiveBuffers"]);
-        Assert.Equal("4096", eth["*TransmitBuffers"]);
-        Assert.Equal("4", eth["*NumRssQueues"]);
-        Assert.False(eth.ContainsKey("*EEE"));
-    }
-
-    [Fact]
     public void Profile_on_pc_without_wifi_plans_no_wifi_settings()
     {
         var s = NetFixtures.Snapshot();
         s.Adapters.RemoveAll(a => a.Kind == ConnectionKind.WiFi);
-        var plan = NetworkProfiles.Plan(NetProfile.LowLatency, s);
+        var plan = NetworkProfiles.Plan(NetProfile.MaxStability, s);
         Assert.DoesNotContain(plan.Changes, c => c.Target.Kind == NetSettingKind.WifiPowerSaving);
         Assert.All(plan.Changes.Where(c => c.Target.AdapterGuid != null), c => Assert.Equal(NetFixtures.EthGuid, c.Target.AdapterGuid));
     }
@@ -467,7 +454,7 @@ public class NetworkProfileTests
         var eee = s.Find(NetFixtures.EthGuid)!.Property("*EEE")!;
         eee.ValidValues = ["1"]; // a driver that can't turn EEE off
         eee.ValidDisplayValues = ["Enabled"];
-        var plan = NetworkProfiles.Plan(NetProfile.LowLatency, s);
+        var plan = NetworkProfiles.Plan(NetProfile.MaxStability, s);
         Assert.DoesNotContain(plan.Changes, c => c.Target.Key == "*EEE");
         Assert.Contains(plan.Skipped, x => x.Contains("Energy-Efficient Ethernet"));
     }

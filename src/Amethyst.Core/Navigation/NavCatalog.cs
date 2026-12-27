@@ -67,11 +67,11 @@ public static class NavCatalog
         Category("gaming"),
         // Pick a profile, fine-tune setting by setting, then undo. Measuring lives under Diagnostics.
         Category(Network,
-            new NavPage("netprofiles", "Network Profiles", "Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom, previewed against this PC.",
-                "network preset gaming low latency throughput one click", "Profiles"),
+            new NavPage("netprofiles", "Network Profiles", "Driver defaults, Maximum Stability or your own saved settings, previewed against this PC.",
+                "network preset defaults balanced stability custom restore", "Profiles"),
             new NavPage("netdns", "DNS", "DNS servers per adapter, presets, the DNS cache and resolver comparison.",
                 "network dns resolver name server cloudflare google quad9 opendns flush cache"),
-            new NavPage("nettcp", "TCP/IP", "Auto-tuning, ECN, congestion control, RSS/RSC, MTU, IPv4/IPv6 and network profile.",
+            new NavPage("nettcp", "TCP/IP", "See TCP settings and put back Windows' defaults, check the MTU, and set IPv4/IPv6 and the network profile.",
                 "network tcp ip ipv4 ipv6 mtu autotuning congestion netsh nagle"),
             new NavPage("netadapter", "Network Adapter", "RSS, RSC, interrupt moderation, offloads, buffers and power management for wired and wireless adapters.",
                 "network nic driver offload interrupt moderation rss buffers", "Adapter"),
@@ -92,7 +92,7 @@ public static class NavCatalog
             new NavPage("tasks", "Scheduled Tasks", "What Windows and other programs run on a schedule.", "task scheduler schedule background automatic updater", "Scheduled tasks")),
         Category("privacy"),
         Category("power",
-            new NavPage("power", "Power Plans", "Power plans and processor limits.", "ultimate high performance balanced cpu processor state")),
+            new NavPage("power", "Power Plans", "Power plans and processor limits.", "high performance balanced power saver cpu processor state")),
         Category("devices"),
         Category("features",
             new NavPage("features", "Feature Status", "Whether virtualization, VBS, Hyper-V, WSL, Sandbox and optional components are on.",
@@ -109,7 +109,7 @@ public static class NavCatalog
         new("profiles", "Profiles", "\uE8FD", "Named sets of Windows tweaks: built-in, your own, import and export.",
         [
             new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
-                "preset gaming competitive minimal idle maximum performance productivity low background default custom import export"),
+                "preset gaming productivity low background default custom import export"),
         ]),
         new("monitoring", "Monitoring", "\uE9D2", "Live use of this PC, read only while the page is open.",
         [

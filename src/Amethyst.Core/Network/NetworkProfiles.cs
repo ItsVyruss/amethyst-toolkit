@@ -40,18 +40,12 @@ public static class NetworkProfiles
         new(NetProfile.Balanced, "Balanced",
             "Windows and driver defaults for the settings Amethyst knows.",
             "Returns known adapter settings to the driver's defaults, keeps auto-tuning at Normal, RSS and RSC on, CUBIC congestion control and automatic link negotiation. A good way back from other tools' tweaks."),
-        new(NetProfile.LowLatency, "Low Latency",
-            "Removes power-saving features that add delay or latency spikes.",
-            "Turns off Energy-Efficient Ethernet and vendor power saving, USB selective suspend and Wi-Fi MIMO power save; sets the plan's Wi-Fi power saving to Maximum Performance when plugged in; lowers Wi-Fi roaming aggressiveness; prevents Windows from powering the adapter off where Windows allows that to be set. Keeps offloads and interrupt moderation on."),
-        new(NetProfile.MaxThroughput, "Maximum Throughput",
-            "Settings that help sustained downloads and uploads at high speeds.",
-            "Turns on RSS (with the most queues), RSC, LSO, checksum offload and interrupt moderation; raises receive and transmit buffers to the driver's maximum; auto-tuning Normal; Wi-Fi MIMO power save off and Maximum Performance when plugged in."),
         new(NetProfile.MaxStability, "Maximum Stability",
-            "Avoids features known to cause link drops and dropped packets.",
+            "For a connection that drops: turns off power saving that can break the link. It doesn't make a working connection faster.",
             "Automatic link negotiation and default flow control; Energy-Efficient Ethernet, green/power-saving modes, Intel ULP and USB selective suspend off; receive buffers raised; Wi-Fi MIMO power save off and Maximum Performance when plugged in; Windows prevented from powering the adapter off where it can be set."),
         new(NetProfile.Custom, "Custom",
-            "Your own saved values, re-applied where this PC still supports them.",
-            "Save the current settings as your Custom profile (for example after tuning them on the other pages), then apply it again later, such as after a driver update resets the adapter."),
+            "Your own saved values, put back where this PC still supports them.",
+            "Save the current settings as your Custom profile, then apply it again later, for example after a driver update resets the adapter."),
     ];
 
     public static ProfileInfo Info(NetProfile p) => All.First(x => x.Id == p);

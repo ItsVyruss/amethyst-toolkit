@@ -28,7 +28,7 @@ The collection lives in `profiles/nvidia/`. Every file there is embedded in the 
   "version": "2026.12",
   "notes": "Free-form notes, not shown in the app.",
   "profiles": [
-    { "file": "competitive.nip", "title": "Competitive", "description": "Low latency, frame cap off. For esports titles." },
+    { "file": "mygame.nip", "title": "My Game", "description": "V-Sync off and a 141 fps frame cap." },
     { "file": "base-profile.nip", "title": "Base profile", "description": "Global defaults: shader cache size, power mode." }
   ]
 }

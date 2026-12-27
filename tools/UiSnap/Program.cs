@@ -103,10 +103,10 @@ internal static class Program
             OperationHistory.Add("Windows Optimization", $"{t.Category?.Title}: {t.Name}", n == 1 ? OperationOutcome.Partial : OperationOutcome.Success, n == 1 ? "Sample detail" : "");
         }
         var l = UserLibrary.Current;
-        l.SetFavorite("gaming.hags", true);
+        l.SetFavorite("explorer.dark-mode", true);
         l.SetFavorite("tool:game-mode", true);
         var c = l.AddCollection("My Gaming Setup");
-        foreach (var id in new[] { "gaming.mouse-acceleration", "gaming.hags", "tool:net-latency" }) l.SetInCollection(c.Id, id, true);
+        foreach (var id in new[] { "gaming.mouse-acceleration", "gaming.sticky-keys", "tool:net-latency" }) l.SetInCollection(c.Id, id, true);
         l.Touch("privacy.recall");
         l.AddSearch("ping");
         ServiceBackups.AddIfMissing("MapsBroker", new ServiceBackup { Captured = DateTime.Now, Start = ServiceStart.AutomaticDelayed, DisplayName = "Downloaded Maps Manager", AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build });

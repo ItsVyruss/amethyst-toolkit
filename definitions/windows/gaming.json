@@ -1,7 +1,7 @@
 {
   "id": "gaming",
   "title": "Gaming",
-  "description": "Windows settings that affect games. Benefits vary by system: change one thing at a time and test.",
+  "description": "Mouse, keyboard and controller behaviour that interrupts games. None of them raise frame rates.",
   "group": "windows",
   "order": 3,
   "tweaks": [
@@ -59,12 +59,14 @@
       "id": "gaming.hags",
       "place": "gaming/graphics",
       "also": ["performance/gpu/graphics"],
-      "tags": ["GPU", "FPS", "Latency"],
+      "tags": ["GPU"],
       "since": "0.1.0",
+      "retired": true,
+      "retiredReason": "Current drivers already turn this on for GPUs that support it, and Microsoft says you should not notice a significant change. Windows has its own switch under Settings > System > Display > Graphics; DLSS Frame Generation needs it on.",
       "name": "Hardware-accelerated GPU scheduling",
       "description": "Lets the GPU schedule its own work instead of Windows. Required for DLSS Frame Generation on NVIDIA RTX 40 and 50 series. Recent drivers already turn it on by default on supported GPUs.",
       "impact": "Needed for Frame Generation; otherwise the effect depends on the GPU and game and is usually within measurement noise. Needs a supported GPU and driver. Takes effect after a restart.",
-      "audit": "situational",
+      "audit": "redundant",
       "technical": "Sets HwSchMode, the switch behind Settings > Display > Graphics. With it on, a scheduler on the GPU manages most work queues instead of a high-priority CPU thread.",
       "effect": "Depends on the game, GPU and driver, and is usually too small to notice. Its real value is that DLSS Frame Generation requires it.",
       "source": "https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/",
@@ -119,7 +121,7 @@
     },
     {
       "id": "gaming.system-responsiveness",
-      "place": "gaming/scheduling",
+      "place": "gaming/windows",
       "since": "0.1.0",
       "retired": true,
       "retiredReason": "SystemResponsiveness only affects threads registered with the multimedia scheduler (MMCSS), mainly audio. It does not raise game frame rates; no measured benefit.",
@@ -136,7 +138,7 @@
     },
     {
       "id": "gaming.games-priority",
-      "place": "gaming/scheduling",
+      "place": "gaming/windows",
       "since": "0.1.0",
       "retired": true,
       "retiredReason": "The MMCSS \"Games\" task only affects games that register with MMCSS, which almost none do. No measured effect on frame rate or latency.",
@@ -155,7 +157,7 @@
     },
     {
       "id": "gaming.fso",
-      "place": "gaming/fullscreen",
+      "place": "gaming/graphics",
       "since": "0.1.0",
       "retired": true,
       "retiredReason": "Undocumented global values with no demonstrated benefit on Windows 10 2004 and later, where flip-model presentation already gives fullscreen latency. They can break Alt+Tab, overlays and HDR. If one old game needs it, use that game's Properties > Compatibility > Disable fullscreen optimizations.",

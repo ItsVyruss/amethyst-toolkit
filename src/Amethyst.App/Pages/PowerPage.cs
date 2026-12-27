@@ -15,8 +15,6 @@ public sealed class PowerPage : UserControl
         _main = main;
         var (root, body, actions) = Layout.Page("Power Plans", "Choose how Windows balances performance and power use. Windows' own plans can't be deleted here, so you can always go back.");
         _body = body;
-        actions.Children.Add(Layout.Button("Add Ultimate Performance", "Secondary", async (_, _) => await Do("Added Ultimate Performance plan", async () => { await PowerService.AddUltimateAsync(); }),
-            "Adds Windows' hidden Ultimate Performance plan. Best for desktops; it keeps the CPU at higher clocks and uses more power."));
         actions.Children.Add(Layout.Button("Windows power settings", "Ghost", (_, _) => Native.Open("ms-settings:powersleep"), "Open Settings > System > Power", "\uE8A7"));
         Content = root;
         Loaded += async (_, _) => await LoadAsync();
@@ -67,7 +65,7 @@ public sealed class PowerPage : UserControl
         if (state == null) { _body.Children.Add(Layout.Muted("This plan does not expose processor limits.")); return; }
         var panel = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
         if (battery) panel.Children.Add(new TextBlock { Text = "Plugged in", Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold });
-        var min = Slider(panel, "Minimum processor state", state.MinAc, "Lower lets the CPU idle down. 5% is Windows' default for Balanced; 100% keeps clocks high at all times.");
+        var min = Slider(panel, "Minimum processor state", state.MinAc, "How far the CPU may slow down when idle. 5% is Windows' default for Balanced. Raising it uses more power and heat at idle.");
         var max = Slider(panel, "Maximum processor state", state.MaxAc, "Below 100% caps boost clocks, which lowers heat and fan noise but costs performance.");
         Slider? minDc = null, maxDc = null;
         if (battery)

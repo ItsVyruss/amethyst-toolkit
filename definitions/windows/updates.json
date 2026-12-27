@@ -78,7 +78,6 @@
     {
       "id": "updates.delivery-optimization",
       "place": "system/updates",
-      "also": ["network/latency", "performance/background"],
       "tags": ["Ethernet", "Wi-Fi", "Background"],
       "since": "0.1.0",
       "name": "Download updates from Microsoft only",

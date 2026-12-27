@@ -130,15 +130,15 @@ public class LibraryTests
     [Fact]
     public void Filters_combine()
     {
-        var hags = Entries.Single(e => e.Id == "gaming.hags");
+        var mouse = Entries.Single(e => e.Id == "gaming.mouse-acceleration");
         var on = State(TweakStatus.Applied);
-        Assert.True(LibraryCatalog.Matches(hags, on, new() { Node = "gaming" }));
-        Assert.True(LibraryCatalog.Matches(hags, on, new() { Node = "performance/gpu", Tag = "GPU", Status = "applied", Reversible = true }));
-        Assert.False(LibraryCatalog.Matches(hags, on, new() { Node = "privacy" }));
-        Assert.False(LibraryCatalog.Matches(hags, on, new() { Status = "notApplied" }));
-        Assert.True(LibraryCatalog.Matches(hags, on, new() { Words = ["hwschmode"] }));
-        Assert.False(LibraryCatalog.Matches(hags, State(TweakStatus.Unavailable), new() { Compatibility = CompatibilityFilter.ThisPc }));
-        Assert.False(LibraryCatalog.Matches(hags, on, new() { Risk = hags.Risk == Risk.Safe ? Risk.Advanced : Risk.Safe }));
+        Assert.True(LibraryCatalog.Matches(mouse, on, new() { Node = "gaming" }));
+        Assert.True(LibraryCatalog.Matches(mouse, on, new() { Node = "devices/hid", Tag = "Mouse", Status = "applied", Reversible = true }));
+        Assert.False(LibraryCatalog.Matches(mouse, on, new() { Node = "privacy" }));
+        Assert.False(LibraryCatalog.Matches(mouse, on, new() { Status = "notApplied" }));
+        Assert.True(LibraryCatalog.Matches(mouse, on, new() { Words = ["mousespeed"] }));
+        Assert.False(LibraryCatalog.Matches(mouse, State(TweakStatus.Unavailable), new() { Compatibility = CompatibilityFilter.ThisPc }));
+        Assert.False(LibraryCatalog.Matches(mouse, on, new() { Risk = mouse.Risk == Risk.Safe ? Risk.Advanced : Risk.Safe }));
         var tool = Entries.First(e => e.Tool != null);
         Assert.True(LibraryCatalog.Matches(tool, default(EntryState) with { State = TweakState.NotApplied }, new() { Status = "tools" }));
         Assert.False(LibraryCatalog.Matches(tool, on, new() { Status = "applied" }));

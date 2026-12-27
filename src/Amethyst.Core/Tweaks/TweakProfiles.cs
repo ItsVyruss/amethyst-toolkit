@@ -44,8 +44,8 @@ public static class TweakProfiles
 
     /// <summary>
     /// The built-in profiles. Their ids date from 0.5.0 and are used by history and the last-applied dates, so a
-    /// renamed profile keeps its id: recommended = Amethyst Default, gaming = Amethyst Competitive, low-background =
-    /// Amethyst Minimal Idle.
+    /// renamed profile keeps its id: recommended = Amethyst Default, gaming = Amethyst Gaming, low-background =
+    /// Amethyst Low Background. None is a performance profile: tuning Windows for speed is a playbook's job.
     /// </summary>
     public static List<TweakProfile> BuiltIn(DefinitionCatalog? catalog = null)
     {
@@ -62,25 +62,18 @@ public static class TweakProfiles
             },
             new()
             {
-                Id = "gaming", BuiltIn = true, Name = "Amethyst Competitive", Description = "Fewer interruptions and steady mouse movement while playing. It does not claim higher frame rates.",
-                Tweaks = ["gaming.mouse-acceleration", "gaming.sticky-keys", "gaming.game-bar-controller", "explorer.widgets", "updates.active-hours", "updates.delivery-optimization"],
+                Id = "gaming", BuiltIn = true, Name = "Amethyst Gaming", Description = "Fewer interruptions and steady mouse movement while playing. It doesn't change frame rates.",
+                Tweaks = ["gaming.mouse-acceleration", "gaming.sticky-keys", "gaming.game-bar-controller", "explorer.widgets", "updates.active-hours"],
             },
             new()
             {
-                Id = "low-background", BuiltIn = true, Name = "Amethyst Minimal Idle",
-                Description = "Turns off background data collection, Store app background work, Widgets and update sharing. Store apps such as mail or alarms may stop notifying you while closed.",
+                Id = "low-background", BuiltIn = true, Name = "Amethyst Low Background",
+                Description = "Turns off background data collection, Store app background work, Widgets and update sharing. Store apps such as mail or alarms may stop notifying you while closed. Expect fewer background programs, not a faster PC.",
                 Tweaks = ["privacy.background-apps", "privacy.diagtrack-service", "privacy.diagnostic-data", "privacy.activity-history", "privacy.app-launch-tracking", "explorer.widgets", "updates.delivery-optimization"],
             },
             new()
             {
-                Id = "max-performance", BuiltIn = true, Name = "Amethyst Maximum Performance",
-                Description = "The least visual and background work Windows can be set to with low or moderate risk: no window effects, no Store app background work, no Widgets, no telemetry service, steady mouse movement. Clock speeds and search indexing stay as they are, and it does not claim higher frame rates.",
-                Tweaks = ["performance.window-animations", "performance.taskbar-animations", "performance.transparency", "performance.menu-delay", "privacy.background-apps", "privacy.diagtrack-service", "explorer.widgets",
-                    "updates.delivery-optimization", "gaming.mouse-acceleration", "gaming.sticky-keys", "gaming.game-bar-controller"],
-            },
-            new()
-            {
-                Id = "productivity", BuiltIn = true, Name = "Productivity", Description = "Fewer prompts and surprise restarts, visible file extensions and quicker menus.",
+                Id = "productivity", BuiltIn = true, Name = "Productivity", Description = "Fewer prompts and surprise restarts, visible file extensions and a shorter submenu delay.",
                 Tweaks = ["explorer.file-extensions", "explorer.open-this-pc", "explorer.lock-screen-tips", "privacy.suggested-content", "privacy.feedback-requests", "performance.menu-delay", "gaming.sticky-keys", "updates.active-hours"],
             },
         ];

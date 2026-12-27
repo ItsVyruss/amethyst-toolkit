@@ -21,7 +21,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
-| `Network/` | Network Optimization: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
+| `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
 | `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary, connected devices and drivers, virtualization and optional Windows features (all read-only except plans and startup) |
 | `Navigation/` | `NavCatalog`: the sidebar's areas, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
 | `Services/` | Service list, the allow list of services that may be changed, start-type changes through the service control manager, saved originals |
@@ -43,7 +43,7 @@ There are eight primary sections. The tweak categories are nested under Tweaks i
 | Dashboard | Dashboard |
 | Tweaks | Overview · All tweaks · Pending · Applied · Favorites |
 | Tweaks › System | Settings · Startup Apps |
-| Tweaks › Performance | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
+| Tweaks › Hardware (`performance`) | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
 | Tweaks › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
 | Tweaks › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
 | Tweaks › Services | Settings · All services |
@@ -70,7 +70,7 @@ To add a page, add it to `NavCatalog` (in the right group and position, with a u
 
 Every tweak and every tool is a `LibraryEntry` with one main place, optional extra places and tags. All lists (a category, All tweaks, Pending, Applied, Favorites, an app's page) are the same page over the same entries, so nothing is defined twice.
 
-- **Taxonomy** (`Library/Taxonomy.cs`): the categories and subcategories, as paths such as `performance/cpu/scheduling`. Titles, icons and descriptions are written once, here.
+- **Taxonomy** (`Library/Taxonomy.cs`): the categories and subcategories, as paths such as `performance/gpu/driver`. Titles, icons and descriptions are written once, here.
 - **Tools** (`Library/ToolCatalog.cs`): Amethyst's own pages, Windows Settings pages and Windows tools, for work that isn't an on/off switch. Windows tools are started by their full path in System32.
 - **Categorizer** (`Library/Categorizer.cs`): reads a tweak's id, text, registry paths and services, and works out place, tags and a confidence. A definition's own `place` wins. Below the threshold a tweak goes to **Unsorted**, which the app only shows when something is in it. A test fails while a shipped tweak is unsorted, or sits somewhere the categorizer clearly disagrees with.
 - **Duplicates**: the catalog refuses repeated ids, repeated names and two offered tweaks that write the same registry value.
@@ -84,15 +84,15 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 |---|---|
 | Windows Optimization | Tweaks › All tweaks, and each category |
 | Network Optimization | Tweaks › Network |
-| GPU and Drivers, BIOS Settings | Tweaks › Performance |
+| GPU and Drivers, BIOS Settings | Tweaks › Hardware |
 | Services | Tweaks › Services |
 | Startup Apps | Tweaks › System |
 | Power Plans | Tweaks › Power |
 | Playbooks and Apps | Playbooks, and Tweaks › Apps |
 | Backups and Rollback | Backups and History |
 | Profile *Recommended* (`recommended`) | *Amethyst Default* |
-| Profile *Gaming* (`gaming`) | *Amethyst Competitive* |
-| Profile *Low Background Activity* (`low-background`) | *Amethyst Minimal Idle* |
+| Profile *Gaming* (`gaming`) | *Amethyst Gaming* (*Amethyst Competitive* in 0.6 and 0.7) |
+| Profile *Low Background Activity* (`low-background`) | *Amethyst Low Background* (*Amethyst Minimal Idle* in 0.6 and 0.7) |
 
 ## How a tweak is applied
 

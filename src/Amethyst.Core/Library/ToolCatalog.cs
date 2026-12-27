@@ -34,14 +34,14 @@ public static class ToolCatalog
         Settings("explorer-options", "Folder options", "Explorer's own options: single click, hidden files, thumbnails and privacy.", "control.exe", "system/explorer", ["Appearance"], "folders"),
         Settings("taskbar", "Taskbar settings", "Taskbar items, tray icons, alignment and hiding.", "ms-settings:taskbar", "system/taskbar", ["Appearance"]),
         Settings("start-menu", "Start menu settings", "Layout, recent items and recommendations in Start.", "ms-settings:personalization-start", "system/taskbar", ["Appearance"]),
-        Settings("colors", "Colors and transparency", "Light or dark mode, accent color and transparency.", "ms-settings:colors", "system/taskbar", ["Appearance"]),
+        Settings("colors", "Colors and transparency", "Light or dark mode, accent color and transparency.", "ms-settings:colors", "system/appearance", ["Appearance"]),
         Settings("notifications", "Notifications and Do not disturb", "Which apps may notify you, and when Windows stays quiet.", "ms-settings:notifications", "system/notifications", ["Notifications"], also: ["gaming/windows"]),
-        Settings("search-windows", "Searching Windows", "Which folders are indexed, and whether the indexer respects power mode.", "ms-settings:cortana-windowssearch", "system/search", ["Search", "Background"], also: ["performance/background"]),
+        Settings("search-windows", "Searching Windows", "Which folders are indexed, and whether the indexer respects power mode.", "ms-settings:cortana-windowssearch", "system/search", ["Search", "Background"]),
         Settings("search-permissions", "Search permissions", "SafeSearch, cloud content and search history.", "ms-settings:search-permissions", "system/search", ["Search", "Privacy"], also: ["privacy/activity"]),
         Settings("windows-update", "Windows Update", "Check for updates, pause them and see what was installed.", "ms-settings:windowsupdate", "system/updates", ["Updates"], also: ["repair/update"]),
-        Page("startup-apps", "Startup Apps", "Turn programs that start at sign-in on or off, the way Task Manager does.", "startup", "system/startup", ["Startup", "Background"], also: ["cleanup/startup", "performance/background"]),
+        Page("startup-apps", "Startup Apps", "Turn programs that start at sign-in on or off, the way Task Manager does.", "startup", "system/startup", ["Startup", "Background"], also: ["cleanup/startup"]),
         Settings("startup-store-apps", "Store app startup", "Startup switches for Store apps, which manage their own.", "ms-settings:startupapps", "system/startup", ["Startup", "Background"], also: ["cleanup/startup"]),
-        Page("processes", "Running processes", "What is running now, with its memory and processor use.", "processes", "system/background", ["Background", "CPU", "RAM", "Diagnostics"], also: ["performance/background"]),
+        Page("processes", "Running processes", "What is running now, with its memory and processor use.", "processes", "system/background", ["Background", "CPU", "RAM", "Diagnostics"]),
         Settings("default-apps", "Default apps", "Which app opens each file type and link.", "ms-settings:defaultapps", "system/configuration", ["Browser"]),
         Settings("multitasking", "Multitasking", "Snap layouts, Alt+Tab contents and virtual desktops.", "ms-settings:multitasking", "system/configuration", ["Appearance"]),
         WinTool("system-properties", "System Properties", "Computer name, performance options, System Protection and environment variables.", "SystemPropertiesAdvanced.exe", "system/configuration", ["Advanced"]),
@@ -50,14 +50,13 @@ public static class ToolCatalog
         WinTool("registry-editor", "Registry Editor", "Windows' settings database. A wrong change can stop Windows from working; export a key before editing it.", "regedt32.exe", "system/configuration", ["Advanced"]),
         Page("update-status", "Windows Update status", "Last check and installation, failed updates with what their error means, and pending restarts.", "winupdate", "system/updates", ["Updates", "Diagnostics"], also: ["repair/update"]),
 
-        // ---- Performance
-        WinTool("performance-options", "Processor scheduling", "Windows' choice between programs and background services, in Performance Options > Advanced. \"Programs\" is right for a PC you sit at.", "SystemPropertiesPerformance.exe", "performance/cpu/scheduling", ["CPU"], also: ["gaming/scheduling"]),
-        WinTool("visual-effects", "Visual effects", "Every Windows animation and shadow, one by one.", "SystemPropertiesPerformance.exe", "performance/interface", ["Appearance"]),
+        // ---- Graphics and hardware
+        WinTool("visual-effects", "Visual effects", "Every Windows animation and shadow, one by one.", "SystemPropertiesPerformance.exe", "system/appearance", ["Appearance"]),
         Page("bios-cpu", "BIOS processor settings", "Core, boost and C-state settings live in firmware. Read, back up and change them through AMI's SCEWIN.", "bios", "performance/cpu/core", ["CPU", "Motherboard", "Advanced"], also: ["performance/memory"]),
         Page("processor-limits", "Processor limits", "Minimum and maximum processor state for the active power plan.", "power", "power/cpu", ["CPU", "Power saving"], also: ["performance/cpu/power-states"]),
         Page("monitor-cpu", "Processor use", "Live processor use while the page is open.", "monitor", "performance/cpu/diagnostics", ["CPU", "Diagnostics"]),
-        Settings("graphics-settings", "Graphics settings", "Per-app GPU choice, hardware-accelerated GPU scheduling, variable refresh rate and optimizations for windowed games.", "ms-settings:display-advancedgraphics", "performance/gpu/graphics", ["GPU", "Gaming", "FPS", "Latency"], also: ["gaming/graphics", "gaming/fullscreen", "gaming/per-game"]),
-        Page("nvidia-profiles", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", "nvidia", "performance/gpu/driver", ["GPU", "NVIDIA", "Gaming", "FPS", "Latency"], also: ["gaming/profiles", "gaming/per-game"], requires: "nvidia"),
+        Settings("graphics-settings", "Graphics settings", "Per-app GPU choice, hardware-accelerated GPU scheduling, variable refresh rate and optimizations for windowed games.", "ms-settings:display-advancedgraphics", "performance/gpu/graphics", ["GPU", "Gaming"], also: ["gaming/graphics", "gaming/per-game"]),
+        Page("nvidia-profiles", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", "nvidia", "performance/gpu/driver", ["GPU", "NVIDIA", "Gaming"], also: ["gaming/profiles", "gaming/per-game"], requires: "nvidia"),
         Page("driver-debloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", "gpudebloat", "performance/gpu/driver", ["GPU", "NVIDIA", "AMD", "Background"]),
         Page("monitor-gpu", "GPU and video memory use", "Live GPU and video memory use while the page is open.", "monitor", "performance/gpu/diagnostics", ["GPU", "Diagnostics"]),
         WinTool("dxdiag", "DirectX Diagnostic Tool", "Display, driver and DirectX details, and a report you can save.", "dxdiag.exe", "performance/gpu/diagnostics", ["GPU", "Audio", "Diagnostics"]),
@@ -70,17 +69,17 @@ public static class ToolCatalog
         WinTool("task-manager", "Task Manager", "Processes, performance and startup apps, and the place to end a program.", "taskmgr.exe", "performance/cpu/diagnostics", ["CPU", "RAM"]),
 
         // ---- Gaming
-        Settings("game-mode", "Game Mode", "Windows' own switch. It is on by default and best left on.", "ms-settings:gaming-gamemode", "gaming/windows", ["Gaming", "FPS"]),
+        Settings("game-mode", "Game Mode", "Windows' own switch. It is on by default and best left on.", "ms-settings:gaming-gamemode", "gaming/windows", ["Gaming"]),
         Settings("game-bar", "Game Bar", "Whether the controller's Xbox button opens Game Bar.", "ms-settings:gaming-gamebar", "gaming/windows", ["Gaming", "Controller"]),
-        Settings("captures", "Captures (Game DVR)", "Background recording, clip length and quality. Recording in the background is off by default.", "ms-settings:gaming-gamedvr", "gaming/capture", ["Gaming", "FPS", "Background"]),
+        Settings("captures", "Captures (Game DVR)", "Background recording, clip length and quality. Recording in the background is off by default.", "ms-settings:gaming-gamedvr", "gaming/capture", ["Gaming", "Background"]),
         Settings("mouse", "Mouse settings", "Pointer speed, primary button and scrolling.", "ms-settings:mousetouchpad", "devices/hid", ["Mouse"], also: ["gaming/input"]),
-        Page("tweak-profiles", "Amethyst profiles", "Reviewed sets of tweaks, including Amethyst Competitive.", "profiles", "gaming/profiles", ["Gaming"]),
+        Page("tweak-profiles", "Amethyst profiles", "Reviewed sets of tweaks, including one for fewer interruptions in games.", "profiles", "gaming/profiles", ["Gaming"]),
 
         // ---- Network
-        Page("net-profiles", "Network Profiles", "Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom, previewed against this PC.", "netprofiles", "network/profiles", ["Ethernet", "Wi-Fi", "Latency", "Gaming"], also: ["gaming/profiles"]),
-        Page("net-adapter", "Network Adapter", "RSS, RSC, interrupt moderation, offloads, buffers and power management.", "netadapter", "network/adapter", ["Ethernet", "Wi-Fi", "Latency", "Power saving"], also: ["devices/network"]),
+        Page("net-profiles", "Network Profiles", "Driver defaults, Maximum Stability or your own saved settings, previewed against this PC.", "netprofiles", "network/profiles", ["Ethernet", "Wi-Fi"]),
+        Page("net-adapter", "Network Adapter", "RSS, RSC, interrupt moderation, offloads, buffers and power management.", "netadapter", "network/adapter", ["Ethernet", "Wi-Fi", "Power saving"], also: ["devices/network"]),
         Page("net-advanced", "Advanced adapter properties", "Every advanced property your network drivers expose.", "netadvanced", "network/adapter", ["Ethernet", "Wi-Fi", "Advanced"]),
-        Page("net-tcp", "TCP/IP", "Auto-tuning, ECN, congestion control, RSS/RSC, MTU, IPv4 and IPv6.", "nettcp", "network/tcpip", ["Ethernet", "Wi-Fi", "Latency"]),
+        Page("net-tcp", "TCP/IP", "See TCP settings and put back Windows' defaults, check the MTU, and IPv4 and IPv6.", "nettcp", "network/tcpip", ["Ethernet", "Wi-Fi"]),
         Page("net-dns", "DNS", "DNS servers per adapter, presets, the DNS cache and resolver comparison.", "netdns", "network/dns", ["Ethernet", "Wi-Fi", "Privacy"]),
         Page("net-ethernet", "Ethernet", "Speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet.", "netethernet", "network/ethernet", ["Ethernet"]),
         Page("net-wifi", "Wi-Fi", "Signal, channel, band and wireless adapter settings.", "netwifi", "network/wifi", ["Wi-Fi"]),
@@ -90,7 +89,7 @@ public static class ToolCatalog
         Page("net-recovery", "Network reset and recovery", "Undo network changes, renew DHCP, restart an adapter, or reset Winsock and TCP/IP.", "netrecovery", "network/repair", ["Ethernet", "Wi-Fi", "Repair"], also: ["repair/network"]),
 
         // ---- Services
-        Page("services-windows", "Windows services", "Search every service, see what depends on it, and change how it starts. Security services are locked.", "services", "services/windows", ["Service", "Background"], also: ["performance/background"]),
+        Page("services-windows", "Windows services", "Search every service, see what depends on it, and change how it starts. Security services are locked.", "services", "services/windows", ["Service", "Background"]),
         Page("services-application", "Application services", "Services that programs other than Windows installed: updaters, launchers and helpers.", "services", "services/application", ["Service", "Background"], args: "thirdParty"),
         Page("services-hardware", "Hardware-related services", "Services for Bluetooth, audio, printing, Wi-Fi and hardware makers' software.", "services", "services/hardware", ["Service", "Bluetooth", "Audio", "GPU"], args: "hardware"),
         WinTool("services-console", "Services console", "Windows' own services window, for stopping, starting and recovery options.", "services.msc", "services/windows", ["Service", "Advanced"]),
@@ -115,9 +114,9 @@ public static class ToolCatalog
         Settings("privacy-microphone", "Microphone access", "Which apps may use the microphone.", "ms-settings:privacy-microphone", "privacy/permissions", ["Privacy", "Audio"]),
 
         // ---- Power
-        Page("power-plans", "Power Plans", "Switch plans, add Ultimate Performance and set processor limits.", "power", "power/plans", ["CPU", "Power saving"]),
+        Page("power-plans", "Power Plans", "Switch or delete plans and set processor limits.", "power", "power/plans", ["CPU", "Power saving"]),
         Settings("sleep", "Screen and sleep", "When the screen turns off and the PC sleeps.", "ms-settings:powersleep", "power/sleep", ["Power saving", "Laptop"]),
-        WinTool("usb-power", "USB selective suspend", "Lets Windows power down idle USB devices. In the window that opens: USB settings.", "control.exe", "power/usb", ["USB", "Power saving", "Latency"], "powercfg.cpl,,3", also: ["devices/usb"]),
+        WinTool("usb-power", "USB selective suspend", "Lets Windows power down idle USB devices. In the window that opens: USB settings.", "control.exe", "power/usb", ["USB", "Power saving"], "powercfg.cpl,,3", also: ["devices/usb"]),
         WinTool("pcie-power", "PCIe link state power management", "Power saving for PCI Express devices. In the window that opens: PCI Express.", "control.exe", "power/pcie", ["GPU", "SSD", "Power saving"], "powercfg.cpl,,3"),
 
         // ---- Devices

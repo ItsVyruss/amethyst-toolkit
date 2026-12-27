@@ -47,6 +47,25 @@ public static class NetValues
     public static readonly string[] OnOff = ["Enabled", "Disabled"];
     public static readonly string[] Categories = ["Private", "Public"];
 
+    /// <summary>
+    /// Windows' defaults for the system-wide TCP settings. The TCP/IP page offers only these: other values don't help
+    /// normal connections, so the page is for putting back what another tool changed.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> TcpDefaults = new Dictionary<string, string>
+    {
+        ["autotuning"] = "Normal", ["ecn"] = "Disabled", ["congestion"] = "CUBIC", ["rss"] = "Enabled", ["rsc"] = "Enabled",
+    };
+
+    /// <summary>What the TCP/IP page offers for a system-wide setting: the value it has now and Windows' default.</summary>
+    public static List<(string Value, string Label)> TcpChoices(string key, string? current)
+    {
+        var fallback = TcpDefaults[key];
+        static string Label(string v) => v == "HighlyRestricted" ? "Highly restricted" : v;
+        return current == null || string.Equals(current, fallback, StringComparison.OrdinalIgnoreCase)
+            ? [(fallback, $"{Label(fallback)} (default)")]
+            : [(current, $"{Label(current)} (now)"), (fallback, $"{Label(fallback)} (default)")];
+    }
+
     /// <summary>Power Saving Mode indexes in the power plan's Wireless Adapter Settings.</summary>
     public static readonly string[] WifiPowerLabels = ["Maximum Performance", "Low Power Saving", "Medium Power Saving", "Maximum Power Saving"];
 

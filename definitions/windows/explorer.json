@@ -132,7 +132,7 @@
     {
       "id": "explorer.widgets",
       "place": "system/taskbar",
-      "also": ["performance/background"],
+      "also": ["system/background"],
       "tags": ["Background"],
       "since": "0.1.0",
       "name": "Turn off Widgets",
@@ -170,7 +170,7 @@
     },
     {
       "id": "explorer.dark-mode",
-      "place": "system/taskbar",
+      "place": "system/appearance",
       "since": "0.1.0",
       "name": "Dark mode",
       "description": "Uses the dark theme for Windows and apps.",

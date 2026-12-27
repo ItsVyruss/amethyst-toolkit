@@ -208,7 +208,6 @@
     {
       "id": "privacy.recall",
       "place": "privacy/activity",
-      "also": ["performance/background"],
       "since": "0.5.0",
       "name": "Turn off Recall snapshots",
       "description": "Stops Recall saving snapshots of your screen on Copilot+ PCs.",
@@ -227,7 +226,7 @@
     {
       "id": "privacy.background-apps",
       "place": "privacy/permissions",
-      "also": ["system/background", "performance/background"],
+      "also": ["system/background"],
       "tags": ["Background"],
       "since": "0.1.0",
       "name": "Stop Store apps running in the background",
@@ -235,7 +234,7 @@
       "impact": "Store apps such as Mail, Phone Link or Teams (new) may stop sending notifications until you open them.",
       "audit": "verified",
       "technical": "Sets the \"Let Windows apps run in the background\" policy to Force deny. It applies to Store (packaged) apps only, not to ordinary desktop programs.",
-      "effect": "Can lower background activity if you have Store apps that stay active. No effect if you don't.",
+      "effect": "Store apps you closed stop collecting and sending data in the background. No measurable effect on speed on most PCs.",
       "source": "https://learn.microsoft.com/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
       "risk": "moderate",
       "recommended": false,
@@ -246,7 +245,7 @@
     {
       "id": "privacy.diagtrack-service",
       "place": "privacy/diagnostic-data",
-      "also": ["services/windows", "performance/background"],
+      "also": ["services/windows", "system/background"],
       "tags": ["Background"],
       "since": "0.1.0",
       "name": "Disable the telemetry service",
@@ -254,10 +253,10 @@
       "impact": "Windows Insider builds and some troubleshooters rely on it. Takes effect after a restart.",
       "audit": "situational",
       "technical": "Sets the DiagTrack service to Disabled. It collects and sends diagnostic data. Microsoft supports limiting this through the diagnostic data policy rather than by disabling the service.",
-      "effect": "One background service fewer. The memory and CPU saving is small and usually not noticeable.",
+      "effect": "Privacy only: this service no longer sends anything. No noticeable effect on speed.",
       "source": "https://learn.microsoft.com/windows/privacy/configure-windows-diagnostic-data-in-your-organization",
       "risk": "moderate",
-      "recommended": true,
+      "recommended": null,
       "restart": "reboot",
       "services": [
         { "name": "DiagTrack", "startup": "disabled", "default": "automatic" }

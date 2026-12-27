@@ -46,14 +46,6 @@ public static partial class PowerService
 
     public static async Task SetActiveAsync(Guid plan) => Check(await ProcessRunner.RunAsync("powercfg.exe", $"/setactive {plan}", TimeSpan.FromSeconds(20)), "activate the plan");
 
-    public static async Task<Guid> AddUltimateAsync()
-    {
-        var r = await ProcessRunner.RunAsync("powercfg.exe", $"-duplicatescheme {UltimatePerformance}", TimeSpan.FromSeconds(20));
-        Check(r, "add the Ultimate Performance plan");
-        var m = Regex.Match(r.Output, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
-        return m.Success ? Guid.Parse(m.Value) : throw new InvalidOperationException("powercfg did not return the new plan id.");
-    }
-
     public static async Task DeleteAsync(Guid plan)
     {
         if (plan == Balanced || plan == HighPerformance || plan == PowerSaver)

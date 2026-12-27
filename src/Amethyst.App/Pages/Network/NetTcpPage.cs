@@ -5,7 +5,7 @@ using Amethyst.Core.Network;
 
 namespace Amethyst.App.Pages.Network;
 
-/// <summary>TCP/IP: auto-tuning, ECN, congestion control, system RSS/RSC, MTU (display and validation only), IPv4/IPv6 and network profile.</summary>
+/// <summary>TCP/IP: puts auto-tuning, ECN, congestion control and system RSS/RSC back to their defaults; MTU (display and validation only), IPv4/IPv6 and network profile.</summary>
 public sealed class NetTcpPage : UserControl
 {
     private readonly MainWindow _main;
@@ -18,7 +18,7 @@ public sealed class NetTcpPage : UserControl
     {
         _main = main;
         var (root, body, actions) = Layout.Page("TCP/IP",
-            "Windows' TCP/IP settings, changed only through netsh and the NetTCPIP cmdlets (no old registry tweaks). Windows' defaults are right for almost every connection; this page shows them, explains them, and lets you correct settings other tools changed.");
+            "Windows' TCP/IP settings. The defaults are right for almost every connection, so the system-wide ones can only be put back to them when another tool changed something.");
         _body = body;
         actions.Children.Add(_status);
         _discard = Layout.Button("Discard", "Ghost", (_, _) => _editor?.Discard());
@@ -60,13 +60,16 @@ public sealed class NetTcpPage : UserControl
 
         _body.Children.Add(Layout.Section("System-wide", 0));
         var global = new StackPanel();
-        static List<(string, string)> Opts(IEnumerable<string> values) => values.Select(v => (v, v == "HighlyRestricted" ? "Highly restricted" : v)).ToList();
-        global.Children.Add(_editor.Row(new NetTarget(NetSettingKind.TcpGlobal, "autotuning"), NetKnowledge.AutoTuning, Opts(NetValues.AutoTuningLevels)));
-        global.Children.Add(_editor.Row(new NetTarget(NetSettingKind.TcpGlobal, "ecn"), NetKnowledge.Ecn, Opts(NetValues.EcnValues)));
-        var providers = NetValues.CongestionProviders.Where(p => p != "BBR2" || s.Build >= 22000);
-        global.Children.Add(_editor.Row(new NetTarget(NetSettingKind.TcpGlobal, "congestion"), NetKnowledge.Congestion, Opts(providers)));
-        global.Children.Add(_editor.Row(new NetTarget(NetSettingKind.OffloadGlobal, "rss"), NetKnowledge.GlobalRss, Opts(NetValues.OnOff)));
-        global.Children.Add(_editor.Row(new NetTarget(NetSettingKind.OffloadGlobal, "rsc"), NetKnowledge.GlobalRsc, Opts(NetValues.OnOff), last: true));
+        (NetSettingKind Kind, string Key, SettingInfo Info)[] settings =
+        [
+            (NetSettingKind.TcpGlobal, "autotuning", NetKnowledge.AutoTuning), (NetSettingKind.TcpGlobal, "ecn", NetKnowledge.Ecn), (NetSettingKind.TcpGlobal, "congestion", NetKnowledge.Congestion),
+            (NetSettingKind.OffloadGlobal, "rss", NetKnowledge.GlobalRss), (NetSettingKind.OffloadGlobal, "rsc", NetKnowledge.GlobalRsc),
+        ];
+        foreach (var (kind, key, info) in settings)
+        {
+            var target = new NetTarget(kind, key);
+            global.Children.Add(_editor.Row(target, info, NetValues.TcpChoices(key, NetValues.Read(s, target)), last: key == "rsc"));
+        }
         _body.Children.Add(Layout.Panel(global));
 
         foreach (var a in s.Adapters.Where(a => a.Kind != ConnectionKind.Other || a.IsUp).OrderByDescending(a => a.IsUp))

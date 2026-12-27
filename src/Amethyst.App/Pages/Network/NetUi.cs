@@ -8,7 +8,7 @@ using Amethyst.Core.Network;
 
 namespace Amethyst.App.Pages.Network;
 
-/// <summary>Shared pieces of the Network Optimization pages: the cached snapshot, the apply flow, and setting rows.</summary>
+/// <summary>Shared pieces of the network pages: the cached snapshot, the apply flow, and setting rows.</summary>
 internal static class NetUi
 {
     private static NetworkSnapshot? _snapshot;

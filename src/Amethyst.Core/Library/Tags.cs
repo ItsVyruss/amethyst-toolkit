@@ -2,7 +2,7 @@ namespace Amethyst.Core.Library;
 
 /// <summary>
 /// The tag vocabulary. Tags cut across categories, so a setting is found by any of them while it is defined once.
-/// A tag says what a setting is about, not what it achieves: "FPS" marks settings that concern frame rates.
+/// A tag says what a setting is about, not what it achieves: "Gaming" marks settings that concern games, not ones that make them faster.
 /// </summary>
 public static class Tags
 {
@@ -11,7 +11,7 @@ public static class Tags
 
     /// <summary>What a setting is about. Shown first.</summary>
     public static IReadOnlyList<string> Topics { get; } =
-        ["Gaming", "Latency", "FPS", "Privacy", "Appearance", "Notifications", "Background", "Startup", "Security", "Disk space", "Power saving", "Browser", "Updates", "Search", "Repair", "Diagnostics", "Virtualization", "Service"];
+        ["Gaming", "Latency", "Privacy", "Appearance", "Notifications", "Background", "Startup", "Security", "Disk space", "Power saving", "Browser", "Updates", "Search", "Repair", "Diagnostics", "Virtualization", "Service"];
 
     public static IReadOnlyList<string> Hardware { get; } =
         ["CPU", "GPU", "RAM", "SSD", "HDD", "Ethernet", "Wi-Fi", "Bluetooth", "USB", "Audio", "Mouse", "Keyboard", "Controller", "Printer", "NVIDIA", "AMD", "Laptop", "Motherboard"];

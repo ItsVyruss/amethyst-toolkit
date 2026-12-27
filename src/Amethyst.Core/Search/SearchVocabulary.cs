@@ -9,8 +9,8 @@ public static class SearchVocabulary
     private static readonly Dictionary<string, string[]> Related = new()
     {
         ["ping"] = ["latency", "network diagnostics", "packet loss"],
-        ["lag"] = ["latency", "responsiveness"],
-        ["latency"] = ["responsiveness", "jitter"],
+        ["lag"] = ["latency"],
+        ["latency"] = ["jitter"],
         ["internet"] = ["network", "dns"],
         ["wifi"] = ["wi-fi", "wireless"],
         ["wireless"] = ["wi-fi"],
@@ -24,10 +24,10 @@ public static class SearchVocabulary
         ["processor"] = ["cpu"],
         ["gpu"] = ["graphics", "nvidia", "amd"],
         ["graphics"] = ["gpu"],
-        ["fps"] = ["frame rate", "gaming", "game"],
+        ["fps"] = ["gaming", "game", "graphics"],
         ["game"] = ["gaming"],
         ["games"] = ["gaming", "game"],
-        ["stutter"] = ["latency", "gaming", "background"],
+        ["stutter"] = ["monitor", "latency"],
         ["mouse"] = ["pointer"],
         ["accel"] = ["mouse acceleration"],
         ["startup"] = ["sign-in", "scheduled tasks", "task scheduler"],

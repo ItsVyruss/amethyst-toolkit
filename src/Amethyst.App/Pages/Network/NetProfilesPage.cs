@@ -18,7 +18,7 @@ public sealed class NetProfilesPage : UserControl
         var (root, body, actions) = Layout.Page("Network Profiles",
             "A profile is a set of intentions, matched against what your adapters and this Windows version actually support. Preview shows every change, from what to what, before anything is applied, and everything can be undone.");
         actions.Children.Add(_status);
-        body.Children.Add(Layout.Notice("No profile turns off offloads or interrupt moderation, forces a link speed, disables IPv6 or changes DNS. Measure on the Latency page before and after: profiles remove known causes of trouble, they can't make a connection faster than it is.", Tone.Neutral));
+        body.Children.Add(Layout.Notice("No profile turns off offloads or interrupt moderation, forces a link speed, disables IPv6 or changes DNS. Profiles put settings back or work around link drops; they don't make a working connection faster.", Tone.Neutral));
         body.Children.Add(_cards);
         body.Children.Add(_preview);
         Content = root;

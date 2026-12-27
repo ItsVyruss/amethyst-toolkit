@@ -23,7 +23,7 @@ public class ProfileAndBackupTests
     {
         var catalog = DefinitionCatalog.LoadEmbedded();
         var profiles = TweakProfiles.BuiltIn(catalog);
-        Assert.Equal(["windows-default", "recommended", "gaming", "low-background", "max-performance", "productivity"], profiles.Select(p => p.Id));
+        Assert.Equal(["windows-default", "recommended", "gaming", "low-background", "productivity"], profiles.Select(p => p.Id));
         foreach (var p in profiles)
             foreach (var id in p.Tweaks)
             {

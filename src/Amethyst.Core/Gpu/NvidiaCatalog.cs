@@ -272,15 +272,12 @@ public static class NvidiaCatalog
         {
             Id = "nv.setting.telemetry", Vendor = V, Kind = ComponentKind.Setting, Category = ComponentCategory.Background,
             Name = "NVIDIA telemetry opt-out",
-            Description = "Opt-out values NVIDIA's drivers and Control Panel read for telemetry consent.",
-            Consequence = "Nothing you'd notice. Newer drivers may ignore some of these values.",
+            Description = "The telemetry choice stored by NVIDIA Control Panel, set to opt out.",
+            Consequence = "Nothing you'd notice.",
             Method = RemovalMethod.RegistrySetting, Preset = PresetLevel.Recommended,
             Settings =
             [
                 (@"HKLM\SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client", "OptInOrOutPreference", 0),
-                (@"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS", "EnableRID44231", 0),
-                (@"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS", "EnableRID64640", 0),
-                (@"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS", "EnableRID66610", 0),
             ],
         },
         new()

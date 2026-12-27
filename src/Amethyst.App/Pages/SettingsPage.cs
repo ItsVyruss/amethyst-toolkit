@@ -293,7 +293,7 @@ public sealed class AboutPage : UserControl
 {
     public AboutPage(MainWindow main)
     {
-        var (root, body, actions) = Layout.Page("About", "A free, open-source Windows optimization utility from Amethyst OC. Open it, make the changes you want, close it.");
+        var (root, body, actions) = Layout.Page("About", "A free, open-source Windows settings, maintenance and repair utility from Amethyst OC. Open it, make the changes you want, close it.");
         actions.Children.Add(Layout.Button("GitHub", "Secondary", (_, _) => Native.Open("https://github.com/" + AppInfo.Repository), icon: "\uE71B"));
         actions.Children.Add(Layout.Button("amethystoc.net", "Secondary", (_, _) => Native.Open(AppInfo.Website), icon: "\uE774"));
         Content = root;

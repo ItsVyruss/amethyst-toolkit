@@ -60,10 +60,11 @@ public class SearchTests
     [InlineData("RAM", "tool:monitor-memory", "tool:memory-diagnostic")]
     [InlineData("startup", "startup", "tool:startup-apps")]
     [InlineData("startup", "tool:task-scheduler", "tool:startup-store-apps")]
-    [InlineData("game fps", "gaming.hags", "tool:graphics-settings")]
+    [InlineData("game fps", "tool:graphics-settings", "tool:captures")]
+    [InlineData("hags", "tool:graphics-settings", "tool:graphics-settings")]
     [InlineData("USB", "tool:usb-power", "system.autorun")]
     [InlineData("VBS", "features", "tool:feature-state")]
-    [InlineData("HwSchMode", "gaming.hags", "gaming.hags")]
+    [InlineData("MenuShowDelay", "performance.menu-delay", "performance.menu-delay")]
     [InlineData("AllowTelemetry", "privacy.diagnostic-data", "privacy.diagnostic-data")]
     [InlineData("telemetry", "privacy.diagnostic-data", "privacy.diagtrack-service")]
     [InlineData("windows 11 taskbar", "explorer.widgets", "explorer.taskbar-left")]
@@ -106,7 +107,7 @@ public class SearchTests
 
     [Fact]
     public void Tweak_results_say_where_the_tweak_lives() =>
-        Assert.Equal("Gaming › HAGS and VRR", LibrarySearch.Entries().Single(e => e.ItemId == "gaming.hags").Category);
+        Assert.Equal("Gaming › Mouse and keyboard", LibrarySearch.Entries().Single(e => e.ItemId == "gaming.mouse-acceleration").Category);
 
     [Fact]
     public void Retired_tweaks_are_not_offered_by_search()

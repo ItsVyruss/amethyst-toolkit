@@ -1,4 +1,4 @@
-# Network Optimization
+# Network
 
 The **Network** group of the sidebar configures and measures the PC's network. It follows three rules:
 
@@ -8,14 +8,14 @@ The **Network** group of the sidebar configures and measures the PC's network. I
 
 ## Pages
 
-The settings pages are tabs under **Network Optimization**. The three measuring pages (Diagnostics, Latency, Stability) are under **Diagnostics**. Each page's header links to related pages. See [ARCHITECTURE.md](ARCHITECTURE.md#navigation).
+The settings pages are tabs under **Tweaks › Network**. The three measuring pages (Diagnostics, Latency, Stability) are under **Diagnostics**. Each page's header links to related pages. See [ARCHITECTURE.md](ARCHITECTURE.md#navigation).
 
 | Page | What it does |
 |---|---|
 | Network Diagnostics | Shows each adapter's model, driver version and date, MAC, link speed, connection type, IPv4/IPv6 addresses, gateway, DNS, Wi-Fi signal, network profile and error counters, plus the system TCP settings. **Run diagnostics** tests the gateway, external connectivity (ping and HTTPS), DNS (Windows' resolver, the configured servers and public resolvers), web access (Windows' own connectivity check), packet loss and latency consistency. It then says whether a problem lies with the adapter, the router, DNS or upstream. Also pings a host and looks up names and addresses, only when you ask. |
 | Latency and Responsiveness | Baseline latency to the router and three public resolvers (average, min, max, jitter, loss), and latency under load (bufferbloat grade). |
 | Network Stability | Per-adapter checks: packet errors and discards, forced link speed, a slow link on a gigabit adapter, EEE/green Ethernet, Windows power-off, DHCP lease, static IP, Wi-Fi power saving and roaming. Also shows disconnect counts from the event logs (7 days) and runs a DNS reliability test. |
-| Network Profiles | Balanced, Low Latency, Maximum Throughput, Maximum Stability and Custom. You always see a preview of each change (from → to) and of anything skipped before it's applied. |
+| Network Profiles | Balanced, Maximum Stability and Custom. You always see a preview of each change (from → to) and of anything skipped before it's applied. |
 | DNS | Current servers per adapter. Set Cloudflare, Google, Quad9 or OpenDNS (IPv4, optionally IPv6), custom servers, or automatic. **Restore previous**, show or flush the cache, test resolution and compare resolvers. |
 | TCP/IP | Receive-window auto-tuning, ECN, congestion provider, system RSS/RSC, the IPv4/IPv6 configuration of each adapter, IPv6 binding, network profile (Private/Public), and an MTU check. |
 | Network Adapter | Settings that wired and wireless adapters share: RSS, RSS queues, RSC, interrupt moderation, checksum offload, LSO, receive/transmit buffers, selective suspend, packet coalescing, ARP/NS offload, wake-on-LAN, and "Allow the computer to turn off this device". |
@@ -76,31 +76,31 @@ Profiles are lists of intents, resolved for each adapter against what its driver
 
 If nothing fits, the setting is skipped and the reason appears in the preview.
 
-| | Balanced | Low Latency | Max Throughput | Max Stability |
-|---|---|---|---|---|
-| RSS | on | on | on | on |
-| RSS queues | default | – | max | – |
-| RSC | default | – | on | default |
-| Interrupt moderation | default | – (kept) | on | on |
-| Checksum offload | Rx & Tx | Rx & Tx | Rx & Tx | Rx & Tx |
-| LSO | default | – | on | default |
-| Receive buffers | default | – | max | max |
-| Transmit buffers | default | – | max | – |
-| Selective suspend (USB) | default | off | – | off |
-| Speed & duplex | Auto | – | – | Auto |
-| Flow control | default | – | – | default |
-| EEE / green Ethernet / power saving | default | off | – | off |
-| Intel ULP | default | – | – | off |
-| Intel SIPS | default | off | – | off |
-| Wi-Fi roaming aggressiveness | default | medium-low | – | – |
-| Wi-Fi MIMO power save | default | No SMPS | No SMPS | No SMPS |
-| Wi-Fi power saving (plugged in) | – | Max performance | Max performance | Max performance |
-| Allow Windows to turn the adapter off | – | not allowed | – | not allowed |
-| Auto-tuning | Normal | Normal | Normal | Normal |
-| Congestion provider | CUBIC | – | – | – |
-| System RSS / RSC | on / on | on / – | on / on | on / on |
+| | Balanced | Max Stability |
+|---|---|---|
+| RSS | on | on |
+| RSS queues | default | – |
+| RSC | default | default |
+| Interrupt moderation | default | on |
+| Checksum offload | Rx & Tx | Rx & Tx |
+| LSO | default | default |
+| Receive buffers | default | max |
+| Transmit buffers | default | – |
+| Selective suspend (USB) | default | off |
+| Speed & duplex | Auto | Auto |
+| Flow control | default | default |
+| EEE / green Ethernet / power saving | default | off |
+| Intel ULP | default | off |
+| Intel SIPS | default | off |
+| Wi-Fi roaming aggressiveness | default | – |
+| Wi-Fi MIMO power save | default | No SMPS |
+| Wi-Fi power saving (plugged in) | – | Max performance |
+| Allow Windows to turn the adapter off | – | not allowed |
+| Auto-tuning | Normal | Normal |
+| Congestion provider | CUBIC | – |
+| System RSS / RSC | on / on | on / on |
 
-"–" means left alone. No profile:
+"–" means left alone. The Low Latency and Maximum Throughput presets were removed: the part that fixes a real problem (power saving that drops the link or causes Wi-Fi spikes) is in Maximum Stability, and the rest made no measurable difference on a working connection. No profile:
 
 - disables offloads or interrupt moderation
 - forces a link speed
@@ -111,7 +111,9 @@ If nothing fits, the setting is skipped and the reason appears in the preview.
 
 Unit tests check this for every profile.
 
-**Custom** saves the current value of every known performance-related setting (adapter properties with notes, the TCP globals, and the plan's wireless power saving) to `network/custom-profile.json`. You can apply them again later, for example after a driver update resets the adapter, and export or import them as a file. An imported file may only hold those kinds of setting, and its values are checked against this PC's driver in the preview and again before writing. Values are matched to the adapter by GUID. If the GUID changed, the adapter is matched by model instead. DNS, IPv6 and the network profile aren't saved, because they belong to a particular network rather than to a tuning.
+**Custom** saves the current value of every known setting that matters while the PC is awake (adapter properties with notes, the TCP globals, and the plan's wireless power saving) to `network/custom-profile.json`. You can apply them again later, for example after a driver update resets the adapter, and export or import them as a file. An imported file may only hold those kinds of setting, and its values are checked against this PC's driver in the preview and again before writing. Values are matched to the adapter by GUID. If the GUID changed, the adapter is matched by model instead. DNS, IPv6 and the network profile aren't saved, because they belong to a particular network rather than to a tuning.
+
+**System-wide TCP settings** (auto-tuning, ECN, congestion provider, RSS, RSC) can only be put back to Windows' defaults on the TCP/IP page: Normal, Disabled, CUBIC, Enabled, Enabled. The other values don't help normal connections. The worker still accepts them, so undoing an earlier change or applying a saved Custom profile restores exactly what was there.
 
 ## Evidence for each setting
 

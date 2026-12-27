@@ -110,7 +110,7 @@
       "effect": "Privacy only. It is off unless you turned it on.",
       "source": "https://github.com/brave/brave-core/tree/master/components/policy/resources/templates/policy_definitions/BraveSoftware",
       "risk": "safe",
-      "recommended": true,
+      "recommended": null,
       "restart": "app",
       "registry": [
         {

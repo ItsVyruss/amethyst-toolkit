@@ -1,11 +1,11 @@
 # Amethyst Toolkit
 
-A free, open-source Windows optimization utility from [Amethyst OC](https://amethystoc.net).
+A free, open-source Windows settings, maintenance and repair utility from [Amethyst OC](https://amethystoc.net).
 Open it, make the changes you want, close it. Nothing keeps running in the background.
 
-- **Tweaks**: every setting in one library with 12 categories: system, performance, gaming, network, services, cleanup, privacy, power, devices, Windows features, repair and apps. Filter, sort, star or group settings into your own collections.
-- **Windows optimization**: privacy, performance, gaming, Explorer, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired.
-- **Network**: DNS, TCP/IP and adapter settings, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
+- **Tweaks**: every setting in one library with 12 categories: system, hardware, gaming, network, services, cleanup, privacy, power, devices, Windows features, repair and apps. Filter, sort, star or group settings into your own collections.
+- **Windows settings**: privacy, Explorer, taskbar, input, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired. None of them is sold as a speed boost: tuning Windows for performance is what playbooks are for.
+- **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards.
@@ -72,6 +72,7 @@ docs/               Architecture and contributor guides.
 
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
+- [Placebo audit](docs/PLACEBO_AUDIT.md): what was removed or kept across the app, and why
 - [Tweak audit](docs/TWEAK_AUDIT.md): the evidence behind each tweak, and what was retired
 - [Adding tweaks](docs/ADDING_TWEAKS.md)
 - [Adding app modules](docs/ADDING_APP_MODULES.md)

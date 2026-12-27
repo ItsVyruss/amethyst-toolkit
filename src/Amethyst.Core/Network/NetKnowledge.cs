@@ -18,7 +18,8 @@ public enum Evidence
     NoPerformanceEffect,
 }
 
-public enum NetProfile { Balanced, LowLatency, MaxThroughput, MaxStability, Custom }
+/// <summary>What a network profile can be: the defaults, the settings that avoid link drops, or values the user saved.</summary>
+public enum NetProfile { Balanced, MaxStability, Custom }
 
 /// <summary>
 /// What Amethyst knows about one setting: what it changes, what it helps, the downsides, the hardware it needs and
@@ -42,16 +43,12 @@ public sealed record SettingInfo(
     string[] Keywords,
     string[] DisplayNames,
     string? Balanced = null,
-    string? LowLatency = null,
-    string? MaxThroughput = null,
     string? MaxStability = null,
     string? Warning = null)
 {
     public string? Intent(NetProfile profile) => profile switch
     {
         NetProfile.Balanced => Balanced,
-        NetProfile.LowLatency => LowLatency,
-        NetProfile.MaxThroughput => MaxThroughput,
         NetProfile.MaxStability => MaxStability,
         _ => null,
     };
@@ -82,28 +79,28 @@ public static class NetKnowledge
             "Practically none on multi-core PCs.",
             "An adapter with more than one receive queue and a multi-core CPU.",
             Evidence.Measurable, ["*RSS"], ["Receive Side Scaling"],
-            Balanced: "value:1", LowLatency: "value:1", MaxThroughput: "value:1", MaxStability: "value:1"),
+            Balanced: "value:1", MaxStability: "value:1"),
         new("rssQueues", "RSS queues", AdapterScope.Any, GroupOffload,
             "How many hardware receive queues (and so CPU cores) RSS may use.",
             "Very high packet rates, multi-gigabit links.",
             "Slightly more memory and interrupts. Below about 1 Gbps more queues make no difference.",
             "Adapters with RSS. Desktop adapters typically allow 1 to 8 queues.",
             Evidence.Situational, ["*NumRssQueues"], ["RSS Queues", "Number of RSS"],
-            Balanced: "default", MaxThroughput: "max"),
+            Balanced: "default"),
         new("rsc", "Receive Segment Coalescing (RSC)", AdapterScope.Any, GroupOffload,
             "Lets the adapter merge consecutive received TCP segments into one larger segment before Windows processes it.",
             "CPU use during large downloads.",
             "Adds a very small amount of batching. Windows turns it off by itself where it can't work (some VPN and virtual-switch setups).",
             "Adapters with RSC support (most Intel and Realtek 2.5 GbE and newer).",
             Evidence.Minimal, ["*RscIPv4", "*RscIPv6"], ["Recv Segment Coalescing", "Receive Segment Coalescing"],
-            Balanced: "default", MaxThroughput: "value:1", MaxStability: "default"),
+            Balanced: "default", MaxStability: "default"),
         new("interruptModeration", "Interrupt moderation", AdapterScope.Any, GroupOffload,
             "Groups several received packets into one interrupt instead of interrupting the CPU for every packet.",
             "Lower CPU and DPC load and higher throughput, especially at high packet rates.",
             "Can delay a packet by tens of microseconds. Turning it off raises CPU and DPC load under heavy traffic and can cause dropped packets, which costs far more than it saves.",
             "All modern wired and most wireless adapters.",
             Evidence.Minimal, ["*InterruptModeration"], ["Interrupt Moderation"],
-            Balanced: "default", MaxThroughput: "value:1", MaxStability: "value:1",
+            Balanced: "default", MaxStability: "value:1",
             Warning: "Turning interrupt moderation off is not recommended for general use. Online-game latency is measured in milliseconds; this saves microseconds and can raise CPU load and packet drops. No Amethyst profile turns it off."),
         new("interruptRate", "Interrupt moderation rate", AdapterScope.Any, GroupOffload,
             "How aggressively interrupts are grouped (Intel adapters). Adaptive lets the driver decide by traffic.",
@@ -120,7 +117,7 @@ public static class NetKnowledge
             Evidence.Measurable,
             ["*IPChecksumOffloadIPv4", "*TCPChecksumOffloadIPv4", "*TCPChecksumOffloadIPv6", "*UDPChecksumOffloadIPv4", "*UDPChecksumOffloadIPv6", "*TCPUDPChecksumOffloadIPv4", "*TCPUDPChecksumOffloadIPv6"],
             ["Checksum Offload"],
-            Balanced: "value:3;default", LowLatency: "value:3;default", MaxThroughput: "value:3;default", MaxStability: "value:3;default",
+            Balanced: "value:3;default", MaxStability: "value:3;default",
             Warning: "Turning checksum offload off moves work to the CPU and does not lower latency."),
         new("lso", "Large Send Offload (LSO)", AdapterScope.Any, GroupOffload,
             "Windows hands the adapter large blocks of outgoing data and the adapter cuts them into packets.",
@@ -128,7 +125,7 @@ public static class NetKnowledge
             "Sends in bursts. A few older drivers had upload stalls with LSO; turning it off fixes those, and otherwise just costs CPU.",
             "Every current wired adapter; some Wi-Fi adapters.",
             Evidence.Situational, ["*LsoV2IPv4", "*LsoV2IPv6", "*LsoV1IPv4"], ["Large Send Offload"],
-            Balanced: "default", MaxThroughput: "value:1", MaxStability: "default"),
+            Balanced: "default", MaxStability: "default"),
 
         // ---------- Any adapter: buffers ----------
         new("receiveBuffers", "Receive buffers", AdapterScope.Any, GroupBuffers,
@@ -137,14 +134,14 @@ public static class NetKnowledge
             "Uses a little more memory (a few MB at the maximum). Without drops, more buffers change nothing.",
             "Wired adapters; most Wi-Fi drivers don't expose it.",
             Evidence.Situational, ["*ReceiveBuffers"], ["Receive Buffers"],
-            Balanced: "default", MaxThroughput: "max", MaxStability: "max"),
+            Balanced: "default", MaxStability: "max"),
         new("transmitBuffers", "Transmit buffers", AdapterScope.Any, GroupBuffers,
             "How many packets can wait in the adapter's send queue.",
             "Sustained uploads at high speed.",
             "A little more memory. Without send-side drops, no effect.",
             "Wired adapters.",
             Evidence.Situational, ["*TransmitBuffers"], ["Transmit Buffers"],
-            Balanced: "default", MaxThroughput: "max"),
+            Balanced: "default"),
 
         // ---------- Any adapter: power ----------
         new("selectiveSuspend", "Selective suspend", AdapterScope.Any, GroupPower,
@@ -153,7 +150,7 @@ public static class NetKnowledge
             "The first packet after an idle period waits for the adapter to wake; some USB adapters drop the link.",
             "USB network adapters only.",
             Evidence.Situational, ["*SelectiveSuspend"], ["Selective Suspend"],
-            Balanced: "default", LowLatency: "value:0", MaxStability: "value:0"),
+            Balanced: "default", MaxStability: "value:0"),
         new("packetCoalescing", "Packet coalescing", AdapterScope.Any, GroupPower,
             "Holds back incoming broadcast and multicast packets briefly so the system can stay idle longer.",
             "Battery life on Modern Standby laptops.",
@@ -211,14 +208,14 @@ public static class NetKnowledge
             "Waking the link adds a few microseconds. Some adapter and switch combinations drop the link or stutter with EEE on.",
             "Wired adapters and switches that support 802.3az.",
             Evidence.Situational, ["*EEE", "EEELinkAdvertisement", "AdvancedEEE", "EEE"], ["Energy Efficient Ethernet", "Energy-Efficient Ethernet", "Advanced EEE"],
-            Balanced: "default", LowLatency: "value:0", MaxStability: "value:0"),
+            Balanced: "default", MaxStability: "value:0"),
         new("greenEthernet", "Green Ethernet / power saving mode", AdapterScope.Ethernet, GroupEnergy,
             "Vendor power saving (mainly Realtek): lowers signal power for short cables and when the link is idle.",
             "Saves a little power.",
             "Has caused link drops and slow link-up on some boards.",
             "Mainly Realtek adapters.",
             Evidence.Situational, ["EnableGreenEthernet", "GreenEthernet", "PowerSavingMode"], ["Green Ethernet", "Power Saving Mode"],
-            Balanced: "default", LowLatency: "value:0", MaxStability: "value:0"),
+            Balanced: "default", MaxStability: "value:0"),
         new("gigaLite", "Gigabit Lite", AdapterScope.Ethernet, GroupLink,
             "Allows a reduced-speed link (about 500 Mbps) over cables that only have two working pairs (Realtek).",
             "Keeps a link on damaged or 2-pair cables.",
@@ -238,7 +235,7 @@ public static class NetKnowledge
             "Can slow the first packets after an idle period.",
             "Intel adapters.",
             Evidence.Minimal, ["SipsEnabled"], ["System Idle Power Saver"],
-            Balanced: "default", LowLatency: "value:0", MaxStability: "value:0"),
+            Balanced: "default", MaxStability: "value:0"),
         new("vlanId", "VLAN ID", AdapterScope.Ethernet, GroupOther,
             "Tags all traffic with a VLAN number.",
             "Managed networks only.",
@@ -254,7 +251,7 @@ public static class NetKnowledge
             "Too low on a mesh network keeps you on a weak access point; too high causes needless roaming.",
             "Mostly Intel adapters (others call it roaming sensitivity).",
             Evidence.Situational, ["RoamAggressiveness", "RoamingAggressiveness", "RoamTrigger"], ["Roaming Aggressiveness", "Roaming Sensitivity"],
-            Balanced: "default", LowLatency: "display:medium-low|2."),
+            Balanced: "default"),
         new("preferredBand", "Preferred band", AdapterScope.WiFi, GroupRoaming,
             "Which band the adapter favours when a network offers several.",
             "5 GHz and 6 GHz are faster and less crowded; 2.4 GHz reaches further through walls.",
@@ -268,7 +265,7 @@ public static class NetKnowledge
             "Throughput drops while antennas are off; ramping back up takes a moment.",
             "802.11n and newer adapters with several antennas.",
             Evidence.Situational, ["MIMOPowerSaveMode", "SMPS"], ["MIMO Power Save"],
-            Balanced: "default", LowLatency: "display:no smps", MaxThroughput: "display:no smps", MaxStability: "display:no smps"),
+            Balanced: "default", MaxStability: "display:no smps"),
         new("channelWidth", "Channel width", AdapterScope.WiFi, GroupRadio,
             "The widest channel the adapter will use on a band (20, 40, 80 or 160 MHz).",
             "Wider channels carry more data when the air is clear.",
@@ -321,12 +318,12 @@ public static class NetKnowledge
         "Restricted or Disabled caps the window and can cut download speed by a lot on fast connections. Experimental is not meant for general use.",
         "None; part of Windows.",
         Evidence.Measurable, [], [],
-        Balanced: "Normal", LowLatency: "Normal", MaxThroughput: "Normal", MaxStability: "Normal",
+        Balanced: "Normal", MaxStability: "Normal",
         Warning: "Disabling auto-tuning limits download speed. It is a common old 'tweak' with no latency benefit.");
 
     public static readonly SettingInfo Ecn = new("ecn", "ECN (Explicit Congestion Notification)", AdapterScope.Any, "TCP",
         "Lets routers mark packets to signal congestion instead of dropping them.",
-        "Lower latency under load, but only where the network uses ECN-aware queue management (some ISPs, L4S, modern routers with fq_codel/cake).",
+        "Little on a home connection: it only matters where the network marks packets instead of dropping them. Windows leaves it off by default.",
         "Rare broken middleboxes drop ECN-marked connections. Most paths ignore ECN, so the usual effect is none.",
         "Network equipment that marks ECN.",
         Evidence.Situational, [], []);
@@ -345,15 +342,15 @@ public static class NetKnowledge
         "None on multi-core PCs.",
         "Adapters with RSS.",
         Evidence.Measurable, [], [],
-        Balanced: "Enabled", LowLatency: "Enabled", MaxThroughput: "Enabled", MaxStability: "Enabled");
+        Balanced: "Enabled", MaxStability: "Enabled");
 
     public static readonly SettingInfo GlobalRsc = new("globalRsc", "Receive Segment Coalescing (system)", AdapterScope.Any, "TCP",
-        "The system-wide switch for RSC.",
+        "The system-wide switch for RSC. On is Windows' default; to turn it off for one adapter, use the Adapter page.",
         "CPU use during downloads.",
         "A very small amount of batching.",
         "Adapters with RSC.",
         Evidence.Minimal, [], [],
-        Balanced: "Enabled", MaxThroughput: "Enabled", MaxStability: "Enabled");
+        Balanced: "Enabled", MaxStability: "Enabled");
 
     public static readonly SettingInfo WifiPower = new("wifiPower", "Wireless adapter power saving", AdapterScope.WiFi, GroupPower,
         "The power plan's Wireless Adapter Settings > Power Saving Mode. Maximum Performance keeps the radio fully awake.",
@@ -361,7 +358,7 @@ public static class NetKnowledge
         "Uses more battery when set to Maximum Performance on battery.",
         "Wi-Fi adapters; the setting lives in the active power plan.",
         Evidence.Measurable, [], [],
-        LowLatency: "0", MaxThroughput: "0", MaxStability: "0");
+        MaxStability: "0");
 
     public static readonly SettingInfo PowerOff = new("powerOff", "Allow Windows to turn off this device", AdapterScope.Any, GroupPower,
         "Device Manager's power-management checkbox. When allowed, Windows may power the adapter down to save energy.",
@@ -369,7 +366,7 @@ public static class NetKnowledge
         "Slightly higher power use; on laptops, a little less battery life.",
         "All adapters.",
         Evidence.Situational, [], [],
-        LowLatency: "Disabled", MaxStability: "Disabled");
+        MaxStability: "Disabled");
 
     public static readonly SettingInfo NetworkCategory = new("category", "Network profile", AdapterScope.Any, "TCP",
         "Whether Windows treats the network as Private (home, discoverable) or Public (locked down).",

@@ -65,7 +65,7 @@ Tweaks are JSON. Add an entry to the right file in `definitions/windows/`, run `
 
 ### What belongs here
 
-Only changes with a real mechanism: a resident process or upload that stops, a documented setting, a security fix, or an honestly labelled preference. No registry "performance" myths (MMCSS `SystemResponsiveness` / Games priority, `NetworkThrottlingIndex`, startup delay, global fullscreen-optimization values), no disabling of demand-start services that never run, and no setting Windows already uses by default. Don't claim FPS, latency or RAM gains that weren't measured.
+Only changes with a real mechanism: a resident process or upload that stops, a documented setting, a security fix, or an honestly labelled preference. No registry "performance" myths (MMCSS `SystemResponsiveness` / Games priority, `NetworkThrottlingIndex`, startup delay, global fullscreen-optimization values), no disabling of demand-start services that never run, and no setting Windows already uses by default. Don't claim FPS, latency or RAM gains that weren't measured. Tuning Windows for performance belongs to playbooks, not to a tweak here, even when the setting is real; `PlaceboAuditTests` rejects the known values.
 
 ### Retiring a tweak
 
