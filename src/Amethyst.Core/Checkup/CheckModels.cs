@@ -44,6 +44,19 @@ public sealed record CheckItem
     /// <summary>A step that ran once and leaves nothing on the PC to read. Listed, but no gap in what was verified.</summary>
     public bool OneTime { get; init; }
 
+    /// <summary>
+    /// The value it has now had to be chosen by somebody (or a program): it isn't what Windows starts with. Amethyst offers the
+    /// change but never ticks it for you.
+    /// </summary>
+    public bool Deliberate { get; init; }
+
+    /// <summary>
+    /// Offered already ticked in the results: something is simply missing, Amethyst can set and undo it, and nobody's choice would be
+    /// overwritten. Comfort settings, differing values and conflicts always start unticked.
+    /// </summary>
+    [JsonIgnore] public bool Suggested => CanFix && Status == CheckStatus.NotApplied && !UserChoice && !Deliberate && Area != CheckArea.Qol
+        && (Fix != FixKind.Tweak || Tweaks.DefinitionCatalog.Default.Find(FixTarget) is { Risk: Tweaks.Risk.Safe });
+
     [JsonIgnore] public bool IsProblem => Status is CheckStatus.NotApplied or CheckStatus.Incorrect or CheckStatus.Conflicting;
     /// <summary>Whether it takes part in the score. See <see cref="CheckScore"/>.</summary>
     [JsonIgnore] public bool Counts => !UserChoice && (IsProblem || (Status == CheckStatus.Applied && !Passive));

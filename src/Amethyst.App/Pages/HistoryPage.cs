@@ -65,7 +65,7 @@ public sealed class HistoryPage : UserControl
             g.Children.Add(new TextBlock { Text = run.Started.ToString("g"), Foreground = Brushes2.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
             var result = PlaybookExecutor.ResultOf(run);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = $"{run.Title} v{run.Version}", Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = $"{run.Title} v{run.Version}" + (run.Repair ? "  ·  Fixes from PC Checker" : ""), Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(new TextBlock
             {
                 Text = (run.RolledBack ? "Rolled back  ·  " : "") + PlaybookExecutor.Summarize(run), FontSize = 11.5, TextWrapping = TextWrapping.Wrap,

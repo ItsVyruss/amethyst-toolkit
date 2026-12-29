@@ -38,6 +38,8 @@ internal static class Program
         // UISNAP_PLAYBOOK=file.apbx puts a playbook in the library. Pages behave differently with one, so check both.
         if (Environment.GetEnvironmentVariable("UISNAP_PLAYBOOK") is { Length: > 0 } apbx) Amethyst.Core.Playbooks.PlaybookLibrary.Import(apbx);
 
+        if (Environment.GetEnvironmentVariable("UISNAP_BIOS") != null) SampleBios();
+
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         // UISNAP_THEME=black renders the Black theme.
@@ -68,10 +70,14 @@ internal static class Program
                         // Switches the first tweak without applying it: shows the bar with the staged changes.
                         case "staged": w.Navigate(special[1]); Pump(1500); foreach (var i in Descendants(w).OfType<FrameworkElement>().Select(f => f.DataContext).OfType<Amethyst.App.Pages.TweakItem>().Distinct().Take(2)) i.Desired = !i.Desired; break;
                         case "collection": w.Navigate("library"); Pump(800); foreach (var b in Descendants(w).OfType<System.Windows.Controls.RadioButton>().Where(b => System.Windows.Automation.AutomationProperties.GetName(b) == special[1].Replace('+', ' '))) b.IsChecked = true; break;
+                        // Runs a real, read-only scan and opens the page with its results. "scanning:page" is taken partway.
+                        case "scan": w.Navigate(special[1]); _ = ScanRunner.StartAsync(); for (var n = 0; ScanRunner.Running && n < 120; n++) Pump(250); break;
+                        case "scanning": w.Navigate(special[1]); Pump(1500); _ = ScanRunner.StartAsync(); Pump(150); break;
+                        case "entry": w.Navigate("verify"); Pump(4000); Descendants(w).OfType<Amethyst.App.Pages.VerifyPage>().FirstOrDefault()?.ShowEntry(special[1].Replace('+', ' ') is var e && e.Contains(':') ? e : "t:" + e); break;
                         case "narrow": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); w.Navigate(special[1]); break;
                         default: w.Navigate(key); break;
                     } });
-                    Pump(key is "gpudebloat" or "nvidia" || key.StartsWith("net") ? 4000 : key == "monitor" ? 9000 : 1800);
+                    Pump(key.StartsWith("scanning") ? 60 : key is "gpudebloat" or "nvidia" or "verify" || key.StartsWith("net") || key.StartsWith("entry") ? 4000 : key == "monitor" ? 9000 : 1800);
                     if (arg.EndsWith('*')) { OpenFirstRow(w); Pump(500); }
                     Save((FrameworkElement)w.Content, Path.Combine(outDir, string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_')) + ".png"));
                     Console.WriteLine("ok   " + key);
@@ -87,6 +93,18 @@ internal static class Program
             try { Directory.Delete(data, true); } catch (IOException) { }
         }
         return failed;
+    }
+
+    /// <summary>A made-up firmware export, to show the BIOS pages with something in them. No BIOS is read.</summary>
+    private static void SampleBios()
+    {
+        var n = 0;
+        string Q(string name, string now, string? def, params string[] options) => $"Setup Question\t= {name}\r\nHelp String\t= Sample\r\nToken\t={++n:X}\t// Do NOT change this line\r\nOffset\t={n:X}\r\nWidth\t=01\r\n"
+            + (def == null ? "" : $"BIOS Default\t=[{Array.IndexOf(options, def):00}]{def}\r\n") + "Options\t=" + string.Join("\r\n         ", options.Select((o, i) => $"{(o == now ? "*" : "")}[{i:00}]{o}" + (i == 0 ? "\t// Move \"*\" to the desired Option" : ""))) + "\r\n\r\n";
+        var text = "HIICrc32= 1\r\n\r\n" + Q("Above 4G Decoding", "Disabled", "Disabled", "Disabled", "Enabled") + Q("Re-Size BAR Support", "Disabled", "Disabled", "Disabled", "Enabled", "Auto") + Q("CPPC", "Disabled", "Auto", "Disabled", "Enabled", "Auto")
+                   + Q("Secure Boot", "Disabled", "Disabled", "Disabled", "Enabled") + Q("Core Performance Boost", "Auto", "Auto", "Disabled", "Auto") + Q("Sample setting", "Enabled", "Disabled", "Disabled", "Enabled") + Q("Another one", "Enabled", null, "Disabled", "Enabled");
+        File.WriteAllText(Amethyst.Core.Bios.BiosStore.CurrentPath, text);
+        Json.Save(Path.Combine(Amethyst.Core.Bios.BiosStore.Root, "current.json"), new Amethyst.Core.Bios.BiosSnapshotInfo { Id = "current", Created = DateTime.Now, Kind = "read", HiiCrc32 = "1" });
     }
 
     /// <summary>Made-up backups, history and snapshots in the throwaway folder, so those pages have something to show.</summary>

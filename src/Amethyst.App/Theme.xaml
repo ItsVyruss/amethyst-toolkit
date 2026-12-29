@@ -158,6 +158,13 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- The scan button: the main action's look, a size larger. -->
+    <Style x:Key="PrimaryLarge" TargetType="Button" BasedOn="{StaticResource Primary}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="MinWidth" Value="196" />
+        <Setter Property="Padding" Value="20,0" />
+    </Style>
     <!-- Every other action. -->
     <Style x:Key="Secondary" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Style.Triggers>
@@ -276,6 +283,20 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Caption over a group of sidebar sections. Collapsed to icons it is an empty gap. -->
+    <Style x:Key="NavCaption" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Text.Muted}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="20,14,12,5" />
+        <Style.Triggers>
+            <Trigger Property="local:Shell.Compact" Value="True">
+                <Setter Property="Height" Value="0" />
+                <Setter Property="Margin" Value="0,9,0,0" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- A tweak category under its section: smaller, indented, same marker. Hidden while the sidebar is collapsed. -->

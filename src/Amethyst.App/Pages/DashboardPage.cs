@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Amethyst.Core;
+using Amethyst.Core.Checkup;
 using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Library;
@@ -16,8 +17,8 @@ using Amethyst.Core.Tweaks;
 namespace Amethyst.App.Pages;
 
 /// <summary>
-/// This PC at a glance, what Amethyst has changed, and what still needs doing. Every number is read from the PC when
-/// the page opens or Refresh is used, never remembered or polled, and there is no overall score.
+/// This PC at a glance, what Amethyst has changed, and what still needs doing. The score and the problems are those of the last
+/// scan, shown with its time; every other number is read from the PC when the page opens or Refresh is used. Nothing is polled.
 /// </summary>
 public sealed class DashboardPage : UserControl
 {
@@ -29,6 +30,8 @@ public sealed class DashboardPage : UserControl
     private int _generation;
     private List<(Tweak Tweak, TweakState State)> _rows = [];
     private StackPanel _playbookRows = new();
+    private readonly ScanPanel _scan = new();
+    private ScanReport? _scanShown;
 
     private sealed record Area(TaxonomyNode Category, List<(Tweak Tweak, TweakState State)> Rows);
 
@@ -40,12 +43,20 @@ public sealed class DashboardPage : UserControl
         _main = main;
         var (root, body, actions) = Layout.Page("Dashboard", "Reading this PC…");
         _subtitle = Layout.DescriptionOf(root);
-        _body = body;
+        _body = new FillStack();
+        body.Children.Add(_scan);
+        body.Children.Add(_body);
         actions.Children.Add(Layout.Button("Refresh", "Secondary", (_, _) => Refresh(), "Read the PC again", "\uE72C"));
         Content = root;
-        foreach (var height in new[] { 148, 76, 280 })
-            _body.Children.Add(new Border { Style = (Style)FindResource("Panel"), Height = height, Margin = new Thickness(0, 0, 0, 16), Opacity = 0.6 });
-        Loaded += (_, _) => Refresh();
+        foreach (var height in new[] { 152, 280 })
+            _body.Children.Add(new Border { Style = (Style)FindResource("Panel"), Height = height, Margin = new Thickness(0, 16, 0, 0), Opacity = 0.6 });
+        Loaded += (_, _) => { ScanRunner.Changed += OnScan; Refresh(); };
+        Unloaded += (_, _) => ScanRunner.Changed -= OnScan;
+    }
+
+    private void OnScan()
+    {
+        if (!ScanRunner.Running && ScanRunner.Last != _scanShown) Refresh();
     }
 
     public async void Refresh()
@@ -119,9 +130,13 @@ public sealed class DashboardPage : UserControl
         var todo = _rows.Where(r => TweakRunner.IsTodo(r.Tweak, r.State)).ToList();
         _main.SetPending(todoCount);
         _subtitle.Text = $"Read from this PC at {DateTime.Now:t}.";
+        _scanShown = ScanRunner.Last;
+
+        _body.Children.Add(StatusStrip(d, applied, total, todoCount));
+        _body.Children.Add(QuickAccess());
 
         var gpu = d.Info.Gpus.FirstOrDefault(g => g.NvidiaVersion != null) ?? d.Info.Gpus.FirstOrDefault();
-        _body.Children.Add(Layout.Facts([
+        var facts = Layout.Facts([
             ("Windows", d.Info.Windows),
             ("Processor", $"{d.Info.Cpu} ({d.Info.Cores} cores, {d.Info.Threads} threads)"),
             ("Graphics", gpu == null ? "Not detected" : $"{gpu.Name}, driver {gpu.NvidiaVersion ?? gpu.DriverVersion}"),
@@ -133,14 +148,12 @@ public sealed class DashboardPage : UserControl
             ("Power plan", d.Plan?.Name ?? "Unknown"),
             ("Tweak profile", d.Profile),
             ("Uptime", $"{(int)d.Info.Uptime.TotalDays}d {d.Info.Uptime.Hours}h {d.Info.Uptime.Minutes}m"),
-        ], 112));
-
-        _body.Children.Add(StatusStrip(d, applied, total, todoCount));
-        _body.Children.Add(QuickAccess());
+        ], 112);
 
         var left = new StackPanel();
+        if (_scanShown is { } scan) left.Children.Add(Attention(scan));
         UIElement header = todo.Count == 0 ? LinkTo("Browse the tweaks", "optimization") : TodoActions(todo);
-        left.Children.Add(Layout.Section("Recommended changes", header, 0));
+        left.Children.Add(Layout.Section("Recommended tweaks", header, _scanShown == null ? 0 : Layout.SectionGap));
         if (todo.Count == 0) left.Children.Add(Layout.Empty("Every recommended tweak is applied.", "\uE73E"));
         else
         {
@@ -179,12 +192,33 @@ public sealed class DashboardPage : UserControl
         var columns = Layout.Columns(left, right, 3, 2, 900);
         columns.Margin = new Thickness(0, Layout.SectionGap, 0, 0);
         _body.Children.Add(columns);
+        _body.Children.Add(Layout.Section("This PC", LinkTo("System Information", "sysinfo")));
+        _body.Children.Add(facts);
         Motion.Reveal(_body, 120);
     }
 
     // ---------- Status ----------
 
-    /// <summary>Four facts in one bar, split by thin lines. Each opens the page behind it.</summary>
+    /// <summary>What the last scan found wrong, worst first. Comfort settings aren't problems, so they stay in PC Checker.</summary>
+    private StackPanel Attention(ScanReport r)
+    {
+        const int shown = 5;
+        var sp = new StackPanel();
+        var all = r.Items.Where(i => i.IsProblem && !i.UserChoice && i.Area is not (CheckArea.Qol or CheckArea.Privacy)).OrderBy(ScanText.Order).ToList();
+        sp.Children.Add(Layout.Section("Found by the last scan", LinkTo(all.Count > shown ? $"All {all.Count} in PC Checker" : "PC Checker", "checker"), 0));
+        if (all.Count == 0)
+        {
+            sp.Children.Add(Layout.Empty(r.Score.Complete ? "Everything that applies here is in place." : "Nothing that could be checked needs attention. PC Checker lists what couldn't be read.", "\uE73E"));
+            return sp;
+        }
+        var list = new StackPanel();
+        for (var i = 0; i < Math.Min(shown, all.Count); i++)
+            list.Children.Add(CheckRows.Row(_main, all[i], i == Math.Min(shown, all.Count) - 1, async x => await CheckRows.FixAsync(_main, [x], r.Playbook)));
+        sp.Children.Add(Layout.Panel(list));
+        return sp;
+    }
+
+    /// <summary>Six facts in one bar, split by thin lines. Each opens the page behind it.</summary>
     private Border StatusStrip(Reading d, int applied, int total, int todo)
     {
         var backups = d.Backups.Count + d.ServiceBackups;
@@ -192,8 +226,13 @@ public sealed class DashboardPage : UserControl
         var update = _main.AvailableUpdate;
         var playbookUpdates = d.Playbooks.Count(p => p.Update != null);
         var s = AppSettings.Current;
+        var scan = ScanRunner.Last;
+        var book = scan?.Playbook;
         var cells = new[]
         {
+            Cell("Playbook", book == null ? "Not checked" : $"{book.Score.Applied} of {book.Score.Counted} verified", book != null ? $"{book.Title} {book.Version}" + (book.Score.Unverified > 0 ? $", {book.Score.Unverified} unable to verify" : "") : scan?.NoPlaybook ?? "Scan to compare it with this PC",
+                book != null && book.Score.Applied < book.Score.Counted ? Tone.Warn : Tone.Neutral, "verify"),
+            Cell("Master Profile", scan == null ? "Not checked" : $"{scan.Master.Applied} of {scan.Master.Included} in place", scan?.Master.LastApplied is { } ma ? $"Applied {ma:g}" : "One profile fitted to this PC", scan != null && scan.Master.Applied < scan.Master.Included ? Tone.Accent : Tone.Neutral, "master"),
             Cell("Applied tweaks", $"{applied} of {total}", d.Profile, Tone.Neutral, "applied"),
             Cell("Pending changes", todo.ToString(), todo == 0 ? "Nothing recommended is left" : "Recommended, not applied", todo == 0 ? Tone.Neutral : Tone.Accent, "pending"),
             Cell("Backups", backups.ToString(), last is { } t ? $"Latest {t:g}" : "Made before the first change", Tone.Neutral, "backups"),
@@ -205,13 +244,13 @@ public sealed class DashboardPage : UserControl
         var shown = 0;
         void Arrange(double width)
         {
-            var n = width < 680 ? 2 : 4;
+            var n = width < 680 ? 2 : 3;
             if (n == shown) return;
             shown = n;
             g.Children.Clear(); g.ColumnDefinitions.Clear(); g.RowDefinitions.Clear();
             for (var i = 0; i < n; i++) g.ColumnDefinitions.Add(new ColumnDefinition());
-            for (var i = 0; i < 4 / n; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < cells.Length / n; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (var i = 0; i < cells.Length; i++)
             {
                 cells[i].BorderThickness = new Thickness(i % n == 0 ? 0 : 1, i >= n ? 1 : 0, 0, 0);
                 Grid.SetColumn(cells[i], i % n); Grid.SetRow(cells[i], i / n);

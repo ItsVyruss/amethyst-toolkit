@@ -15,6 +15,8 @@ public sealed record AreaResult(CheckArea Area, List<CheckItem> Items, string? U
     [JsonIgnore] public CheckScore Score => CheckScore.Of(Items);
     [JsonIgnore] public int Recommended => Items.Count(i => i.IsProblem && !i.UserChoice);
     [JsonIgnore] public int InPlace => Items.Count(i => i.Status == CheckStatus.Applied && !i.UserChoice);
+    [JsonIgnore] public int Unverified => Items.Count(i => i.Status == CheckStatus.Unverifiable && !i.OneTime && !i.UserChoice);
+    public int Count(CheckStatus s) => Items.Count(i => i.Status == s && !i.UserChoice);
     [JsonIgnore] public int Completed => Items.Count(i => i.Status is not (CheckStatus.Unverifiable or CheckStatus.Unsupported));
 }
 

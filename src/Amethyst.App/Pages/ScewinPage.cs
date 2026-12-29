@@ -35,7 +35,10 @@ public sealed class ScewinPage : UserControl
     private BiosSnapshotInfo? _currentInfo;
     private readonly List<BiosChange> _pending = [];
     private bool _backupFirst = true;
-    private string _tab = "settings";
+    private string _tab = "check";
+    /// <summary>Settings of the auto-check that are ticked. Filled with the safe ones after each read.</summary>
+    private readonly HashSet<string> _ticked = [];
+    private NvramScript? _checked;
 
     private readonly StackPanel _status = new();
     private readonly ContentControl _banner = new();
@@ -227,7 +230,7 @@ public sealed class ScewinPage : UserControl
         _tabs.Children.Clear();
         foreach (var (key, label) in new[]
                  {
-                     ("settings", "All settings"),
+                     ("check", "Auto-check"), ("settings", "All settings"),
                      ("review", _pending.Count > 0 ? $"Review & apply ({_pending.Count})" : "Review & apply"),
                      ("presets", "My presets"), ("backups", "Backups"), ("activity", "Activity"),
                  })
@@ -251,6 +254,7 @@ public sealed class ScewinPage : UserControl
         {
             _host.Content = _tab switch
             {
+                "check" => CheckTab(),
                 "settings" => SettingsTab(),
                 "review" => ReviewTab(),
                 "backups" => BackupsTab(),
@@ -265,6 +269,140 @@ public sealed class ScewinPage : UserControl
         }
     }
 
+    // ---------- Auto-check ----------
+
+    /// <summary>
+    /// The settings of the last read next to the documented values. It only ever adds to "Review and apply": ticked ones together, and
+    /// anything that belongs to security, starting Windows or overclocking one at a time with a confirmation of its own.
+    /// </summary>
+    private UIElement CheckTab()
+    {
+        if (_current == null) return NeedRead("Read your BIOS settings to compare them with a short list of values documented by board, processor and Windows makers. Reading changes nothing.");
+        var review = BiosKnowledge.Review(_current, _context ??= BiosContext.Current());
+        if (_checked != _current) { _checked = _current; _ticked.Clear(); foreach (var f in review.Findings.Where(f => f.Safe)) _ticked.Add(f.Known!.Id); }
+        var root = new StackPanel();
+        if (_currentInfo != null && _currentInfo.Created < BiosStore.BootTime)
+        {
+            var stale = Layout.Notice($"These settings were read on {_currentInfo.Created:g}, before Windows last started. Read them again before changing anything: the BIOS may have been changed since.", Tone.Warn);
+            stale.Margin = new Thickness(0, 0, 0, 12);
+            root.Children.Add(stale);
+        }
+        var changes = review.Findings.Where(f => f.Change != null).ToList();
+        var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var add = Layout.Button("", "Primary", (_, _) =>
+        {
+            var chosen = changes.Where(f => f.Safe && _ticked.Contains(f.Known!.Id)).ToList();
+            // A setting that needs another one first does nothing, or worse, without it.
+            foreach (var f in chosen)
+                if (f.Known!.Requires.FirstOrDefault(id => !_ticked.Contains(id) && review.Findings.Any(o => o.Known!.Id == id && o.State != BiosState.AlreadyOptimized && o.State != BiosState.Unsupported)) is { } need)
+                {
+                    Dialog.Show(_main, $"{f.Title} needs another setting", $"It can't work until {review.Findings.First(o => o.Known!.Id == need).Title} is set right. Take that one over too, or leave this one out.", DialogKind.Warning);
+                    return;
+                }
+            Merge(chosen.Select(f => f.Change!));
+            Go("review");
+        }, "Adds them to Review and apply. Nothing is written yet.");
+        void Count()
+        {
+            var n = changes.Count(f => f.Safe && _ticked.Contains(f.Known!.Id));
+            add.Content = n == 0 ? "Nothing ticked" : $"Review {n} ticked";
+            add.IsEnabled = n > 0;
+            System.Windows.Automation.AutomationProperties.SetName(add, (string)add.Content);
+        }
+        Count();
+        add.VerticalAlignment = VerticalAlignment.Top;
+        DockPanel.SetDock(add, Dock.Right);
+        bar.Children.Add(add);
+        bar.Children.Add(Text($"{review.Findings.Count(f => f.State == BiosState.AlreadyOptimized)} of {review.Findings.Count} documented settings are already right, {changes.Count} could be changed. "
+                              + "Only settings at their default, with a documented value the BIOS itself offers, start ticked. Secure Boot, TPM, voltages, timings, power limits and other security or start-up settings are never ticked.",
+            Brushes2.Get("Text.Soft"), 12.5, new Thickness(0, 0, 24, 0)));
+        root.Children.Add(bar);
+
+        var rows = new StackPanel();
+        var list = review.Findings.OrderBy(f => f.State switch { BiosState.PotentiallyConflicting => 0, BiosState.OptimizationAvailable => 1, BiosState.UserCustomized => 2, BiosState.Default => 3, BiosState.Unknown => 4, BiosState.AlreadyOptimized => 5, _ => 6 }).ToList();
+        for (var i = 0; i < list.Count; i++) rows.Children.Add(FindingRow(list[i], Count, i == list.Count - 1));
+        root.Children.Add(Layout.Panel(rows));
+
+        root.Children.Add(Layout.Section("Everything else in this BIOS"));
+        root.Children.Add(Text($"The other settings are listed under All settings. {review.AtDefault:N0} are at the board's default, {review.Customized.Count:N0} were changed from it, and for {review.Unknown:N0} the BIOS doesn't say. "
+                               + "No documented value fits every PC for these, so Amethyst has no recommendation.", Brushes2.Muted, 12.5));
+        if (review.Customized.Count > 0)
+        {
+            var changed = Layout.Expandable(Text($"{review.Customized.Count:N0} changed from the default", Brushes2.Get("Text")), null, () => Text(string.Join("\n", review.Customized), Brushes2.Get("Text.Soft"), 12), "Changed from the default", last: true);
+            var panel = Layout.Panel(changed);
+            panel.Margin = new Thickness(0, 10, 0, 0);
+            root.Children.Add(panel);
+        }
+        return root;
+    }
+
+    private BiosContext? _context;
+
+    private Border FindingRow(BiosFinding f, Action ticked, bool last)
+    {
+        var k = f.Known!;
+        var text = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+        text.Children.Add(Text(f.Title, Brushes2.Get("Text")));
+        text.Children.Add(new TextBlock
+        {
+            Text = f.Setting == null ? f.Detail : $"Now: {f.Current}" + (f.Recommended.Length > 0 ? $". Documented: {f.Recommended}" : ""), Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0),
+        });
+        var side = new StackPanel { Orientation = Orientation.Horizontal };
+        side.Children.Add(Layout.Pill(BiosKnowledge.Label(f.State), f.State switch
+        {
+            BiosState.AlreadyOptimized => Tone.Ok, BiosState.OptimizationAvailable => Tone.Accent, BiosState.PotentiallyConflicting => Tone.Warn, _ => Tone.Neutral,
+        }));
+        if (f.Safe)
+        {
+            var box = new CheckBox { IsChecked = _ticked.Contains(k.Id), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Take over to Review and apply" };
+            System.Windows.Automation.AutomationProperties.SetName(box, "Include " + f.Title);
+            box.Click += (_, _) => { if (box.IsChecked == true) _ticked.Add(k.Id); else _ticked.Remove(k.Id); ticked(); };
+            side.Children.Add(box);
+        }
+        return Layout.Expandable(text, side, () =>
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(Layout.Detail(
+            [
+                ("Found", f.Detail), ("In this BIOS", f.Setting?.Name ?? ""), ("Now", f.Current), ("Documented value", f.Recommended), ("Board's default", f.Setting == null ? "" : f.Setting.Default is { } d ? f.Setting.Options.FirstOrDefault(o => NvramSetting.SameCode(o.Code, d))?.Label ?? d : "The BIOS doesn't say"),
+                ("Why", k.Why), ("Expected benefit", k.Benefit), ("Risk", k.Downside), ("Confidence", k.Confidence.Length > 0 ? char.ToUpperInvariant(k.Confidence[0]) + k.Confidence[1..] : ""), ("Applies to", (k.Cpu.Length > 0 ? k.Cpu + " processors" : "AMD and Intel processors") + (k.Needs.Contains("gpu") ? " with a graphics card" : "")),
+                ("Can be undone", k.Reversible ? "Yes, by setting it back or restoring the backup" : "No"), ("Takes effect", k.RebootRequired ? "After a restart" : "At once"),
+            ], 140));
+            var buttons = new WrapPanel { Margin = new Thickness(-8, 8, 0, 0) };
+            if (f.Change != null && !f.Safe) buttons.Children.Add(Layout.Button("Review this change…", "Secondary", (_, _) => AddReviewed(f), "Asks about this one setting by itself"));
+            if (k.Source.StartsWith("https://")) buttons.Children.Add(Layout.Button("Read the source", "Ghost", (_, _) => Native.Open(k.Source), k.Source));
+            sp.Children.Add(buttons);
+            return sp;
+        }, f.Title, last);
+    }
+
+    /// <summary>One setting that is never part of a group: explained and agreed to by itself, then still subject to the review of all changes.</summary>
+    private void AddReviewed(BiosFinding f)
+    {
+        var k = f.Known!;
+        if (!Dialog.Confirm(_main, $"Change {f.Title}?", $"{f.Setting!.Name}: {f.Current} → {f.Recommended}. {f.Detail}", "Add to changes", DialogKind.Warning,
+                [k.Why, "Risk: " + k.Downside, "It is only added to the list. Writing it to the BIOS asks again."], acknowledge: "I understand what this setting does and want to change it.")) return;
+        f.Change!.Include = true;
+        Merge([f.Change]);
+        Go("review");
+    }
+
+    /// <summary>For boards SCEWIN can't write to, and for anyone who would rather do it by hand.</summary>
+    private void SaveList(List<BiosChange> changes)
+    {
+        var dlg = new SaveFileDialog { Filter = "Text (*.txt)|*.txt", FileName = $"BIOS changes {DateTime.Now:yyyy-MM-dd}.txt" };
+        if (dlg.ShowDialog(_main) != true) return;
+        var lines = new List<string>
+        {
+            "BIOS changes to make by hand. None of these has been made: this file is only a list.", $"{_hw.Board}, BIOS {_hw.BiosVersion}", "",
+            "1. Restart the PC and press the key it shows for BIOS setup (usually Del or F2).", "2. Find each setting by its name, most boards have a search, and note its value before you change it.",
+            "3. Save and exit. If the PC doesn't start, clear CMOS as the board's manual describes.", "",
+        };
+        lines.AddRange(changes.Select(c => $"{c.Name}\r\n    from: {c.From}\r\n    to:   {c.To}" + (c.RiskReason is { Length: > 0 } r ? $"\r\n    note: {r}" : "")));
+        try { File.WriteAllLines(dlg.FileName, lines); _main.Toast("List saved"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Dialog.Show(_main, "The list couldn't be saved", ex.Message, DialogKind.Error); }
+    }
+
     // ---------- Presets ----------
 
     private UIElement PresetsTab()
@@ -273,7 +411,7 @@ public sealed class ScewinPage : UserControl
         if (all.Count == 0)
         {
             var none = new StackPanel();
-            none.Children.Add(Layout.Empty("You have no presets. Amethyst doesn't include or suggest BIOS settings. Import a preset file you trust, or save the changes in Review & apply as your own.", "\uE8A5"));
+            none.Children.Add(Layout.Empty("You have no presets, and Amethyst doesn't include any. Import a preset file you trust, or save the changes in Review & apply as your own.", "\uE8A5"));
             var start = PresetButtons();
             start.HorizontalAlignment = HorizontalAlignment.Center;
             none.Children.Add(start);
@@ -580,7 +718,7 @@ public sealed class ScewinPage : UserControl
     private UIElement ReviewTab()
     {
         if (_pending.Count == 0)
-            return Text("No changes yet. Pick a preset, change settings one by one, or restore a backup; everything you choose is listed here before anything is written.", Brushes2.Muted);
+            return Text("No changes yet. Take some over from Auto-check, pick a preset, change settings one by one, or restore a backup; everything you choose is listed here before anything is written.", Brushes2.Muted);
         var root = new StackPanel();
         var included = _pending.Where(c => c.Include).ToList();
         var high = included.Count(c => c.Risk == BiosRisk.High);
@@ -628,6 +766,7 @@ public sealed class ScewinPage : UserControl
                                + "The firmware uses them after a restart, and you can confirm that here afterwards.", Brushes2.Muted, 12, new Thickness(0, 8, 0, 0)));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         buttons.Children.Add(Layout.Button("Clear all", "Ghost", (_, _) => { _pending.Clear(); RenderTabs(); RenderTab(); }));
+        buttons.Children.Add(Layout.Button("Save as a list…", "Ghost", (_, _) => SaveList(included), "The changes with instructions for making them yourself in the BIOS setup. Changes nothing."));
         var apply = Layout.Button($"Apply {included.Count} change{(included.Count == 1 ? "" : "s")}…", "Primary", async (_, _) => await ApplyAsync());
         apply.IsEnabled = CanRun && included.Count > 0 && _current != null;
         if (!CanRun) apply.ToolTip = _tool?.Problem ?? "SCEWIN isn't set up.";

@@ -15,7 +15,7 @@ namespace Amethyst.App.Search;
 public static class SearchSources
 {
     /// <summary>Targets the window knows how to open (see MainWindow.OpenSearchResult).</summary>
-    public const string Page = "page", Playbook = "playbook", Gpu = "nvidia",
+    public const string Page = "page", Playbook = "playbook", PlaybookEntry = "playbook-entry", CheckArea = "check-area", Gpu = "nvidia",
         BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
 
     /// <param name="pages">Sidebar pages: key, title, description, the sidebar area (null when the page is the whole area) and extra keywords.</param>
@@ -47,9 +47,21 @@ public static class SearchSources
                 var parsed = PlaybookLibrary.Load(entry.Id, entry.ActiveVersion);
                 foreach (var o in parsed.Config.Options)
                     list.Add(new("Playbook option · " + entry.Title, o.Text is { Length: > 0 } t ? t : o.Name, o.Page, Playbook, entry.Id, o.Name));
+                // Entries open where their state on this PC is shown. That page is about one playbook, the one the scan uses.
+                var checkedOne = entry.Id == Amethyst.Core.Checkup.PcScan.Choose()?.Id;
                 foreach (var a in parsed.Actions)
-                    list.Add(new("Playbook entry · " + entry.Title, a.Summary, a.SourceFile, Playbook, entry.Id, a.Type));
+                    list.Add(new("Playbook entry · " + entry.Title, a.Summary, System.IO.Path.GetFileName(a.SourceFile), checkedOne ? PlaybookEntry : Playbook, checkedOne ? "a:" + a.Index : entry.Id, a.Type));
+                if (!checkedOne) continue;
+                foreach (var t in PlaybookCatalog.Load(System.IO.Path.Combine(parsed.Root, "Executables")).Tweaks.Where(t => !t.Retired))
+                    list.Add(new("Playbook entry · " + entry.Title, t.Name, t.Description, PlaybookEntry, "t:" + t.Name, $"{t.Category} {t.Id}"));
             }
+        });
+
+        Safe("PC Checker", () =>
+        {
+            // Kinds of result. Only settings no other source lists: hardware, graphics, network and security checks of the last scan.
+            foreach (var i in ScanRunner.Last?.Items.Where(i => i.Fix is Amethyst.Core.Checkup.FixKind.Page or Amethyst.Core.Checkup.FixKind.Manual || i.Id.StartsWith("hw.") || i.Id.StartsWith("sec.")).Where(i => !i.Id.StartsWith("playbook:")) ?? [])
+                list.Add(new("PC Checker", i.Title, $"{Amethyst.Core.Checkup.CheckText.Label(i.Status)}, last scan", CheckArea, i.Id, Amethyst.Core.Checkup.CheckText.Title(i.Area)));
         });
 
         Safe("GPU profiles", () =>

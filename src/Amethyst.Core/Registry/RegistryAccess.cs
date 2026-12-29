@@ -190,6 +190,15 @@ public sealed class RegistryAccess
         return true;
     }
 
+    /// <summary>Whether the key, or any key under it, holds a value. One that holds none has no effect on anything.</summary>
+    public bool HasValues(string path)
+    {
+        var loc = RegistryLocation.Parse(path);
+        using var root = OpenBase(loc, out var sub);
+        using var key = root!.OpenSubKey(sub);
+        return key != null && HasValues(key);
+    }
+
     private static bool HasValues(RegistryKey key)
     {
         if (key.ValueCount > 0) return true;

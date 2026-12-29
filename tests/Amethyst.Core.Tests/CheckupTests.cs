@@ -34,6 +34,7 @@ internal sealed class FakePc : ISystemReader
     public RegistrySnapshot Value(string path, string name) { Check(path); return Values.TryGetValue(path + "|" + name, out var v) ? new() { Path = path, Name = name, Existed = true, Kind = v.Kind, Data = v.Data } : new() { Path = path, Name = name }; }
     public bool KeyExists(string path) { Check(path); return Keys.Contains(path); }
     public IReadOnlyList<string> SubKeys(string path) => Keys.Where(k => k.StartsWith(path + @"\", StringComparison.OrdinalIgnoreCase)).Select(k => k[(path.Length + 1)..].Split('\\')[0]).Distinct().ToList();
+    public bool HasValues(string path) => Values.Keys.Any(k => k.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase) || k.StartsWith(path + @"\", StringComparison.OrdinalIgnoreCase));
     public bool? TaskEnabled(string path) { Check(path); return Tasks.TryGetValue(path, out var on) ? on : null; }
     public IReadOnlyList<string> TasksIn(string folder) => Tasks.Keys.Where(k => k.StartsWith(folder)).ToList();
     public bool? Feature(string name) => Features.TryGetValue(name, out var on) ? on : null;
@@ -174,12 +175,12 @@ public class PlaybookVerifierTests : IDisposable
     public void KeysAreDeletedUnlessThePlaybookSaysAdd()
     {
         // AME's default for registryKey is delete.
-        var p = Playbook("- !registryKey: {path: 'HKCU\\Leftover'}\n- !registryKey: {path: 'HKCU\\Wanted', operation: add}");
+        var p = Playbook("- !registryKey: {path: 'HKCU\\Leftover'}\n- !registryKey: {path: 'HKCU\\Wanted', operation: add}\n- !registryKey: {path: 'HKCU\\Stub'}");
         Assert.True(p.Actions[0].DeletesKey);
         Assert.False(p.Actions[1].DeletesKey);
         var pc = new FakePc();
-        pc.Keys.Add(@"HKCU\Leftover"); pc.Keys.Add(@"HKCU\Wanted");
-        Assert.Equal([CheckStatus.NotApplied, CheckStatus.Applied], Verify(pc, p).Checks.Select(c => c.Item.Status));
+        pc.Set(@"HKCU\Leftover\Sub", "V", "string", "x"); pc.Keys.Add(@"HKCU\Wanted"); pc.Keys.Add(@"HKCU\Stub"); // the last one is an empty shell
+        Assert.Equal([CheckStatus.NotApplied, CheckStatus.Applied, CheckStatus.Applied], Verify(pc, p).Checks.Select(c => c.Item.Status));
     }
 
     private const string Catalog = """
@@ -523,6 +524,29 @@ public class MasterProfileTests
         Assert.Single(set);
         Assert.Null(MasterProfile.Latest());
         Assert.False((await MasterProfile.RestoreAsync(r.RunId!, new(), Set)).Single().Success);
+    }
+
+    [Fact]
+    public void OnlyPlainMissingSettingsAreTickedForYou()
+    {
+        var plain = new CheckItem { Id = "x", Title = "x", Area = CheckArea.Performance, Status = CheckStatus.NotApplied, Fix = FixKind.Playbook };
+        Assert.True(plain.Suggested);
+        Assert.False((plain with { Status = CheckStatus.Incorrect }).Suggested);
+        Assert.False((plain with { Status = CheckStatus.Conflicting }).Suggested);
+        Assert.False((plain with { Status = CheckStatus.Unverifiable }).Suggested);
+        Assert.False((plain with { Area = CheckArea.Qol }).Suggested);
+        Assert.False((plain with { UserChoice = true }).Suggested);
+        Assert.False((plain with { Deliberate = true }).Suggested);
+        Assert.False((plain with { Fix = FixKind.Manual }).Suggested);
+    }
+
+    [Fact]
+    public void ProblemsAreListedWorstFirstAndUnknownIsNotAProblem()
+    {
+        CheckItem Item(CheckStatus s) => new() { Id = s.ToString(), Title = "x", Status = s };
+        var order = new[] { CheckStatus.Unsupported, CheckStatus.Applied, CheckStatus.Unverifiable, CheckStatus.NotApplied, CheckStatus.Incorrect, CheckStatus.Conflicting }.Select(Item).OrderBy(ScanText.Order).Select(i => i.Status);
+        Assert.Equal([CheckStatus.Conflicting, CheckStatus.Incorrect, CheckStatus.NotApplied, CheckStatus.Unverifiable, CheckStatus.Applied, CheckStatus.Unsupported], order);
+        Assert.False(Item(CheckStatus.Unverifiable).IsProblem);
     }
 
     [Fact]

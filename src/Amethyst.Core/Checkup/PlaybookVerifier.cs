@@ -182,7 +182,7 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
         public CheckArea Area;
         public CheckStatus Status;
         public FixKind Fix;
-        public bool Passive, OneTime, Selected, Recorded;
+        public bool Passive, OneTime, Selected, Recorded, Deliberate;
         public PlaybookAction? Action;
         /// <summary>Place → wanted state, to find entries that overrule each other.</summary>
         public Dictionary<string, string> Places = new(StringComparer.OrdinalIgnoreCase);
@@ -207,7 +207,7 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
                 Item = new CheckItem
                 {
                     Id = id, Title = Title, Area = Area, Status = Status, Expected = Expected, Current = Current, Detail = Detail, Why = Why, Drawback = Drawback, Restart = Restart, Source = source,
-                    Fix = problem ? fix : FixKind.None, FixTarget = FixTarget, FixText = text, Passive = Passive, OneTime = OneTime,
+                    Fix = problem ? fix : FixKind.None, FixTarget = FixTarget, FixText = text, Passive = Passive, OneTime = OneTime, Deliberate = Deliberate || Status == CheckStatus.Incorrect,
                 },
             };
         }
@@ -255,6 +255,8 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
                 var there = pc.KeyExists(path);
                 e.Current = there ? "Key present" : "Key absent";
                 e.Status = there != gone ? CheckStatus.Applied : CheckStatus.NotApplied;
+                // Some uninstallers leave the bare key behind. With nothing in it, it registers nothing.
+                if (gone && there && !pc.HasValues(path)) { e.Status = CheckStatus.Applied; e.Current = "Empty key"; e.Detail = "Only an empty key is left, which does nothing."; return; }
                 e.Detail = e.Status == CheckStatus.Applied ? "" : gone ? "The key is still there, or something put it back." : "The key isn't there.";
             });
             return e;
@@ -609,6 +611,7 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
             e.Current = on.Value ? "Enabled" : "Disabled";
             e.Status = !deleted && on == enabled ? CheckStatus.Applied : CheckStatus.NotApplied;
             if (e.Status == CheckStatus.Applied) return;
+            e.Deliberate = enabled;
             if (enabled && passive && ShippedOff(path) is var shipped && shipped != false)
             {
                 // Windows ships some of these tasks switched off. Only a record from before the playbook can tell the two apart.
@@ -698,6 +701,7 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
                     var e = new Entry { Sub = s.Key, Title = s.Value == 4 ? $"Disable the service {s.Key}" : $"Keep the service {s.Key}", Area = AreaOfService(s.Key),
                         Why = s.Value == 4 ? "It runs in the background for something most home PCs don't use, or collects usage data." : "Windows needs it. Earlier tools and playbooks turned it off." };
                     Service(e, s.Key, s.Value, call["Group"]);
+                    e.Deliberate = s.Value != 4; // Windows doesn't ship it switched off, so somebody did that
                     return e;
                 }).ToList();
             case "tasks.ps1" when _catalog.TasksOff.Count > 0:

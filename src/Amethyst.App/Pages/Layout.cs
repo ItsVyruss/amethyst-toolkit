@@ -77,19 +77,19 @@ public static class Layout
     /// A list row that opens to show more when clicked. The details are built the first time they are needed. Controls
     /// placed on the right (<paramref name="side"/>) keep their own clicks.
     /// </summary>
-    public static Border Expandable(UIElement summary, UIElement? side, Func<UIElement> details, string name, bool last = false)
+    public static Border Expandable(UIElement summary, UIElement? side, Func<UIElement> details, string name, bool last = false, bool open = false)
     {
         var chevron = new TextBlock { Text = "\uE76C", Style = S("Icon"), FontSize = 9, Foreground = Brushes2.Muted, Width = 20 };
         var head = new DockPanel { Margin = new Thickness(14, 9, 0, 9) };
         DockPanel.SetDock(chevron, Dock.Left);
         head.Children.Add(chevron);
         head.Children.Add(summary);
-        var open = new System.Windows.Controls.Button { Style = S("RowButton"), Content = head, BorderThickness = new Thickness(0) };
-        System.Windows.Automation.AutomationProperties.SetName(open, name + ", details");
+        var toggle = new System.Windows.Controls.Button { Style = S("RowButton"), Content = head, BorderThickness = new Thickness(0) };
+        System.Windows.Automation.AutomationProperties.SetName(toggle, name + ", details");
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(open);
+        row.Children.Add(toggle);
         if (side != null)
         {
             Grid.SetColumn(side, 1);
@@ -97,14 +97,15 @@ public static class Layout
             row.Children.Add(side);
         }
         var body = new Border { Margin = new Thickness(34, 0, 16, 14), Visibility = Visibility.Collapsed };
-        open.Click += (_, _) =>
+        void Show(bool show)
         {
-            var show = body.Visibility != Visibility.Visible;
             if (show) body.Child ??= details();
             body.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             chevron.Text = show ? "\uE70D" : "\uE76C";
             if (show) Motion.Reveal(body, 120);
-        };
+        }
+        toggle.Click += (_, _) => Show(body.Visibility != Visibility.Visible);
+        if (open) Show(true);
         var sp = new StackPanel();
         sp.Children.Add(row);
         sp.Children.Add(body);

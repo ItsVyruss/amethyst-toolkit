@@ -77,6 +77,16 @@ Labels come from the setting's name (see `BiosRisks`):
 
 Some boards protect the BIOS variables SCEWIN writes. ASRock and ASUS boards, for example, need "Password protection of Runtime Variables" turned off under the UEFI variable protection settings. When that happens, SCEWIN prints a warning and the read-back shows **Not written**; Amethyst doesn't work around it.
 
+## Auto-check
+
+Auto-check compares the settings of the last read with `definitions/bios/known-values.json`: ten settings whose right value is documented by Intel, NVIDIA, AMD, Microsoft, Oracle or the Linux kernel, each with its source, benefit, risk and confidence. It has no opinion on anything else, and says only whether those settings are at the board's default.
+
+- It only proposes an option the firmware itself lists, and only where the processor, graphics card and start-up mode fit.
+- Ticked for you: settings at their default whose documented value differs. A setting somebody changed is shown as "User customized" and never ticked.
+- Secure Boot, TPM, CSM, virtualization and memory profiles are reviewed and agreed to one at a time. Voltages, timings, clocks and power limits are not on the list.
+- Everything goes through Review & apply, with its backup, confirmation and read-back. "Save as a list" writes the changes with instructions for making them by hand. That file changes nothing.
+- PC Checker uses the last read. If Windows has restarted since, those results count as unable to verify until you read the BIOS again.
+
 ## Presets
 
 Amethyst ships no BIOS presets and never suggests BIOS values: what suits one board can stop another from starting. You bring your own, by importing a file or saving your own changes.

@@ -401,7 +401,7 @@ public sealed class PlaybooksPage : UserControl
         var sp = new StackPanel();
         var runs = PlaybookExecutor.Runs(entry.Id).Take(10).ToList();
         if (runs.Count == 0) { sp.Children.Add(Layout.Muted("Not applied yet.", 12)); return sp; }
-        var latestActive = runs.FirstOrDefault(r => !r.RolledBack);
+        var latestActive = runs.FirstOrDefault(r => !r.RolledBack && !r.Repair);
         foreach (var run in runs)
         {
             var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
@@ -411,7 +411,7 @@ public sealed class PlaybooksPage : UserControl
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock
             {
-                Text = $"{run.Started:g}  ·  v{run.Version}  ·  {(result == OperationOutcome.Success ? "Applied" : result == OperationOutcome.Partial ? "Partly applied" : "Not applied")}: {PlaybookExecutor.Summarize(run)}" + (run.RolledBack ? "  ·  rolled back" : ""),
+                Text = $"{run.Started:g}  ·  v{run.Version}  ·  {(run.Repair ? "Fixes from PC Checker  ·  " : "")}{(result == OperationOutcome.Success ? "Applied" : result == OperationOutcome.Partial ? "Partly applied" : "Not applied")}: {PlaybookExecutor.Summarize(run)}" + (run.RolledBack ? "  ·  rolled back" : ""),
                 Foreground = result != OperationOutcome.Success && !run.RolledBack ? Brushes2.Warn : Brushes2.Get("Text"), FontSize = 12, TextWrapping = TextWrapping.Wrap,
             });
             if (run.LastCheck is { } check && !run.RolledBack) text.Children.Add(CheckLine(check));

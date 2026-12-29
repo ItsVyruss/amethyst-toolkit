@@ -202,6 +202,9 @@ public partial class MainWindow : Window
         ["netwifi"] = () => new NetSettingsPage(this, NetPageScope.WiFi),
         ["netadvanced"] = () => new NetSettingsPage(this, NetPageScope.Advanced),
         ["netrecovery"] = () => new NetRecoveryPage(this),
+        ["checker"] = () => new CheckerPage(this),
+        ["verify"] = () => new VerifyPage(this),
+        ["master"] = () => new MasterPage(this),
         ["nvidia"] = () => new NvidiaPage(this),
         ["gpudebloat"] = () => new GpuDebloaterPage(this),
         ["bios"] = () => new ScewinPage(this),
@@ -240,6 +243,8 @@ public partial class MainWindow : Window
 
     /// <summary>The tweak categories, under Tweaks in the sidebar.</summary>
     private readonly StackPanel _categories = new() { Margin = new Thickness(0, 1, 0, 4) };
+    /// <summary>The sidebar's section captions. Collapsed to icons there is no room for them, only for the gap.</summary>
+    private readonly Dictionary<string, TextBlock> _captions = [];
     private readonly Button _expander = new() { Width = 22, Height = 22, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 0) };
 
     private void AddArea(NavArea area)
@@ -251,6 +256,13 @@ public partial class MainWindow : Window
         rb.Click += (_, _) => Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
         _nav[area.Key] = rb;
         if (child) { _categories.Children.Add(rb); return; }
+        if (area.Group.Length > 0 && !_captions.ContainsKey(area.Group))
+        {
+            var caption = new TextBlock { Text = area.Group, Style = (Style)FindResource("NavCaption") };
+            System.Windows.Automation.AutomationProperties.SetHeadingLevel(caption, System.Windows.Automation.AutomationHeadingLevel.Level2);
+            _captions[area.Group] = caption;
+            NavPanel.Children.Add(caption);
+        }
         if (area.Key != NavCatalog.Tweaks) { (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb); return; }
         rb.Padding = new Thickness(0, 0, 20, 0); // the badge makes room for the expander
         _expander.Style = (Style)FindResource("IconButton");
@@ -479,14 +491,14 @@ public partial class MainWindow : Window
         else if (e.Key == Key.F5 && _currentPage != null && Refreshable.Contains(_currentPage)) Show(_currentPage);
         else if (e.Key == Key.F1) Dialog.Show(this, "Keyboard shortcuts", "", DialogKind.Info, Shortcuts.Select(s => $"{s.Keys}:  {s.Does}"));
         else if (control && e.Key == Key.OemComma) Navigate("settings");
-        else if (control && e.Key is >= Key.D1 and <= Key.D8 && _areas.Where(a => a.Parent == null).ElementAtOrDefault(e.Key - Key.D1) is { } area) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+        else if (control && e.Key is >= Key.D1 and <= Key.D9 && _areas.Where(a => a.Parent == null).ElementAtOrDefault(e.Key - Key.D1) is { } area) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
         else return;
         e.Handled = true;
     }
 
     public static IReadOnlyList<(string Keys, string Does)> Shortcuts { get; } =
     [
-        ("Ctrl+K", "Search everything"), ("Ctrl+1 to Ctrl+8", "Open a section, in sidebar order"), ("Alt+Left, Alt+Right", "Back and forward (or the mouse's side buttons)"),
+        ("Ctrl+K", "Search everything"), ("Ctrl+1 to Ctrl+9", "Open a section, in sidebar order"), ("Alt+Left, Alt+Right", "Back and forward (or the mouse's side buttons)"),
         ("F5", "Read the page again, on pages that only show information"), ("Ctrl+Comma", "Settings"), ("F1", "This list"), ("Esc", "Close search or a dialog"),
     ];
 
@@ -561,6 +573,14 @@ public partial class MainWindow : Window
             case SearchSources.Page when id != null: Navigate(id); break;
             case SearchSources.Settings: Navigate("settings"); break;
             case SearchSources.Playbook when id != null: OpenPlaybook(id); break;
+            case SearchSources.PlaybookEntry when id != null:
+                Navigate("verify");
+                (PageHost.Content as VerifyPage)?.ShowEntry(id);
+                break;
+            case SearchSources.CheckArea when id != null:
+                Navigate("checker");
+                (PageHost.Content as CheckerPage)?.ShowText(e.Title);
+                break;
             case SearchSources.Gpu when id != null:
                 Navigate("nvidia");
                 (PageHost.Content as NvidiaPage)?.Select(id);

@@ -11,10 +11,11 @@ public sealed record NavPage(string Key, string Title, string Description, strin
 
 /// <summary>One sidebar entry. Its pages are shown as tabs; the first one opens by default.</summary>
 /// <param name="Parent">The area it is nested under in the sidebar, or null for a primary section.</param>
-public sealed record NavArea(string Key, string Title, string Icon, string Description, IReadOnlyList<NavPage> Pages, string? Parent = null);
+/// <param name="Group">The caption the sidebar shows above the first section that has it; empty for none.</param>
+public sealed record NavArea(string Key, string Title, string Icon, string Description, IReadOnlyList<NavPage> Pages, string? Parent = null, string Group = "");
 
 /// <summary>
-/// The app's information architecture: eight primary sections, the tweak categories nested under Tweaks, the pages in
+/// The app's information architecture: the primary sections under a few captions, the tweak categories nested under Tweaks, the pages in
 /// each, and the pages in other areas that a page links to. The categories themselves come from
 /// <see cref="Library.Taxonomy"/>. The window builds the sidebar and tabs from this, binding each
 /// key to a page; app modules (one per definition file in the "app" group) are appended to the <see cref="Apps"/>
@@ -45,6 +46,18 @@ public static class NavCatalog
         [
             new("dashboard", "Dashboard", "This PC, what's applied and what still needs attention.", "home overview status summary hardware"),
         ]),
+        new("checker", "PC Checker", "\uE9D5", "Compares this PC with the playbook and documented values, and shows what is missing or set differently.",
+        [
+            new("checker", "PC Checker", "Compares this PC with the playbook and documented values, and shows what is missing or set differently.",
+                "scan optimize score check verify health problems fix missing incorrect quality of life", "Results"),
+            new("verify", "Playbook Verification", "Every playbook entry with what it should be, what this PC says, and what can't be told.",
+                "playbook check applied verified entries report proof amethyst os", "Playbook entries"),
+        ]),
+        new("master", "Master Profile", "\uE73A", "One profile made from all the others, fitted to this PC's hardware.",
+        [
+            new("master", "Master Profile", "One profile made from all the others, fitted to this PC's hardware. Apply, inspect or restore it.",
+                "amethyst master profile recommended everything best preset merge hardware restore"),
+        ], Group: "Optimize"),
         new(Tweaks, "Tweaks", "\uE8F1", "Every Windows setting Amethyst offers, by category.",
         [
             new("optimization", "Tweaks Overview", "Every category, with what is applied and recommended in each.", "windows optimization tweaks categories browse", "Overview"),
@@ -52,18 +65,12 @@ public static class NavCatalog
             new("pending", "Pending Changes", "Recommended tweaks that aren't applied on this PC yet, and tweaks that need attention.", "todo recommended to do attention", "Pending"),
             new("applied", "Applied Tweaks", "Tweaks currently in place on this PC.", "done in place active", "Applied"),
             new("library", "Favorites and Collections", "Favorite settings, recently used ones and your own collections.", "favorite star bookmark collection recent my setup", "Favorites"),
-        ]),
+        ], Group: "Optimize"),
         Category("system",
             new NavPage("startup", "Startup Apps", "Programs that start when you sign in.", "autostart autorun boot sign-in login startup"),
             new NavPage("winupdate", "Windows Update Status", "When Windows last checked and installed updates, what failed and why, and whether a restart is waiting.",
                 "windows update history failed error code kb pending restart reboot paused", "Update status")),
-        Category("performance",
-            new NavPage("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
-                "nvidia profile inspector nip gpu graphics driver settings"),
-            new NavPage("gpudebloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
-                "gpu graphics driver drivers nvidia amd clean install debloat telemetry", "GPU driver debloat"),
-            new NavPage("bios", "BIOS Settings", "Read, back up and change BIOS settings through AMI's SCEWIN.",
-                "bios uefi scewin nvram ami firmware motherboard cpu memory", "BIOS")),
+        Category("performance"),
         Category("gaming"),
         // Pick a profile, fine-tune setting by setting, then undo. Measuring lives under Diagnostics.
         Category(Network,
@@ -105,17 +112,29 @@ public static class NavCatalog
         [
             new("playbooks", "Playbooks", "Import, apply, check and roll back AME Windows playbooks (.apbx), such as Amethyst OS.",
                 "debloat playbook playbooks apbx ame wizard amethyst os import"),
-        ]),
+        ], Group: "Optimize"),
         new("profiles", "Profiles", "\uE8FD", "Named sets of Windows tweaks: built-in, your own, import and export.",
         [
             new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
                 "preset gaming productivity low background default custom import export"),
-        ]),
+        ], Group: "Optimize"),
+        new("graphics", "Graphics", "\uE7F4", "NVIDIA driver profiles, and what the graphics driver installs besides itself.",
+        [
+            new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
+                "nvidia profile inspector nip gpu graphics driver settings"),
+            new("gpudebloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
+                "gpu graphics driver drivers nvidia amd clean install debloat telemetry", "GPU driver debloat"),
+        ], Group: "Hardware"),
+        new("firmware", "BIOS", "\uE950", "Motherboard settings: check them against documented values, back them up and change them.",
+        [
+            new("bios", "BIOS Settings", "Check, read, back up and change BIOS settings through AMI's SCEWIN.",
+                "bios uefi scewin nvram ami firmware motherboard cpu memory auto check optimize", "BIOS"),
+        ], Group: "Hardware"),
         new("monitoring", "Monitoring", "\uE9D2", "Live use of this PC, read only while the page is open.",
         [
             new("monitor", "Resource Monitor", "Processor, GPU, memory, video memory, disk and network use while this page is open.", "live cpu gpu ram vram disk network usage graph history performance", "Resources"),
             new("processes", "Processes", "What is running, with its processor and memory use.", "task manager running programs background cpu ram memory"),
-        ]),
+        ], Group: "Tools"),
         new("diagnostics", "Diagnostics", "\uE9D9", "Measurements and details, run only when you ask.",
         [
             new("sysinfo", "System Information", "Hardware and Windows details.", "hardware specs cpu gpu memory ram motherboard windows version build", "System"),
@@ -127,12 +146,12 @@ public static class NavCatalog
                 "network ping jitter packet loss bufferbloat lag speed test", "Latency"),
             new("netstability", "Network Stability", "Power management, link negotiation, errors, DHCP, DNS reliability and Wi-Fi disconnects.",
                 "network disconnect drops errors dhcp unstable", "Stability"),
-        ]),
+        ], Group: "Tools"),
         new("recovery", "Backups and History", "\uE81C", "Undo what Amethyst changed, and see when it changed it.",
         [
             new("backups", "Backups", "The original values Amethyst saved. Roll back one change or many, export and import.", "restore undo rollback original export import"),
             new("history", "History & Rollback", "Everything Amethyst changed, and rollback for playbook runs.", "log undo revert changes activity", "History"),
-        ]),
+        ], Group: "Manage"),
     ];
 
     /// <summary>Pinned to the bottom of the sidebar.</summary>
@@ -153,7 +172,7 @@ public static class NavCatalog
         ["devices"] = ["cat-devices", "gpudebloat"],
         ["history"] = ["netrecovery", "playbooks"],
         ["applied"] = ["backups", "profiles"],
-        ["profiles"] = ["backups", "compare"],
+        ["profiles"] = ["master", "backups", "compare"],
         ["backups"] = ["netrecovery", "nvidia"],
         ["services"] = ["backups", "processes"],
         ["compare"] = ["profiles", "monitor"],
@@ -170,17 +189,20 @@ public static class NavCatalog
         ["netwifi"] = ["netstability"],
         ["netrecovery"] = ["history", "netdiag"],
         ["gpudebloat"] = ["devices"],
-        ["bios"] = ["sysinfo"],
+        ["bios"] = ["checker", "sysinfo"],
+        ["checker"] = ["master", "backups"],
+        ["verify"] = ["playbooks", "history"],
+        ["master"] = ["profiles", "checker", "backups"],
         ["storage"] = ["sysinfo"],
         ["installed"] = ["startup"],
         ["tasks"] = ["startup", "services"],
         ["winupdate"] = ["cat-repair", "history"],
-        ["playbooks"] = ["history"],
+        ["playbooks"] = ["verify", "history"],
     };
 
     public static IEnumerable<NavArea> AllAreas => Areas.Append(Footer);
 
-    /// <summary>The eight primary sections, Settings last.</summary>
+    /// <summary>The primary sections, Settings last.</summary>
     public static IEnumerable<NavArea> Primary => AllAreas.Where(a => a.Parent == null);
 
     /// <summary>Every built-in page, in sidebar order.</summary>

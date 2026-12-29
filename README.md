@@ -3,12 +3,14 @@
 A free, open-source Windows settings, maintenance and repair utility from [Amethyst OC](https://amethystoc.net).
 Open it, make the changes you want, close it. Nothing keeps running in the background.
 
+- **PC Checker**: one button reads this PC and compares it with the Amethyst OS playbook, entry by entry, and with documented BIOS values. It shows what is applied, missing, set differently, unsupported or impossible to verify, and changes only what you tick. See [PC Checker](docs/PC_CHECKER.md).
+- **Master Profile**: every built-in profile merged into one that fits this PC's hardware, with a one-click restore. No overclocking, undervolting or BIOS settings.
 - **Tweaks**: every setting in one library with 12 categories: system, hardware, gaming, network, services, cleanup, privacy, power, devices, Windows features, repair and apps. Filter, sort, star or group settings into your own collections.
 - **Windows settings**: privacy, Explorer, taskbar, input, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired. None of them is sold as a speed boost: tuning Windows for performance is what playbooks are for.
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
-- **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards.
+- **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards. Auto-check compares your settings with a short list of documented values.
 - **Playbooks (.apbx)**: a section of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
 - **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
@@ -71,6 +73,7 @@ docs/               Architecture and contributor guides.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
+- [PC Checker](docs/PC_CHECKER.md): what is checked and how, the score, and what can't be verified
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
 - [Placebo audit](docs/PLACEBO_AUDIT.md): what was removed or kept across the app, and why
 - [Tweak audit](docs/TWEAK_AUDIT.md): the evidence behind each tweak, and what was retired

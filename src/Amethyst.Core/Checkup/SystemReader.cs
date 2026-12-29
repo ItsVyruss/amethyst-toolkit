@@ -22,6 +22,8 @@ public interface ISystemReader
     RegistrySnapshot Value(string path, string name);
     bool KeyExists(string path);
     IReadOnlyList<string> SubKeys(string path);
+    /// <summary>Whether the key or anything under it holds a value.</summary>
+    bool HasValues(string path);
     /// <summary>True when enabled, false when disabled, null when there is no such task.</summary>
     bool? TaskEnabled(string path);
     /// <summary>Full paths of the tasks in a folder.</summary>
@@ -79,6 +81,8 @@ public sealed class WindowsReader(RegistryAccess? registry = null) : ISystemRead
     public RegistrySnapshot Value(string path, string name) => Guard(path, () => _registry.Read(path, name));
     public bool KeyExists(string path) => Guard(path, () => _registry.KeyExists(path));
     public IReadOnlyList<string> SubKeys(string path) => Guard(path, () => _registry.SubKeyNames(path));
+
+    public bool HasValues(string path) => Guard(path, () => _registry.HasValues(path));
 
     private static T Guard<T>(string path, Func<T> read)
     {
