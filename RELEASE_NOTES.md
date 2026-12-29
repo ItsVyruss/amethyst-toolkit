@@ -1,8 +1,39 @@
-## Amethyst Toolkit 0.7.1
+## Amethyst Toolkit 0.8.0
+
+One button now checks your PC against the Amethyst OS playbook and shows what is really in place. Your settings, backups, profiles and applied tweaks carry over.
+
+- The download carries the latest Amethyst OS playbook in an **Amethyst OS Playbook** folder next to the app.
+
+### New
+
+- **PC Checker.** Press **Scan & Optimize** on the Dashboard. It reads Windows, hardware, graphics, network and security settings and shows what is applied, missing, set differently, unsupported or impossible to verify. Scanning changes nothing. You choose what to fix, and Windows and playbook settings are backed up first.
+- **A score you can check.** It is the share of settings that are in place, with the counts next to it. It isn't a speed. Comfort and privacy settings are scored separately, and it never reaches 100% while something couldn't be read.
+- **Playbook Verification.** For every playbook entry: whether it is selected, recorded as applied, and in place on this PC now.
+- **Master Profile.** The built-in profiles merged into one that fits your hardware, with its own Restore button. Overclocking, undervolting and BIOS settings are never part of it.
+- **BIOS Auto-check** compares the settings SCEWIN reads with ten that have documented values. Secure Boot, TPM and other security or start-up settings are confirmed one at a time. Voltages, timings and power limits are not covered. You still need your own copy of SCEWIN.
+
+### Changed
+
+- The sidebar is grouped under Optimize, Hardware, Tools and Manage. Graphics and BIOS have their own entries, and the list under Tweaks starts folded.
+- The Dashboard shows the last scan, the playbook and the Master Profile.
+- Search also finds playbook entries and results of the last scan.
+
+### Fixed
+
+- **Playbooks: registry keys that should be deleted were created instead.** This affected playbooks applied with Amethyst Toolkit, not with AME Wizard. If you applied one with an earlier version, apply it again to finish those entries.
+
+### Good to know
+
+- Some scheduled tasks and boot settings can only be read when Amethyst runs as administrator. Until then they show as "Unable to verify".
+- How each check works, and what can't be checked, is in the [PC Checker guide](https://github.com/ItsVyruss/amethyst-toolkit/blob/main/docs/PC_CHECKER.md).
+
+If you're updating from before 0.7.1, here's what 0.7.1 brought:
+
+### Amethyst Toolkit 0.7.1
 
 Tweaks are grouped by what they are for. Your settings, backups, profiles and applied tweaks carry over.
 
-### Grouping
+#### Grouping
 
 - **Performance is now Hardware.** It holds NVIDIA profiles, GPU driver debloat, BIOS settings, and the tools for the processor, memory and drives.
 - **System has a new group, Appearance and animations**: dark mode, transparency, animations and the submenu delay. Taskbar and Start settings have their own group.
@@ -11,7 +42,7 @@ Tweaks are grouped by what they are for. Your settings, backups, profiles and ap
 - **Two profiles have clearer names.** Amethyst Competitive is now **Amethyst Gaming**, and Amethyst Minimal Idle is now **Amethyst Low Background**.
 - Search, filters and descriptions match the new groups.
 
-### No longer offered
+#### No longer offered
 
 Tuning Windows for speed is what playbooks are for, so these duplicates and no-benefit options are gone:
 
