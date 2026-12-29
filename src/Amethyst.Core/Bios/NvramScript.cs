@@ -31,6 +31,13 @@ public sealed class NvramSetting
     /// <summary>For numbers, the digits between &lt; and &gt;; for raw values, the text as exported.</summary>
     public string Value { get; internal set; } = "";
 
+    /// <summary>The board maker's default, as SCEWIN exports it: an option's code, or a number's digits. Null when it doesn't say.</summary>
+    public string? Default { get; init; }
+
+    /// <summary>Whether the current value is the board maker's default. Null when that isn't known.</summary>
+    public bool? IsDefault => Default == null || Kind == NvramKind.Raw || (Kind == NvramKind.Options && Selected < 0) ? null
+        : Kind == NvramKind.Options ? SameCode(CurrentCode!, Default) : TryNumber(Default, out var d) && TryNumber(Value, out var v) ? d == v : null;
+
     /// <summary>Token and offset together identify a setting within one BIOS build.</summary>
     public string Key => $"{Token}/{Offset}";
 
@@ -213,6 +220,7 @@ public sealed class NvramScript
             Options = options,
             Selected = selected,
             Value = value ?? "",
+            Default = fields.TryGetValue("BIOS Default", out var def) && Regex.Match(def, @"^\s*[\[<]\s*([^\]>]+?)\s*[\]>]") is { Success: true } d ? d.Groups[1].Value : null,
         };
         setting.OptionLines.AddRange(optionLines);
         setting.ValueLine = valueLine;

@@ -52,7 +52,7 @@ public sealed partial class PlaybookExecutor
         var selected = new HashSet<string>(entry.SelectedOptions, StringComparer.OrdinalIgnoreCase);
         var disabled = new HashSet<string>(entry.DisabledActions, StringComparer.OrdinalIgnoreCase);
         var build = WindowsVersion.Build;
-        var run = Runs(entry.Id).FirstOrDefault(r => !r.RolledBack && r.Version == entry.ActiveVersion);
+        var run = LatestRun(entry.Id, entry.ActiveVersion);
         var ran = run?.Actions.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First()) ?? [];
         var afterBoot = run != null && run.Finished > LastBoot;
 

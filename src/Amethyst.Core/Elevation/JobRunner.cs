@@ -65,6 +65,23 @@ public static class JobRunner
                 case PlaybookRollbackJob pr:
                     result.Results.AddRange(new PlaybookExecutor(registry).Rollback(pr.RunId));
                     break;
+                case PlaybookRepairJob rj:
+                {
+                    var r = Checkup.PlaybookRepairs.Apply(rj, registry, ct, progress);
+                    result.Results.AddRange(r.Results);
+                    result.Data = r.RunId;
+                    break;
+                }
+                case MasterProfileJob mp:
+                {
+                    var r = await Checkup.MasterProfile.ApplyAsync(mp, registry, progress, ct);
+                    result.Results.AddRange(r.Results);
+                    result.Data = r.RunId;
+                    break;
+                }
+                case MasterRestoreJob mr:
+                    result.Results.AddRange(await Checkup.MasterProfile.RestoreAsync(mr.RunId, registry));
+                    break;
                 case BiosReadJob br:
                 {
                     var r = await BiosOperations.ReadAsync(br, ct);

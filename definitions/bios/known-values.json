@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "updated": "2026-12-29",
+  "notes": "Only settings whose good value is documented by the maker of the hardware, Windows or the firmware. Nothing here sets a voltage, clock, power limit or memory timing. Values are matched to the options the firmware itself offers.",
+  "settings": [
+    {
+      "id": "above-4g",
+      "title": "Above 4G Decoding",
+      "names": [
+        "above 4g decoding",
+        "above 4g memory/crypto currency mining",
+        "above 4gb mmio bios assignment",
+        "above 4g memory"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Resizable BAR can't work without it: the graphics card's whole memory has to fit in the address space above 4 GB.",
+      "benefit": "Needed for Resizable BAR. No effect of its own.",
+      "downside": "Windows installed in the old Legacy/CSM mode may not start with it on. Amethyst doesn't offer it in that case.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://www.intel.com/content/www/us/en/support/articles/000090831/graphics.html",
+      "needs": [
+        "gpu",
+        "uefi"
+      ]
+    },
+    {
+      "id": "rebar",
+      "title": "Resizable BAR",
+      "names": [
+        "re-size bar support",
+        "resize bar support",
+        "resizable bar support",
+        "re-size bar",
+        "resizable bar",
+        "smart access memory",
+        "amd smart access memory",
+        "clever access memory",
+        "c.a.m. (clever access memory)"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Lets the processor reach all of the graphics card's memory at once instead of 256 MB at a time.",
+      "benefit": "NVIDIA, AMD and Intel all report higher frame rates in some games. Others don't change, and a few get slower, which is why NVIDIA switches it on per game.",
+      "downside": "Needs a graphics card, card BIOS and driver that support it, and Above 4G Decoding.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://www.nvidia.com/en-gb/geforce/news/geforce-rtx-30-series-resizable-bar-support",
+      "needs": [
+        "gpu",
+        "uefi"
+      ],
+      "requires": [
+        "above-4g"
+      ],
+      "conflictsWith": [
+        "csm"
+      ]
+    },
+    {
+      "id": "csm",
+      "title": "Compatibility Support Module (CSM)",
+      "names": [
+        "csm support",
+        "launch csm",
+        "csm",
+        "compatibility support module"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Disabled"
+      ],
+      "policy": "review",
+      "why": "Starts the PC the way old, pre-UEFI PCs did. Secure Boot and Resizable BAR both need it off.",
+      "benefit": "None of its own.",
+      "downside": "If Windows was installed in Legacy mode, it doesn't start with CSM off.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://www.intel.com/content/www/us/en/support/articles/000090831/graphics.html",
+      "needs": [
+        "uefi"
+      ]
+    },
+    {
+      "id": "turbo",
+      "title": "Intel Turbo Boost",
+      "names": [
+        "turbo mode",
+        "intel turbo boost technology",
+        "intel(r) turbo boost technology",
+        "intel(r) turbo boost",
+        "turbo boost"
+      ],
+      "cpu": "Intel",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Lets cores run above their base clock. Intel ships it on.",
+      "benefit": "Without it the processor stays at its base clock, which is much slower.",
+      "downside": "More heat and power use under load, within the processor's own limits.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://www.intel.com/content/www/us/en/support/articles/000032427/processors.html"
+    },
+    {
+      "id": "hyper-threading",
+      "title": "Hyper-Threading",
+      "names": [
+        "hyper-threading",
+        "hyper threading",
+        "hyper-threading technology",
+        "intel hyper-threading technology",
+        "intel(r) hyper-threading technology"
+      ],
+      "cpu": "Intel",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Lets each core that supports it work on two threads. On by default.",
+      "benefit": "More throughput in programs that use many threads. A few games run the same or slightly better without it, so leave it off if you chose that after testing.",
+      "downside": "None for most people.",
+      "confidence": "medium",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://docs.oracle.com/en/servers/x86/x8-8/service-manual/bios-advanced-menu-processor-configuration-options.html"
+    },
+    {
+      "id": "cppc",
+      "title": "CPPC (processor performance control)",
+      "names": [
+        "cppc",
+        "collaborative processor performance control"
+      ],
+      "cpu": "AMD",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "How Windows asks the processor for speed. With it off, Windows can't tell which cores are fastest.",
+      "benefit": "Windows can put work on the best cores. On Ryzen X3D processors with two chiplets, it is needed to run games on the 3D V-Cache cores.",
+      "downside": "None known when left at the default.",
+      "confidence": "medium",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://docs.kernel.org/admin-guide/acpi/cppc_sysfs.html"
+    },
+    {
+      "id": "secure-boot",
+      "title": "Secure Boot",
+      "names": [
+        "secure boot",
+        "secure boot enable",
+        "secure boot control"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled"
+      ],
+      "policy": "review",
+      "why": "Only lets signed software start before Windows. Windows 11 and several anti-cheat systems expect it.",
+      "benefit": "Protection against malware that starts before Windows.",
+      "downside": "Needs CSM off. Turning it on can stop older operating systems and some boot drives from starting.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-secure-boot",
+      "security": true
+    },
+    {
+      "id": "tpm",
+      "title": "TPM (security processor)",
+      "names": [
+        "amd ftpm switch",
+        "ftpm switch",
+        "firmware tpm",
+        "intel platform trust technology",
+        "intel(r) platform trust technology",
+        "ptt",
+        "security device support",
+        "tpm device selection"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Enable",
+        "AMD CPU fTPM",
+        "Enable Firmware TPM",
+        "Firmware TPM",
+        "PTT"
+      ],
+      "policy": "review",
+      "why": "Keeps encryption keys. Windows 11, BitLocker and Windows Hello use it.",
+      "benefit": "Required by Windows 11.",
+      "downside": "Changing it can make BitLocker ask for its recovery key.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/trusted-platform-module-overview",
+      "security": true
+    },
+    {
+      "id": "virtualization",
+      "title": "Processor virtualization",
+      "names": [
+        "svm mode",
+        "svm",
+        "svm lock",
+        "intel virtualization technology",
+        "intel (vmx) virtualization technology",
+        "intel(r) virtualization technology",
+        "vmx"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "review",
+      "why": "Needed by memory integrity, WSL, Hyper-V and Windows Sandbox.",
+      "benefit": "Lets Windows' own protections run. It makes nothing faster.",
+      "downside": "None when nothing uses it.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity",
+      "security": true
+    },
+    {
+      "id": "memory-profile",
+      "title": "Memory profile (XMP or EXPO)",
+      "names": [
+        "xmp",
+        "load xmp setting",
+        "extreme memory profile(x.m.p.)",
+        "extreme memory profile (x.m.p.)",
+        "expo",
+        "dram profile",
+        "memory profile",
+        "docp",
+        "ai overclock tuner"
+      ],
+      "cpu": "",
+      "board": "",
+      "biosVersions": "",
+      "values": [],
+      "policy": "review",
+      "why": "Memory runs at its slower standard speed until a profile is chosen.",
+      "benefit": "Memory runs at the speed printed on it. Games that are limited by the processor gain the most.",
+      "downside": "It is memory overclocking: AMD and Intel both say it can void the processor's warranty, and an unstable profile can stop the PC from starting. Test the memory after turning it on.",
+      "confidence": "high",
+      "reversible": true,
+      "rebootRequired": true,
+      "source": "https://www.amd.com/en/products/processors/technologies/expo.html"
+    }
+  ]
+}

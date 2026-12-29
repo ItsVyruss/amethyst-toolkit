@@ -29,7 +29,7 @@ public sealed class DefinitionCatalog
     {
         var asm = typeof(DefinitionCatalog).Assembly;
         var sources = asm.GetManifestResourceNames()
-            .Where(n => n.StartsWith("definitions/") && n.EndsWith(".json"))
+            .Where(n => n.StartsWith("definitions/") && !n.StartsWith("definitions/bios") && n.EndsWith(".json"))
             .Select(n => (n, ReadResource(asm, n)));
         return Load(sources);
     }

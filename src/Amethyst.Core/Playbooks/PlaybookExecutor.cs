@@ -84,6 +84,8 @@ public sealed class PlaybookRun
     public bool RolledBack { get; set; }
     public string? Error { get; set; }
     public StateReport? LastCheck { get; set; }
+    /// <summary>Set when PC Checker put back single entries, rather than applying the playbook. It has the same undo, but isn't proof that the playbook ran.</summary>
+    public bool Repair { get; set; }
 
     public int Count(ActionOutcome o) => Actions.Count(a => a.Outcome == o);
 }
@@ -249,7 +251,7 @@ public sealed partial class PlaybookExecutor
             case "registryKey":
             {
                 var path = Need("path");
-                if ((a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase))
+                if (a.DeletesKey)
                 {
                     if (!Guarded(path, () => _registry.KeyExists(path))) throw Missing("key " + path);
                     var tree = Guarded(path, () => _registry.ExportTree(path));
@@ -614,7 +616,7 @@ public sealed partial class PlaybookExecutor
                     ? new StateCheck { Kind = "valueAbsent", Path = path, Name = a.P("value") ?? "" }
                     : new StateCheck { Kind = "value", Path = path, Name = a.P("value") ?? "", ValueKind = a.P("type") ?? "REG_SZ", Data = RegistryData(a) }];
             case "registryKey" when Path() is { } path:
-                return [new StateCheck { Kind = delete ? "keyAbsent" : "key", Path = path }];
+                return [new StateCheck { Kind = a.DeletesKey ? "keyAbsent" : "key", Path = path }];
             case "service" when a.P("name") is { Length: > 0 } name && a.P("startup") is { Length: > 0 } startup:
                 return [new StateCheck { Kind = "value", Path = $@"HKLM\SYSTEM\CurrentControlSet\Services\{name}", Name = "Start", ValueKind = "dword", Data = startup }];
             case "scheduledTask" when Path() is { } path:
@@ -634,6 +636,10 @@ public sealed partial class PlaybookExecutor
         Directory.EnumerateFiles(PlaybookLibrary.RunsDir(playbookId), "*.json")
             .Select(Json.Load<PlaybookRun>).Where(r => r != null).Cast<PlaybookRun>()
             .OrderByDescending(r => r.Started).ToList();
+
+    /// <summary>The latest run of the whole playbook that is still in place. Repairs of single entries don't count.</summary>
+    public static PlaybookRun? LatestRun(string playbookId, string? version = null) =>
+        Runs(playbookId).FirstOrDefault(r => !r.RolledBack && !r.Repair && (version == null || r.Version == version));
 
     private static (PlaybookEntry?, PlaybookRun?, string?) FindRun(string runId)
     {

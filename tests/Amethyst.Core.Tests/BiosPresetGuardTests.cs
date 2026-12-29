@@ -7,11 +7,14 @@ public class BiosPresetGuardTests
 {
     private static readonly BiosHardware Ryzen = new() { CpuVendor = "AMD", CpuName = "AMD Ryzen 7 9800X3D 8-Core Processor", BiosVendor = "American Megatrends International, LLC." };
 
-    /// <summary>Amethyst ships no BIOS values: every preset comes from the user.</summary>
+    /// <summary>
+    /// Amethyst ships no BIOS presets: every one comes from the user. The only BIOS data in the app is the list of documented
+    /// values the auto-check compares with (see BiosKnowledgeTests), which holds no clock, voltage, limit or timing.
+    /// </summary>
     [Fact]
     public void No_BIOS_preset_is_built_into_the_app()
     {
-        Assert.DoesNotContain(typeof(BiosPresets).Assembly.GetManifestResourceNames(), n => n.Contains("bios", StringComparison.OrdinalIgnoreCase));
+        Assert.EndsWith("known-values.json", Assert.Single(typeof(BiosPresets).Assembly.GetManifestResourceNames(), n => n.Contains("bios", StringComparison.OrdinalIgnoreCase)));
         Assert.All(BiosPresets.Custom(), p => Assert.True(File.Exists(p.FilePath)));
     }
 

@@ -25,6 +25,9 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(NetworkApplyJob), "networkApply")]
 [JsonDerivedType(typeof(NetworkCommandJob), "networkCommand")]
 [JsonDerivedType(typeof(ServiceJob), "service")]
+[JsonDerivedType(typeof(PlaybookRepairJob), "playbookRepair")]
+[JsonDerivedType(typeof(MasterProfileJob), "masterProfile")]
+[JsonDerivedType(typeof(MasterRestoreJob), "masterRestore")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";
@@ -77,6 +80,31 @@ public sealed class PlaybookApplyJob : OperationJob
 }
 
 public sealed class PlaybookRollbackJob : OperationJob
+{
+    public string RunId { get; set; } = "";
+}
+
+/// <summary>
+/// Puts single playbook entries back. Only their ids are sent: the worker reads the playbook and the PC again and decides
+/// for itself what each id needs, so a job can't name a place or a value of its own.
+/// </summary>
+public sealed class PlaybookRepairJob : OperationJob
+{
+    public string PlaybookId { get; set; } = "";
+    public string Version { get; set; } = "";
+    public List<string> Options { get; set; } = [];
+    public List<string> DisabledActions { get; set; } = [];
+    public List<string> Items { get; set; } = [];
+}
+
+/// <summary>Applies the Master Profile. The worker detects the hardware again and refuses anything that isn't in the profile for it.</summary>
+public sealed class MasterProfileJob : OperationJob
+{
+    public List<string> Tweaks { get; set; } = [];
+    public bool PowerPlan { get; set; }
+}
+
+public sealed class MasterRestoreJob : OperationJob
 {
     public string RunId { get; set; } = "";
 }

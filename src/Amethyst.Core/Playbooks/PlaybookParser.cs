@@ -16,6 +16,8 @@ public sealed class PlaybookAction
     public List<string> Builds { get; set; } = [];
 
     public string? P(string name) => Params.TryGetValue(name, out var v) ? v : null;
+    /// <summary>What a registryKey action does. In AME's format it deletes the key unless it says "add"; only values default to being added.</summary>
+    public bool DeletesKey => !(P("operation") ?? "delete").Equals("add", StringComparison.OrdinalIgnoreCase);
     public bool Flag(string name, bool fallback = false) => P(name) is { } v ? v.Equals("true", StringComparison.OrdinalIgnoreCase) : fallback;
 
     /// <summary>Identifies "the same action" across playbook versions, so user choices survive updates.</summary>
@@ -33,7 +35,7 @@ public sealed class PlaybookAction
     public string Summary => Type switch
     {
         "registryValue" => $"{(P("operation") == "delete" ? "Delete" : "Set")} {P("path")}\\{P("value")}{(P("operation") == "delete" ? "" : $" = {P("data")} ({P("type")})")}",
-        "registryKey" => $"{(P("operation") == "delete" ? "Delete key" : "Create key")} {P("path")}",
+        "registryKey" => $"{(DeletesKey ? "Delete key" : "Create key")} {P("path")}",
         "service" => $"Service {P("name")}: {(P("startup") is { } s ? "startup " + s : P("operation") ?? "change")}",
         "scheduledTask" => $"Scheduled task {P("path")}: {P("operation") ?? "change"}",
         "taskKill" => $"End process {P("name") ?? P("id")}",

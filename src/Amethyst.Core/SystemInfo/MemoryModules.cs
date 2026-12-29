@@ -5,7 +5,8 @@ using System.Text;
 namespace Amethyst.Core.SystemInfo;
 
 /// <summary>One installed memory module. <see cref="SpeedMts"/> is what it runs at now, null when the firmware doesn't say.</summary>
-public sealed record MemoryModule(string Slot, long Bytes, string Type, int? SpeedMts, string Maker, string Part);
+/// <param name="StandardMts">The fastest standard speed the module reports, without an XMP or EXPO profile. Null when it isn't given.</param>
+public sealed record MemoryModule(string Slot, long Bytes, string Type, int? SpeedMts, string Maker, string Part, int? StandardMts = null);
 
 /// <summary>
 /// The memory slots, from the firmware's SMBIOS table (type 17), which Windows hands to any program without
@@ -46,7 +47,8 @@ public static class MemoryModules
                 slots++;
                 if (SizeOf(s) is > 0 and var bytes)
                     modules.Add(new(Slot(Text(strings, s[0x10]), Text(strings, s[0x11])), bytes, TypeName(s[0x12]), Speed(s),
-                        length > 0x17 ? Text(strings, s[0x17]) : "", length > 0x1A ? Text(strings, s[0x1A]) : ""));
+                        length > 0x17 ? Text(strings, s[0x17]) : "", length > 0x1A ? Text(strings, s[0x1A]) : "",
+                        length >= 0x17 && BinaryPrimitives.ReadUInt16LittleEndian(s[0x15..]) is > 0 and < 0xFFFF and var std ? std : null));
             }
             if (type == 127) break;
             at = end + 2;

@@ -432,7 +432,7 @@ public partial class MainWindow : Window
             {
                 var id = p.Id;
                 if (p.Update != null) items.Add(($"{p.Title} {p.Update.Version} is available", "A newer version of this playbook was published.", () => OpenPlaybook(id)));
-                var run = PlaybookExecutor.Runs(p.Id).FirstOrDefault(r => !r.RolledBack);
+                var run = PlaybookExecutor.LatestRun(p.Id);
                 if (run != null && run.Finished > PlaybookExecutor.LastBoot && run.Count(ActionOutcome.Applied) > 0)
                     items.Add(($"Restart to finish {p.Title}", $"Applied {run.Finished:g}. Some changes take effect after a restart.", () => OpenPlaybook(id)));
             }

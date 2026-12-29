@@ -115,6 +115,15 @@ public sealed class RegistryAccess
         return key != null;
     }
 
+    /// <summary>The names of a key's subkeys; empty when the key doesn't exist.</summary>
+    public IReadOnlyList<string> SubKeyNames(string path)
+    {
+        var loc = RegistryLocation.Parse(path);
+        using var root = OpenBase(loc, out var sub);
+        using var key = root!.OpenSubKey(sub);
+        return key?.GetSubKeyNames() ?? [];
+    }
+
     public RegistrySnapshot Read(string path, string name)
     {
         var loc = RegistryLocation.Parse(path);
