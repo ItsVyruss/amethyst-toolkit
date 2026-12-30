@@ -82,7 +82,7 @@ public static class NipFile
                     {
                         Name = Child(s, "SettingNameInfo")?.Value ?? "",
                         Id = ParseUInt(idText),
-                        Value = Child(s, "SettingValue")?.Value ?? "",
+                        Value = type == NipValueType.Binary ? BinaryFromFile(Child(s, "SettingValue")?.Value ?? "", profile.Name) : Child(s, "SettingValue")?.Value ?? "",
                         Type = type,
                     });
                 }
@@ -105,7 +105,7 @@ public static class NipFile
                 new XElement("Settings", p.Settings.Select(s => new XElement("ProfileSetting",
                     new XElement("SettingNameInfo", s.Name),
                     new XElement("SettingID", s.Id.ToString(CultureInfo.InvariantCulture)),
-                    new XElement("SettingValue", s.Value),
+                    new XElement("SettingValue", s.Type == NipValueType.Binary ? BinaryToFile(s.Value) : s.Value),
                     new XElement("ValueType", s.Type.ToString())))),
                 new XElement("ExecutableFindFiles", p.FindFiles.Select(f => new XElement("ExecutableFindFile",
                     new XAttribute("Executable", f.Key), new XAttribute("FindFile", f.Value)))))));
@@ -113,6 +113,21 @@ public static class NipFile
         using var writer = XmlWriter.Create(path, settings);
         new XDocument(new XDeclaration("1.0", "utf-16", null), root).Save(writer);
     }
+
+    /// <summary>
+    /// Profile Inspector writes binary values as base64. Amethyst keeps them as "0x…" (as it also wrote them to files up to 0.8.0, so
+    /// those are still understood).
+    /// </summary>
+    private static string BinaryFromFile(string text, string profile)
+    {
+        text = text.Trim();
+        if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) return text;
+        try { return "0x" + Convert.ToHexString(Convert.FromBase64String(text)); }
+        catch (FormatException) { throw new InvalidDataException($"A binary value in '{profile}' can't be read."); }
+    }
+
+    private static string BinaryToFile(string value) =>
+        Convert.ToBase64String(Registry.RegistryAccess.ParseHex(value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? value[2..] : value));
 
     /// <summary>Picks the encoding from the byte-order mark, else guesses UTF-16 from zero bytes, else UTF-8.</summary>
     internal static string DecodeText(byte[] bytes)
@@ -143,8 +158,10 @@ public static class NipDiff
     public static List<NipDifference> Compare(IEnumerable<NipProfile> before, IEnumerable<NipProfile> after)
     {
         var diffs = new List<NipDifference>();
-        var a = before.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
-        var b = after.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        // A file can list a profile twice. The later one is applied last, so it is the one that counts.
+        static Dictionary<string, NipProfile> ByName(IEnumerable<NipProfile> list) => list.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+        var a = ByName(before);
+        var b = ByName(after);
         foreach (var name in a.Keys.Except(b.Keys, StringComparer.OrdinalIgnoreCase)) diffs.Add(new(name, DiffKind.Removed, "Profile", name, null));
         foreach (var name in b.Keys.Except(a.Keys, StringComparer.OrdinalIgnoreCase)) diffs.Add(new(name, DiffKind.Added, "Profile", null, name));
         foreach (var name in a.Keys.Intersect(b.Keys, StringComparer.OrdinalIgnoreCase))

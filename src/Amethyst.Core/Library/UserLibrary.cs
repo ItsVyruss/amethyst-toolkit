@@ -35,7 +35,13 @@ public sealed class UserLibrary
         {
             if (_current != null && _loadedFrom == FilePath) return _current;
             _loadedFrom = FilePath;
-            var l = Json.Load<UserLibrary>(FilePath) ?? new();
+            UserLibrary l;
+            try { l = Json.LoadStored<UserLibrary>(FilePath) ?? new(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Error("Favorites and collections couldn't be read, so changes to them aren't saved this time", ex);
+                l = new() { _standIn = true };
+            }
             // A hand-edited or damaged file must not take the app down.
             l.Favorites ??= []; l.Collections ??= []; l.Recent ??= []; l.Searches ??= []; l.ProfilesApplied ??= [];
             l.Favorites.RemoveAll(string.IsNullOrEmpty);
@@ -48,9 +54,12 @@ public sealed class UserLibrary
     /// <summary>Raised after a change, so an open list can update its stars and counts.</summary>
     public static event Action? Changed;
 
+    /// <summary>The file is there but couldn't be read, so this empty one must not replace it.</summary>
+    private bool _standIn;
+
     private void Save(bool notify = true)
     {
-        try { Json.Save(FilePath, this); }
+        try { if (!_standIn) Json.Save(FilePath, this); }
         catch (Exception ex) { Log.Warn("Library couldn't be saved: " + ex.Message); }
         if (notify) Changed?.Invoke();
     }

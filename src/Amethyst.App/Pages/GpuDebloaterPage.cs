@@ -774,7 +774,7 @@ public sealed class GpuDebloaterPage : UserControl
             SetStep(step, install.Success ? "done" : "failed", install.Success ? "the driver is installed" : "see the operation status below");
             if (install.Success && Prefs.OfferRestart &&
                 Dialog.Confirm(_main, "Restart now?", "Restarting finishes the driver installation. Save your work in other apps first.", "Restart in 30 seconds", DialogKind.Question))
-                Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 30 /c \"Amethyst Toolkit: finishing the graphics driver installation\"") { UseShellExecute = false, CreateNoWindow = true });
+                ProcessRunner.Start("shutdown.exe", "/r /t 30 /c \"Amethyst Toolkit: finishing the graphics driver installation\"");
             await ScanAsync();
         }
         catch (OperationCanceledException)

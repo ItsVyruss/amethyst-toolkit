@@ -115,7 +115,7 @@ public sealed class MasterPage : UserControl
     private void Fill()
     {
         _list.Children.Clear();
-        var items = _plan!.In(_tab).OrderBy(i => i.Applied).ThenBy(i => i.Id.StartsWith("playbook:")).ThenBy(i => i.Name).ToList();
+        var items = _plan!.In(_tab).OrderBy(i => i.Applied).ThenBy(i => i.Id.StartsWith("playbook:", StringComparison.Ordinal)).ThenBy(i => i.Name).ToList();
         var rows = new StackPanel();
         for (var n = 0; n < items.Count; n++) rows.Children.Add(Row(items[n], n == items.Count - 1));
         _list.Children.Add(Layout.Panel(rows));
@@ -127,7 +127,7 @@ public sealed class MasterPage : UserControl
         text.Children.Add(new TextBlock { Text = i.Name, Foreground = Brushes2.Get("Text"), TextTrimming = TextTrimming.CharacterEllipsis });
         text.Children.Add(new TextBlock { Text = i.Reason, Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0) });
         var side = new StackPanel { Orientation = Orientation.Horizontal };
-        if (i.Id.StartsWith("playbook:")) side.Children.Add(Layout.Pill("In the playbook", Tone.Neutral));
+        if (i.Id.StartsWith("playbook:", StringComparison.Ordinal)) side.Children.Add(Layout.Pill("In the playbook", Tone.Neutral));
         else if (!i.Available) side.Children.Add(Layout.Pill(i.State.Status == TweakStatus.Error ? "Unable to verify" : "Unsupported", Tone.Neutral, i.State.Reason));
         else side.Children.Add(Layout.Pill(i.Applied ? "Applied" : i.State.Status == TweakStatus.Partial ? "Partly applied" : "Not applied", i.Applied ? Tone.Ok : i.Use == MasterUse.Included ? Tone.Bad : Tone.Neutral));
         if (i is { Use: MasterUse.Optional, Available: true, Applied: false })

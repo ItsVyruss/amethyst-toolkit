@@ -85,7 +85,7 @@ public static class NvidiaLibrary
 
     public static List<NipLibraryItem> Imported()
     {
-        var items = Json.Load<List<NipLibraryItem>>(ImportIndex) ?? [];
+        var items = Json.LoadStored<List<NipLibraryItem>>(ImportIndex) ?? [];
         foreach (var i in items) i.Path = System.IO.Path.Combine(AppPaths.NvidiaImported, i.FileName);
         return items.Where(i => File.Exists(i.Path)).OrderByDescending(i => i.Imported).ToList();
     }
@@ -106,7 +106,7 @@ public static class NvidiaLibrary
         var bytes = File.ReadAllBytes(sourcePath);
         var profiles = NipFile.Parse(bytes); // throws with a clear message if invalid
         var hash = Hash(bytes);
-        var items = Json.Load<List<NipLibraryItem>>(ImportIndex) ?? [];
+        var items = Json.LoadStored<List<NipLibraryItem>>(ImportIndex) ?? [];
         var existing = items.FirstOrDefault(i => i.Sha256 == hash && File.Exists(System.IO.Path.Combine(AppPaths.NvidiaImported, i.FileName)));
         if (existing != null)
         {
@@ -136,7 +136,7 @@ public static class NvidiaLibrary
 
     public static void RemoveImported(NipLibraryItem item)
     {
-        var items = Json.Load<List<NipLibraryItem>>(ImportIndex) ?? [];
+        var items = Json.LoadStored<List<NipLibraryItem>>(ImportIndex) ?? [];
         items.RemoveAll(i => i.FileName == item.FileName);
         Json.Save(ImportIndex, items);
         var path = System.IO.Path.Combine(AppPaths.NvidiaImported, item.FileName);

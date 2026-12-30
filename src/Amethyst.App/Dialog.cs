@@ -58,7 +58,7 @@ public sealed class Dialog : Window
                 items.Children.Add(new TextBlock
                 {
                     Text = d, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), FontSize = 12,
-                    Foreground = d.StartsWith("Failed") ? Brushes2.Bad : Brushes2.Get("Text.Soft"),
+                    Foreground = d.StartsWith("Failed", StringComparison.Ordinal) ? Brushes2.Bad : Brushes2.Get("Text.Soft"),
                 });
             root.Children.Add(new Border
             {

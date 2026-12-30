@@ -123,7 +123,7 @@ public static class Scewin
     internal static async Task<ScewinRun> RunAsync(string exePath, bool import, string scriptPath, string logLabel, CancellationToken ct = default)
     {
         var work = Path.Combine(AppPaths.Sub("bios", "work"), Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(work);
+        FileGuard.CreatePrivateFolder(work);
         try
         {
             var folder = Path.GetDirectoryName(exePath)!;
@@ -133,7 +133,10 @@ public static class Scewin
                 if (!File.Exists(src)) throw new FileNotFoundException($"{f} is missing next to SCEWIN_64.exe.");
                 File.Copy(src, Path.Combine(work, f));
             }
-            // Checked again on the copy that runs, so nothing can be swapped in between the check and the run.
+            // Checked again on the copy that runs, and held from before the check until it ends, so nothing can be
+            // swapped in between. Its driver files are not held, in case SCEWIN opens them for writing; only
+            // administrators can write in this folder.
+            using var guard = new FileGuard([Path.Combine(work, ExeName)]);
             if (!VerifySignature(Path.Combine(work, ExeName)).Valid)
                 // Not UnauthorizedAccessException: that is shown to the user as "needs administrator rights".
                 throw new InvalidOperationException("SCEWIN_64.exe is not signed by AMI, so it was not run.");

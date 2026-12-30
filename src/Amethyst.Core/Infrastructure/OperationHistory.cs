@@ -30,10 +30,10 @@ public static class OperationHistory
     {
         try
         {
-            if (!File.Exists(AppPaths.HistoryFile)) return [];
-            string[] lines;
-            lock (Gate) lines = File.ReadAllLines(AppPaths.HistoryFile);
-            return lines.Reverse()
+            string? text;
+            lock (Gate) text = Json.ReadText(AppPaths.HistoryFile); // the elevated worker may be adding to it
+            if (text == null) return [];
+            return text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).AsEnumerable().Reverse()
                 .Select(l => { try { return JsonSerializer.Deserialize<OperationRecord>(l, Json.Options); } catch { return null; } })
                 .Where(r => r != null)
                 .Take(count)

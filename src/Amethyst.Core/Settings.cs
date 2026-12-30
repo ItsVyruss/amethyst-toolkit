@@ -35,9 +35,42 @@ public sealed class AppSettings
     public GpuDebloatPreferences GpuDebloat { get; set; } = new();
 
     private static AppSettings? _current;
-    public static AppSettings Current => _current ??= Json.Load<AppSettings>(AppPaths.SettingsFile) ?? new AppSettings();
+    public static AppSettings Current => _current ??= Read();
 
-    public void Save() => Json.Save(AppPaths.SettingsFile, this);
+    /// <summary>The file is there but couldn't be read: these are defaults, which must not replace the real settings.</summary>
+    private bool _standIn;
+
+    internal static AppSettings Read()
+    {
+        try { return (Json.LoadStored<AppSettings>(AppPaths.SettingsFile) ?? new AppSettings()).Normalise(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Settings couldn't be read, so this session uses the defaults and doesn't save any", ex);
+            return new AppSettings { _standIn = true };
+        }
+    }
+
+    /// <summary>A file edited by hand can hold null, or a value from nowhere, where a choice is expected.</summary>
+    private AppSettings Normalise()
+    {
+        static string OneOf(string? value, params string[] allowed) => allowed.Contains(value) ? value! : allowed[0];
+        StartPage ??= "dashboard";
+        Theme = OneOf(Theme, "amethyst", "black");
+        GamingMode = OneOf(GamingMode, "auto", "on", "off");
+        if (LogDays < 0) LogDays = 0;
+        GpuDebloat ??= new();
+        GpuDebloat.Preset = OneOf(GpuDebloat.Preset, "recommended", "minimal", "custom");
+        GpuDebloat.Custom = GpuDebloat.Custom?.Where(c => c != null).ToList() ?? [];
+        return this;
+    }
+
+    /// <summary>Saves the preferences. A failure is logged, not thrown: losing one is no reason to stop what the user was doing.</summary>
+    public void Save()
+    {
+        if (_standIn) return;
+        try { Json.Save(AppPaths.SettingsFile, this); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Settings couldn't be saved", ex); }
+    }
 }
 
 public sealed class GpuDebloatPreferences

@@ -38,7 +38,7 @@ public static class ApbxArchive
         }
         finally
         {
-            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch (IOException) { }
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Infrastructure.Log.Warn("Temporary playbook files: " + ex.Message); }
         }
     }
 
@@ -57,6 +57,7 @@ public static class ApbxArchive
                 // decompresses its solid block from the start again, which made a 1,500-file playbook take
                 // about 100 s to import instead of under 1 s (measured Dec 2026).
                 using var reader = archive.ExtractAllEntries();
+                var buffer = new byte[81920];
                 var entries = 0;
                 long bytes = 0;
                 while (reader.MoveToNextEntry())
@@ -64,16 +65,17 @@ public static class ApbxArchive
                     var entry = reader.Entry;
                     if (++entries > maxEntries) throw new InvalidDataException("The archive holds far more files than a playbook should. It was not imported.");
                     if (entry.IsDirectory) continue;
-                    // The size in the header is checked before writing, and the size on disk after, in case the header lies.
+                    // The size in the header is checked before writing, and what is really written while writing, in case the header lies.
                     if (bytes + Math.Max(0, entry.Size) > maxBytes) throw TooLarge();
                     var target = Path.GetFullPath(Path.Combine(destination, entry.Key ?? ""));
                     // Zip-slip guard: never write outside the destination folder.
                     if (!target.StartsWith(fullDest, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"The archive contains an unsafe path: {entry.Key}");
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    reader.WriteEntryToFile(target, new ExtractionOptions { Overwrite = true });
-                    bytes += new FileInfo(target).Length;
-                    if (bytes > maxBytes) throw TooLarge();
+                    using var from = reader.OpenEntryStream();
+                    using var to = File.Create(target);
+                    for (int n; (n = from.Read(buffer)) > 0; to.Write(buffer, 0, n))
+                        if ((bytes += n) > maxBytes) throw TooLarge();
                 }
                 if (!Directory.EnumerateFiles(destination, "playbook.conf", SearchOption.AllDirectories).Any())
                     throw new InvalidDataException("The archive does not contain playbook.conf.");

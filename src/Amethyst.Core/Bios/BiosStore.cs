@@ -142,7 +142,7 @@ public static class BiosStore
         Directory.EnumerateFiles(RunsDir, "*.json").Select(Json.Load<BiosApplyRecord>)
             .Where(r => r != null).Cast<BiosApplyRecord>().OrderByDescending(r => r.Started).ToList();
 
-    public static BiosApplyRecord? Run(string id) => Json.Load<BiosApplyRecord>(Path.Combine(RunsDir, id + ".json"));
+    public static BiosApplyRecord? Run(string id) => Json.LoadStored<BiosApplyRecord>(Path.Combine(RunsDir, id + ".json"));
 
     internal static void Save(BiosApplyRecord r) => Json.Save(Path.Combine(RunsDir, r.Id + ".json"), r);
 }

@@ -46,7 +46,7 @@ public static class BundledPlaybooks
             if (!Directory.Exists(folder)) return results;
             var files = Directory.GetFiles(folder, "*.apbx");
             if (files.Length == 0) return results;
-            var marker = Json.Load<Marker>(MarkerPath) ?? new Marker();
+            var marker = Json.LoadStored<Marker>(MarkerPath) ?? new Marker();
             var changed = false;
             foreach (var file in files.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {

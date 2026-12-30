@@ -60,7 +60,7 @@ public static class SearchSources
         Safe("PC Checker", () =>
         {
             // Kinds of result. Only settings no other source lists: hardware, graphics, network and security checks of the last scan.
-            foreach (var i in ScanRunner.Last?.Items.Where(i => i.Fix is Amethyst.Core.Checkup.FixKind.Page or Amethyst.Core.Checkup.FixKind.Manual || i.Id.StartsWith("hw.") || i.Id.StartsWith("sec.")).Where(i => !i.Id.StartsWith("playbook:")) ?? [])
+            foreach (var i in ScanRunner.Last?.Items.Where(i => i.Fix is Amethyst.Core.Checkup.FixKind.Page or Amethyst.Core.Checkup.FixKind.Manual || i.Id.StartsWith("hw.", StringComparison.Ordinal) || i.Id.StartsWith("sec.", StringComparison.Ordinal)).Where(i => !i.Id.StartsWith("playbook:", StringComparison.Ordinal)) ?? [])
                 list.Add(new("PC Checker", i.Title, $"{Amethyst.Core.Checkup.CheckText.Label(i.Status)}, last scan", CheckArea, i.Id, Amethyst.Core.Checkup.CheckText.Title(i.Area)));
         });
 

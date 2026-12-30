@@ -91,7 +91,7 @@ public static class AppUpdater
         var packagePath = Path.Combine(dir, update.Package.Name);
         var actual = await client.DownloadAsync(update.Package.Url, packagePath, progress, ct);
         if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase)
-            || update.Package.Digest is { } d && d.StartsWith("sha256:") && !d[7..].Equals(actual, StringComparison.OrdinalIgnoreCase))
+            || update.Package.Digest is { } d && d.StartsWith("sha256:", StringComparison.Ordinal) && !d[7..].Equals(actual, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(packagePath);
             throw new UpdateVerificationException("The download's SHA-256 does not match the published checksum. It was deleted and not installed.");
@@ -137,7 +137,7 @@ public static class AppUpdater
     {
         if (update.IsInstaller)
         {
-            Process.Start(new ProcessStartInfo(verifiedPackage, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
+            using var setup = Process.Start(new ProcessStartInfo(verifiedPackage, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
             return;
         }
         var target = AppPaths.ExeDirectory.TrimEnd('\\');
@@ -151,7 +151,7 @@ public static class AppUpdater
         var newExe = Directory.EnumerateFiles(extractDir, "AmethystToolkit.exe", SearchOption.AllDirectories).FirstOrDefault()
                      ?? throw new UpdateVerificationException("The update package does not contain AmethystToolkit.exe.");
         var source = Path.GetDirectoryName(newExe)!;
-        Process.Start(new ProcessStartInfo(newExe, $"--finish-update --pid {Environment.ProcessId} --source \"{source}\" --target \"{target}\"")
+        using var next = Process.Start(new ProcessStartInfo(newExe, $"--finish-update --pid {Environment.ProcessId} --source \"{source}\" --target \"{target}\"")
         {
             UseShellExecute = false,
             WorkingDirectory = source,
@@ -226,7 +226,7 @@ public static class AppUpdater
         {
             try
             {
-                Process.Start(new ProcessStartInfo(Path.Combine(target, "AmethystToolkit.exe")) { UseShellExecute = true, WorkingDirectory = target });
+                Process.Start(new ProcessStartInfo(Path.Combine(target, "AmethystToolkit.exe")) { UseShellExecute = true, WorkingDirectory = target })?.Dispose();
             }
             catch (Exception ex)
             {
@@ -260,10 +260,13 @@ public static class AppUpdater
         try
         {
             foreach (var dir in Directory.EnumerateDirectories(AppPaths.UpdateStaging))
-                if (!Environment.ProcessPath!.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
-                    Directory.Delete(dir, true);
+            {
+                if (Environment.ProcessPath!.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                try { Directory.Delete(dir, true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Could not remove {dir}: {ex.Message}"); }
+            }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn("Could not clean update staging: " + ex.Message);
         }

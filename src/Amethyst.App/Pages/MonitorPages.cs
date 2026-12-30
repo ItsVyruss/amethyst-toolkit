@@ -153,7 +153,7 @@ public sealed class MonitorPage : UserControl
         }
         Add("Processor", 100, 0, Percent, s => s.Cpu);
         Add("Memory", 100, 0, Percent, s => s.MemoryUsed is { } u && s.MemoryTotal > 0 ? 100 * u / s.MemoryTotal : null, null, (_, s) => s.MemoryUsed is { } u ? $"{Bytes(u)} in use of {Bytes(s.MemoryTotal)}" : "");
-        Add("GPU (busiest engine)", 100, 0, Percent, s => s.Gpu);
+        Add("GPU (busiest engine)", 100, 0, Percent, s => s.Gpu, null, (c, s) => string.Join(", ", new[] { s.GpuSensors?.TemperatureC is { } t ? $"{t:0} °C" : "", s.GpuSensors?.FanRpm is { } f ? $"fan {f} rpm" : "", Peak(c, Percent) }.Where(x => x.Length > 0)));
         Add("Video memory", null, 1L << 30, Bytes, s => s.VideoMemoryUsed);
         Add("Disk active time (all drives)", 100, 0, Percent, s => s.DiskActive);
         Add("Disk reads and writes", null, 10 << 20, Rate, s => s.DiskRead + s.DiskWrite, null, (_, s) => s is { DiskRead: { } r, DiskWrite: { } w } ? $"Read {Rate(r)}, write {Rate(w)}" : "");

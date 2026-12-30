@@ -60,7 +60,7 @@ public sealed class GitHubClient
             if (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) && !uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)) return null;
             var parts = uri.AbsolutePath.Trim('/').Split('/');
             if (parts.Length < 2) return null;
-            return (parts[0], parts[1].EndsWith(".git") ? parts[1][..^4] : parts[1]);
+            return (parts[0], parts[1].EndsWith(".git", StringComparison.Ordinal) ? parts[1][..^4] : parts[1]);
         }
         var bits = t.Split('/');
         return bits.Length == 2 && bits.All(b => b.Length > 0) ? (bits[0], bits[1]) : null;

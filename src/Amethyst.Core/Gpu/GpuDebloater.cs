@@ -83,6 +83,7 @@ public static class GpuDebloater
                 Log.Error($"GPU debloat: {c.Name}", ex);
                 run.Changes.Add(new GpuChange { ComponentId = id, Name = c.Name, Method = c.Method, Target = c.Target, Success = false, Message = TweakEngine.Friendly(ex) });
             }
+            Save(run); // after every component: uninstalls take minutes, and the original values must survive a crash meanwhile
         }
         Save(run);
         foreach (var ch in run.Changes) Log.Info($"GPU debloat {run.RunId}: {ch.Name} [{ch.Method}] {(ch.Success ? "OK" : "FAILED")}: {ch.Message}");
@@ -333,7 +334,7 @@ public static class GpuDebloater
     public static GpuDebloatRun? Load(string runId)
     {
         if (runId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || runId.Contains("..")) return null;
-        return Json.Load<GpuDebloatRun>(Path.Combine(RunsFolder, runId + ".json"));
+        return Json.LoadStored<GpuDebloatRun>(Path.Combine(RunsFolder, runId + ".json"));
     }
 
     public static List<GpuDebloatRun> Runs()
@@ -349,19 +350,26 @@ public static class GpuDebloater
     /// </summary>
     internal static IDisposable Acquire()
     {
-        var gate = new Semaphore(1, 1, MutexName);
-        if (!gate.WaitOne(TimeSpan.Zero))
+        var gate = Open();
+        if (gate == null || !gate.WaitOne(TimeSpan.Zero))
         {
-            gate.Dispose();
+            gate?.Dispose();
             throw new InvalidOperationException("Another GPU driver operation is already running. Wait for it to finish.");
         }
         return new Releaser(gate);
     }
 
+    /// <summary>Null when the elevated worker holds it: Windows doesn't let a normal process open what an elevated one made.</summary>
+    private static Semaphore? Open()
+    {
+        try { return new Semaphore(1, 1, MutexName); }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
     public static bool IsBusy()
     {
-        using var gate = new Semaphore(1, 1, MutexName);
-        if (!gate.WaitOne(TimeSpan.Zero)) return true;
+        using var gate = Open();
+        if (gate == null || !gate.WaitOne(TimeSpan.Zero)) return true;
         gate.Release();
         return false;
     }

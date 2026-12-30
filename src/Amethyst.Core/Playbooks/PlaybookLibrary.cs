@@ -60,7 +60,7 @@ public static class PlaybookLibrary
 
     public static List<PlaybookEntry> All()
     {
-        lock (Gate) return Json.Load<List<PlaybookEntry>>(IndexPath) ?? [];
+        lock (Gate) return Json.LoadStored<List<PlaybookEntry>>(IndexPath) ?? [];
     }
 
     public static PlaybookEntry? Get(string id) => All().FirstOrDefault(p => p.Id == id);
@@ -69,7 +69,8 @@ public static class PlaybookLibrary
     {
         lock (Gate)
         {
-            var all = Json.Load<List<PlaybookEntry>>(IndexPath) ?? [];
+            using var hold = Json.Hold(IndexPath);
+            var all = Json.LoadStored<List<PlaybookEntry>>(IndexPath) ?? [];
             var i = all.FindIndex(p => p.Id == entry.Id);
             if (i >= 0) all[i] = entry; else all.Add(entry);
             Json.Save(IndexPath, all);
@@ -85,7 +86,8 @@ public static class PlaybookLibrary
     {
         lock (Gate)
         {
-            var all = Json.Load<List<PlaybookEntry>>(IndexPath) ?? [];
+            using var hold = Json.Hold(IndexPath);
+            var all = Json.LoadStored<List<PlaybookEntry>>(IndexPath) ?? [];
             var entry = all.FirstOrDefault(p => p.Id == id);
             if (entry == null) return null;
             change(entry);
@@ -98,10 +100,13 @@ public static class PlaybookLibrary
     {
         lock (Gate)
         {
-            var all = Json.Load<List<PlaybookEntry>>(IndexPath) ?? [];
+            using var hold = Json.Hold(IndexPath);
+            var all = Json.LoadStored<List<PlaybookEntry>>(IndexPath) ?? [];
             all.RemoveAll(p => p.Id == id);
             Json.Save(IndexPath, all);
         }
+        // Only ever a folder directly inside the library, whatever the index says.
+        if (Safe(id) != id) { Log.Warn($"Playbook folder '{id}' was left: not a name Amethyst makes"); return; }
         var dir = Path.Combine(AppPaths.Playbooks, id);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
     }
@@ -191,15 +196,22 @@ public static class PlaybookLibrary
         }
         finally
         {
-            if (Directory.Exists(staging)) Directory.Delete(staging, true);
+            // A virus scanner may still be reading it. That must not turn a finished import into a failed one.
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Temporary playbook files: " + ex.Message); }
         }
     }
 
-    private static string Safe(string name)
+    private static readonly HashSet<string> Reserved = new(
+        ["_staging", "index", "index.json", "runs", "CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).SelectMany(n => new[] { "COM" + n, "LPT" + n })], StringComparer.OrdinalIgnoreCase);
+
+    internal static string Safe(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var s = new string(name.Select(c => invalid.Contains(c) || c == ' ' ? '-' : c).ToArray()).Trim('-', '.');
-        return s.Length == 0 ? "playbook" : s;
+        // Names with another meaning in the same folder, and the ones Windows keeps for devices.
+        if (s.Length == 0) return "playbook";
+        return Reserved.Contains(s.Split('.')[0]) || Reserved.Contains(s) ? "playbook-" + s : s;
     }
 }
 

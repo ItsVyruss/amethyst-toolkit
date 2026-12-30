@@ -158,13 +158,13 @@ public static class CheckRows
             (i.IsProblem ? "What's wrong" : "Note", i.Detail), ("Should be", i.Expected), ("Now", i.Current),
             ("Why it matters", i.Why.Length > 0 ? i.Why : i.IsProblem ? "The playbook sets this and gives no reason of its own." : ""), ("Trade-off", i.Drawback),
             ("Recommended fix", i.CanFix && i.Fix == FixKind.Playbook ? (i.Expected.Contains('\n') ? "Set the values above." : $"Set it to: {i.Expected}") : i.FixText), ("Can Amethyst fix it", !i.IsProblem ? "" : i.CanFix ? "Yes. The current value is backed up first and can be restored." : i.Fix == FixKind.Page ? "On its own page, where you see everything first." : "No, this one is up to you."),
-            ("Takes effect", i.IsProblem ? restart : ""), ("Source", i.Source.StartsWith("http") ? "" : i.Source), .. more ?? [],
+            ("Takes effect", i.IsProblem ? restart : ""), ("Source", i.Source.StartsWith("http", StringComparison.Ordinal) ? "" : i.Source), .. more ?? [],
         ], 150));
         var buttons = new WrapPanel { Margin = new Thickness(-8, 8, 0, 0) };
         if (i.CanFix) buttons.Children.Add(Layout.Button("Fix this", "Secondary", async (s, _) => { ((Button)s).IsEnabled = false; try { await fix(i); } finally { ((Button)s).IsEnabled = true; } }, "Shows the change and asks first", "\uE90F"));
         if (i.Fix == FixKind.Page && Core.Navigation.NavCatalog.Find(i.FixTarget) is { } page) buttons.Children.Add(Layout.Button("Open " + page.Title, "Secondary", (_, _) => main.Navigate(page.Key), page.Description));
         if (i.Fix == FixKind.Tweak) buttons.Children.Add(Layout.Button("About this setting", "Ghost", (_, _) => main.OpenItem(i.FixTarget)));
-        if (i.Source.StartsWith("https://")) buttons.Children.Add(Layout.Button("Read the source", "Ghost", (_, _) => Native.Open(i.Source), i.Source));
+        if (i.Source.StartsWith("https://", StringComparison.Ordinal)) buttons.Children.Add(Layout.Button("Read the source", "Ghost", (_, _) => Native.Open(i.Source), i.Source));
         if (buttons.Children.Count > 0) sp.Children.Add(buttons);
         return sp;
     }

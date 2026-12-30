@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Amethyst.Core.SystemInfo;
 
-public sealed record GpuInfo(string Name, string DriverVersion, string? NvidiaVersion, long? MemoryBytes);
+public sealed record GpuInfo(string Name, string DriverVersion, string? NvidiaVersion, long? MemoryBytes, string DriverDate = "");
 
 public sealed class SystemSummary
 {
@@ -171,7 +171,7 @@ public static class SystemInfoService
             var driver = key.GetValue("DriverVersion") as string ?? "";
             var isNvidia = (key.GetValue("MatchingDeviceId") as string ?? "").Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase)
                            || name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase);
-            list.Add(new GpuInfo(name, driver, isNvidia ? NvidiaVersionFromWindows(driver) : null, MemorySize(key)));
+            list.Add(new GpuInfo(name, driver, isNvidia ? NvidiaVersionFromWindows(driver) : null, MemorySize(key), DriverDate(key)));
         });
         return list;
     }
@@ -199,6 +199,10 @@ public static class SystemInfoService
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
     }
+
+    /// <summary>"12-2-2026" in the driver key, always month first: 2026-12-02. Empty when it isn't there.</summary>
+    internal static string DriverDate(string? text) => DateTime.TryParseExact(text, "M-d-yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "";
+    private static string DriverDate(RegistryKey key) => DriverDate(key.GetValue("DriverDate") as string);
 
     private static long? MemorySize(RegistryKey key)
     {

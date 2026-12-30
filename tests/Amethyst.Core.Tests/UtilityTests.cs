@@ -12,6 +12,7 @@ using Amethyst.Core.Tweaks;
 namespace Amethyst.Core.Tests;
 
 /// <summary>The read-only utilities: what they make of the data, and that they cope with this PC.</summary>
+[Collection("registry")]
 public class UtilityTests
 {
     private static byte[] Slot(ushort size, uint extended, byte type, ushort configured, params string[] strings)
@@ -182,7 +183,8 @@ public class UtilityTests
     [Fact]
     public void Tweak_values_show_now_what_is_set_and_the_original()
     {
-        const string path = @"HKCU\Software\AmethystToolkitTests\Values";
+        using var env = new TestEnv();
+        var path = env.RegKey + @"\Values";
         var registry = new RegistryAccess();
         var tweak = new Tweak { Id = "test.values-" + Guid.NewGuid().ToString("N"), Name = "x", Registry = [new() { Path = path, Name = "A", Value = "1" }] };
         try
@@ -197,6 +199,6 @@ public class UtilityTests
             Assert.True(new TweakEngine(registry).Undo(tweak).Success);
             Assert.Equal("7", registry.Read(path, "A").Data);
         }
-        finally { registry.DeleteKeyTree(@"HKCU\Software\AmethystToolkitTests\Values"); BackupStore.Remove(tweak.Id); }
+        finally { BackupStore.Remove(tweak.Id); }
     }
 }

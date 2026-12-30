@@ -41,7 +41,7 @@ public sealed class VerifyPage : UserControl
     public void ShowEntry(string id)
     {
         _filter = "every";
-        if (id.StartsWith("a:") && int.TryParse(id[2..], out var n)) (_action, _search) = (n, "");
+        if (id.StartsWith("a:", StringComparison.Ordinal) && int.TryParse(id[2..], out var n)) (_action, _search) = (n, "");
         else (_action, _search) = (null, id[2..]);
         if (_shown != null) Build(_shown);
     }

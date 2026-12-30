@@ -142,7 +142,7 @@ public static class BiosPresets
         {
             var line = raw.Trim();
             if (line.Length == 0) continue;
-            if (line.StartsWith('#') || line.StartsWith("//"))
+            if (line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal))
             {
                 var text = line.TrimStart('#', '/').Trim();
                 if (SectionLine.Match(text) is { Success: true } m) section = m.Groups["name"].Value;

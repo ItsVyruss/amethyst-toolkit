@@ -103,6 +103,11 @@ public static class BiosOperations
             }
             if (record.Changes.All(c => c.Status == BiosChangeStatus.Missing)) throw new InvalidOperationException("None of the settings were found in the fresh read. Nothing was written.");
             script.Save(import);
+            // On record, with its backup, before anything is written: should Windows go down now, the page still shows it.
+            record.Finished = DateTime.Now;
+            record.Error = "Interrupted: Amethyst or Windows stopped while the changes were being written, so it isn't known which are in place. Read the settings again to see. The backup from before is kept.";
+            BiosStore.Save(record);
+            record.Error = null;
 
             // 4. Import.
             var run = await Scewin.RunAsync(job.ScewinPath, import: true, import, "apply-import", ct);
@@ -159,6 +164,6 @@ public static class BiosOperations
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch { /* best effort */ }
+        try { if (File.Exists(path)) File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("BIOS work file: " + ex.Message); }
     }
 }

@@ -2,6 +2,16 @@ using Amethyst.Core.Infrastructure;
 
 namespace Amethyst.Core.Tests;
 
+/// <summary>
+/// Before any test runs: the data folder is a temporary one, so a test that forgets <see cref="TestEnv"/> can't read or
+/// change the backups and settings of an Amethyst installed on this PC.
+/// </summary>
+internal static class NeverTheRealDataFolder
+{
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Set() => AppPaths.OverrideDataRoot(Path.Combine(Path.GetTempPath(), "amethyst-tests", "shared-" + Environment.ProcessId));
+}
+
 /// <summary>Points the data folder at a temp directory and gives each test a private HKCU key.</summary>
 public sealed class TestEnv : IDisposable
 {

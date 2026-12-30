@@ -151,7 +151,7 @@ public static class ToolCatalog
     private static Tool Page(string id, string name, string description, string page, string place, string[] tags, string[]? also = null, string? requires = null, string? args = null) =>
         new("tool:" + id, name, description, ToolKind.Page, page, place, tags, args, also, requires);
     private static Tool Settings(string id, string name, string description, string uri, string place, string[] tags, string? args = null, string[]? also = null) =>
-        new("tool:" + id, name, description, uri.StartsWith("ms-settings:") ? ToolKind.WindowsSettings : ToolKind.WindowsTool, uri, place, tags, args, also);
+        new("tool:" + id, name, description, uri.StartsWith("ms-settings:", StringComparison.Ordinal) ? ToolKind.WindowsSettings : ToolKind.WindowsTool, uri, place, tags, args, also);
     private static Tool WinTool(string id, string name, string description, string exe, string place, string[] tags, string? args = null, string[]? also = null) =>
         new("tool:" + id, name, description, ToolKind.WindowsTool, exe, place, tags, args, also);
 }

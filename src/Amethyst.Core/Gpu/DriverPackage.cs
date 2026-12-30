@@ -88,6 +88,13 @@ public static class DriverPackages
         using var response = await DriverSources.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         var final = response.RequestMessage?.RequestUri;
         if (final == null || !DriverSources.IsOfficialDownload(release.Vendor, final)) throw new DriverSourceException("The download was redirected away from the vendor's site. Nothing was installed.");
+        if (response.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable && have > 0)
+        {
+            // The partial file is as long as the download, or longer: an earlier attempt stopped right at its end, or the
+            // vendor replaced the file. Asking for the rest would fail for ever, so start over.
+            File.Delete(partial);
+            throw new IOException("The partial download didn't match the vendor's file.");
+        }
         if (!response.IsSuccessStatusCode) throw new DriverSourceException($"The vendor's server answered {(int)response.StatusCode} {response.ReasonPhrase}.");
         var resumed = response.StatusCode == System.Net.HttpStatusCode.PartialContent;
         if (!resumed) have = 0;

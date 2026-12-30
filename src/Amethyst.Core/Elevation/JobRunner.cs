@@ -184,17 +184,20 @@ public static class Elevated
                 Verb = "runas",
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
-            Process? process;
-            try { process = Process.Start(psi); }
+            ct.ThrowIfCancellationRequested();
+            Process? started;
+            try { started = Process.Start(psi); }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new ElevationCancelledException(); }
-            if (process == null) throw new InvalidOperationException("Could not start the elevated worker.");
-            if (progress == null) await process.WaitForExitAsync(ct);
+            using var process = started ?? throw new InvalidOperationException("Could not start the elevated worker.");
+            // From here on ct is not looked at: the worker can't be stopped halfway from this side, and walking away
+            // from it would report nothing while it goes on changing things.
+            if (progress == null) await process.WaitForExitAsync(CancellationToken.None);
             else
             {
                 // The worker writes its progress to a small file; pass on each new value until it exits.
-                var exited = process.WaitForExitAsync(ct);
+                var exited = process.WaitForExitAsync(CancellationToken.None);
                 JobProgress? last = null;
-                while (await Task.WhenAny(exited, Task.Delay(250, ct)) != exited)
+                while (await Task.WhenAny(exited, Task.Delay(250, CancellationToken.None)) != exited)
                     if (JobProgress.TryRead(progressFile) is { } p && p != last) progress.Report(last = p);
                 await exited;
             }
@@ -238,6 +241,17 @@ public static class Elevated
         }
     }
 
+    /// <summary>Removes what a crash left in the jobs folder. A job of today may still be running.</summary>
+    public static void CleanJobs()
+    {
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(AppPaths.Jobs))
+                if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1)) TryDelete(f);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Old job files: " + ex.Message); }
+    }
+
     internal static string JobHash(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
 
     /// <summary>True only when a hash was given and the bytes match it.</summary>
@@ -274,7 +288,7 @@ public sealed record JobProgress(int Done, int Total, string? Step)
             var now = Environment.TickCount64;
             if (value.Total > 0 && value.Done < value.Total && now - _lastWrite < 150) return;
             _lastWrite = now;
-            try { Json.Save(path, value); } catch { /* progress is cosmetic */ }
+            try { Json.Save(path, value, durable: false); } catch { /* progress is cosmetic */ }
         }
     }
 }

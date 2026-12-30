@@ -5,7 +5,7 @@ using Amethyst.Core.Infrastructure;
 namespace Amethyst.Core.Diagnostics;
 
 /// <summary>One reading. Null means Windows doesn't report it on this PC.</summary>
-public sealed record ResourceSample(double? Cpu, double? Gpu, double? MemoryUsed, double MemoryTotal, double? VideoMemoryUsed, double? DiskActive, double? DiskRead, double? DiskWrite, double? NetworkDown, double? NetworkUp);
+public sealed record ResourceSample(double? Cpu, double? Gpu, double? MemoryUsed, double MemoryTotal, double? VideoMemoryUsed, double? DiskActive, double? DiskRead, double? DiskWrite, double? NetworkDown, double? NetworkUp, GpuReading? GpuSensors = null);
 
 /// <summary>
 /// Reads processor, memory, GPU, disk and network use from Windows' performance counters, for whoever holds it.
@@ -53,7 +53,8 @@ public sealed class ResourceSampler : IDisposable
             return new(cpu, ok ? GpuUse(Values(_gpu)) : null, memory ? m.Total - m.Available : null, memory ? m.Total : 0,
                 ok ? Values(_vram).Select(v => (double?)v.Value).Max() : null,
                 ok && Value(_diskIdle) is { } idle ? Math.Clamp(100 - idle, 0, 100) : null, ok ? Value(_diskRead) : null, ok ? Value(_diskWrite) : null,
-                ok ? Values(_netIn).Select(v => (double?)v.Value).Max() : null, ok ? Values(_netOut).Select(v => (double?)v.Value).Max() : null);
+                ok ? Values(_netIn).Select(v => (double?)v.Value).Max() : null, ok ? Values(_netOut).Select(v => (double?)v.Value).Max() : null,
+                GpuSensors.Read());
         }
     }
 

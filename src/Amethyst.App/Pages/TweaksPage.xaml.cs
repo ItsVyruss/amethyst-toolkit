@@ -291,7 +291,7 @@ public partial class TweaksPage : UserControl
         else if (_filter.Extra > 0) Offer("\uE71C", "Nothing in this view matches the filters.", "Clear filters");
         else if (_node?.Key == "favorites") Offer("\uE734", "No favorites yet. Select the star on any setting to keep it here.", "Browse all tweaks");
         else if (_node?.Key == "recent") Offer("\uE81C", "Settings you open or change appear here.", "Browse all tweaks");
-        else if (_node?.Key.StartsWith("collection:") == true) Offer("\uE8FD", "This collection is empty. Open a setting anywhere and choose Add to collection.", "Browse all tweaks");
+        else if (_node?.Key.StartsWith("collection:", StringComparison.Ordinal) == true) Offer("\uE8FD", "This collection is empty. Open a setting anywhere and choose Add to collection.", "Browse all tweaks");
         else if (_filter.Status == "todo") Offer("\uE73E", _node == null ? "Nothing pending. Every recommended tweak is applied on this PC." : "Nothing pending in this category.");
         else Offer("\uE71C", "Nothing in this view matches the filter.", "Show all");
     }
@@ -433,7 +433,7 @@ public partial class TweaksPage : UserControl
         var buttons = new WrapPanel { Margin = new Thickness(-8, 0, 0, 10) };
         if (_node?.Key == "recent" && l.Recent.Count > 0)
             buttons.Children.Add(Layout.Button("Clear recently used", "Secondary", (_, _) => l.ClearRecent(), "Also clears recent searches"));
-        if (_node?.Key.StartsWith("collection:") == true && l.Collections.FirstOrDefault(c => "collection:" + c.Id == _node.Key) is { } collection)
+        if (_node?.Key.StartsWith("collection:", StringComparison.Ordinal) == true && l.Collections.FirstOrDefault(c => "collection:" + c.Id == _node.Key) is { } collection)
         {
             var tweaks = collection.Items.Select(LibraryCatalog.Find).Where(e => e?.Tweak is { Kind: TweakKind.Toggle, Retired: false }).Select(e => e!.Id).ToList();
             var save = Layout.Button("Save as profile", "Secondary", (_, _) =>

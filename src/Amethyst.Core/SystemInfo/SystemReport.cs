@@ -27,7 +27,7 @@ public sealed class SystemReport
         {
             Sections = new[]
             {
-                Section("Windows", () => WindowsRows(s)), Section("Processor", () => Processor(s)), Section("Memory", () => Memory(s)), Section("Graphics", () => Graphics(s)),
+                Section("Windows", () => WindowsRows(s)), Section("Processor", () => Processor(s)), Section("Memory", () => Memory(s)), Section("Graphics", () => Graphics(s)), Section("Screens", Screens),
                 Section("Storage", Storage), Section("Motherboard and BIOS", () => Board(s)), Section("Checks", Checks), Section("Amethyst", Amethyst),
             }.Where(x => x.Rows.Count > 0).ToList(),
         };
@@ -75,8 +75,12 @@ public sealed class SystemReport
     {
         if (s.Gpus.Count == 0) yield return new("Graphics card", "Not detected");
         foreach (var g in s.Gpus)
-            yield return new(g.Name, $"Driver {(g.NvidiaVersion != null ? $"{g.NvidiaVersion} ({g.DriverVersion})" : g.DriverVersion)}" + (g.MemoryBytes is > 0 and var m ? $", {Maintenance.FormatBytes(m)} memory" : ""));
+            yield return new(g.Name, $"Driver {(g.NvidiaVersion != null ? $"{g.NvidiaVersion} ({g.DriverVersion})" : g.DriverVersion)}" + (g.DriverDate.Length > 0 ? $" from {g.DriverDate}" : "") + (g.MemoryBytes is > 0 and var m ? $", {Maintenance.FormatBytes(m)} memory" : ""));
+        if (GpuSensors.Read() is { TemperatureC: { } t }) yield return new(s.Gpus.Count > 1 ? "Temperature, hottest" : "Temperature", $"{t:0} °C when this was read");
     }
+
+    private static IEnumerable<ReportRow?> Screens() => Checkup.SystemChecks.Displays().Select(d => new ReportRow(char.ToUpperInvariant(d.Name[0]) + d.Name[1..],
+        $"{d.Width} × {d.Height} at {d.Hz} Hz{(d.Hz + 1 < d.MaxHz ? $" (can show {d.MaxHz} Hz at this resolution)" : "")}"));
 
     private static IEnumerable<ReportRow?> Storage()
     {

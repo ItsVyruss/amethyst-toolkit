@@ -83,6 +83,8 @@ public sealed class PlaybookRun
     public List<RollbackItem> Rollback { get; set; } = [];
     public bool RolledBack { get; set; }
     public string? Error { get; set; }
+    /// <summary>The run never finished: this was put together afterwards from its journal.</summary>
+    public bool Interrupted { get; set; }
     public StateReport? LastCheck { get; set; }
     /// <summary>Set when PC Checker put back single entries, rather than applying the playbook. It has the same undo, but isn't proof that the playbook ran.</summary>
     public bool Repair { get; set; }
@@ -127,6 +129,8 @@ public sealed partial class PlaybookExecutor
         var disabled = new HashSet<string>(job.DisabledActions);
         var exeDir = Path.Combine(parsed.Root, "Executables");
         var build = WindowsVersion.Build;
+        using var journal = PlaybookJournal.Begin(run);
+        var rollback = new RollbackLog(run.Rollback, journal);
         try
         {
             var total = parsed.Actions.Count;
@@ -142,8 +146,11 @@ public sealed partial class PlaybookExecutor
                 if (!Supported.Contains(action.Type)) { r.Outcome = ActionOutcome.Unsupported; r.Message = $"'{action.Type}' actions are not supported by Amethyst Toolkit"; continue; }
                 try
                 {
+                    // Until it says otherwise: an action the run is stopped in the middle of did not succeed.
+                    r.Outcome = ActionOutcome.Failed;
+                    r.Message = "Not finished";
                     var checks = new List<StateCheck>();
-                    r.Message = await RunAction(action, exeDir, run.Rollback, checks, ct);
+                    r.Message = await RunAction(action, exeDir, rollback, checks, ct);
                     r.Outcome = ActionOutcome.Applied;
                     if (checks.Count > 0) r.Checks = checks;
                 }
@@ -153,7 +160,7 @@ public sealed partial class PlaybookExecutor
                     r.SkipKind = skip.Kind;
                     r.Message = skip.Message;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not JournalException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
                 {
                     r.Outcome = ActionOutcome.Failed;
                     r.Message = TweakEngine.Friendly(ex);
@@ -165,15 +172,23 @@ public sealed partial class PlaybookExecutor
                         break;
                     }
                 }
+                try { journal.Add(r); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new JournalException(ex); }
             }
         }
         catch (OperationCanceledException)
         {
             run.Error = "Cancelled.";
         }
+        catch (JournalException ex)
+        {
+            Log.Error("Playbook run stopped", ex);
+            run.Error = ex.Message;
+        }
         progress?.Report(new JobProgress(parsed.Actions.Count, parsed.Actions.Count, "Saving the run…"));
         run.Finished = DateTime.Now;
         Json.Save(Path.Combine(PlaybookLibrary.RunsDir(entry.Id), run.RunId + ".json"), run);
+        journal.Complete();
         entry.LastApplied = run.Finished;
         PlaybookLibrary.Update(entry.Id, e => e.LastApplied = run.Finished);
 
@@ -219,7 +234,7 @@ public sealed partial class PlaybookExecutor
         catch (Exception ex) when (IsRefused(ex)) { throw Protected(path); }
     }
 
-    private async Task<string> RunAction(PlaybookAction a, string exeDir, List<RollbackItem> rollback, List<StateCheck> checks, CancellationToken ct)
+    private async Task<string> RunAction(PlaybookAction a, string exeDir, RollbackLog rollback, List<StateCheck> checks, CancellationToken ct)
     {
         string Need(string p) => a.P(p) is { Length: > 0 } v ? Environment.ExpandEnvironmentVariables(v) : throw new InvalidDataException($"Missing '{p}'");
         var timeout = int.TryParse(a.P("timeout"), out var ms) && ms > 0 ? TimeSpan.FromMilliseconds(ms) : TimeSpan.FromMinutes(10);
@@ -234,17 +249,17 @@ public sealed partial class PlaybookExecutor
                 var label = $"{path}\\{(name.Length == 0 ? "(Default)" : name)}";
                 if ((a.P("operation") ?? "add").Equals("delete", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!Guarded(path, () => _registry.Read(path, name)).Existed) throw Missing("value " + label);
-                    var removed = Guarded(path, () => _registry.Delete(path, name));
-                    rollback.Add(new RollbackItem { Kind = "registry", Values = [removed] });
+                    var original = Guarded(path, () => _registry.Read(path, name));
+                    if (!original.Existed) throw Missing("value " + label);
+                    rollback.Around(new RollbackItem { Kind = "registry", Values = [original] }, () => Guarded(path, () => _registry.Delete(path, name)));
                     checks.Add(new StateCheck { Kind = "valueAbsent", Path = path, Name = name });
                     return "Value deleted" + note;
                 }
                 var kind = a.P("type") ?? "REG_SZ";
                 var data = RegistryData(a);
                 RegistryAccess.Decode(RegistryAccess.TextToKind(kind), data); // a malformed value is the playbook's fault: fail, don't skip
-                var snap = Guarded(path, () => _registry.Write(path, name, kind, data));
-                rollback.Add(new RollbackItem { Kind = "registry", Values = [snap] });
+                var snap = Guarded(path, () => _registry.Capture(path, name));
+                rollback.Around(new RollbackItem { Kind = "registry", Values = [snap] }, () => Guarded(path, () => _registry.Write(path, name, kind, data)));
                 checks.Add(new StateCheck { Kind = "value", Path = path, Name = name, ValueKind = kind, Data = data });
                 return "Done" + note;
             }
@@ -255,22 +270,23 @@ public sealed partial class PlaybookExecutor
                 {
                     if (!Guarded(path, () => _registry.KeyExists(path))) throw Missing("key " + path);
                     var tree = Guarded(path, () => _registry.ExportTree(path));
-                    try { _registry.DeleteKeyTree(path); }
-                    catch (Exception ex) when (IsRefused(ex))
+                    var partly = rollback.Around(new RollbackItem { Kind = "registryTree", Path = path, Values = tree }, () =>
                     {
-                        // Subkeys go one by one, so a locked one can stop it partway. Keep the backup if anything went.
-                        var left = _registry.KeyExists(path) ? _registry.ExportTree(path) : [];
-                        if (left.Count == tree.Count) throw Protected(path);
-                        rollback.Add(new RollbackItem { Kind = "registryTree", Path = path, Values = tree });
-                        throw new InvalidOperationException($"Only part of {path} could be deleted: Windows protects a subkey. Roll back restores what was removed.");
-                    }
-                    rollback.Add(new RollbackItem { Kind = "registryTree", Path = path, Values = tree });
+                        try { _registry.DeleteKeyTree(path); return false; }
+                        catch (Exception ex) when (IsRefused(ex))
+                        {
+                            // Subkeys go one by one, so a locked one can stop it partway. Keep the backup if anything went.
+                            var left = _registry.KeyExists(path) ? _registry.ExportTree(path) : [];
+                            if (left.Count == tree.Count) throw Protected(path);
+                            return true;
+                        }
+                    });
+                    if (partly) throw new InvalidOperationException($"Only part of {path} could be deleted: Windows protects a subkey. Roll back restores what was removed.");
                     checks.Add(new StateCheck { Kind = "keyAbsent", Path = path });
                     return "Key deleted (backed up)";
                 }
                 var existed = Guarded(path, () => _registry.KeyExists(path));
-                Guarded(path, () => { _registry.CreateKey(path); return true; });
-                if (!existed) rollback.Add(new RollbackItem { Kind = "keyCreated", Path = path });
+                if (!existed) rollback.Around(new RollbackItem { Kind = "keyCreated", Path = Guarded(path, () => _registry.Capture(path, "")).CreatedKey ?? path }, () => Guarded(path, () => { _registry.CreateKey(path); return true; }));
                 checks.Add(new StateCheck { Kind = "key", Path = path });
                 return existed ? "Key already existed" : "Key created";
             }
@@ -282,8 +298,8 @@ public sealed partial class PlaybookExecutor
                 var messages = new List<string>();
                 if (a.P("startup") is { Length: > 0 } startup)
                 {
-                    var snap = Guarded(key, () => _registry.Write(key, "Start", "dword", startup));
-                    rollback.Add(new RollbackItem { Kind = "registry", Values = [snap] });
+                    var snap = Guarded(key, () => _registry.Capture(key, "Start"));
+                    rollback.Around(new RollbackItem { Kind = "registry", Values = [snap] }, () => Guarded(key, () => _registry.Write(key, "Start", "dword", startup)));
                     checks.Add(new StateCheck { Kind = "value", Path = key, Name = "Start", ValueKind = "dword", Data = startup });
                     messages.Add($"startup set to {startup}");
                 }
@@ -307,7 +323,7 @@ public sealed partial class PlaybookExecutor
                 var op = (a.P("operation") ?? "").ToLowerInvariant();
                 var query = await ProcessRunner.RunAsync("schtasks.exe", $"/Query /TN \"{path}\" /XML", TimeSpan.FromSeconds(30), ct: ct);
                 if (!query.Ok) throw Missing("scheduled task " + path);
-                var wasEnabled = !query.Output.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase);
+                var wasEnabled = TaskEnabled(query.Output);
                 var args = op switch
                 {
                     "disable" => $"/Change /TN \"{path}\" /Disable",
@@ -315,10 +331,13 @@ public sealed partial class PlaybookExecutor
                     "delete" => $"/Delete /TN \"{path}\" /F",
                     _ => throw new NotSupportedException($"Scheduled task operation '{op}' is not supported"),
                 };
-                var r = await ProcessRunner.RunAsync("schtasks.exe", args, TimeSpan.FromSeconds(30), ct: ct);
-                if (!r.Ok && r.Combined.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)) throw Protected("task " + path);
-                if (!r.Ok) throw new InvalidOperationException(r.Combined);
-                rollback.Add(new RollbackItem { Kind = "task", Path = path, TaskXml = op == "delete" ? query.Output : null, TaskEnabled = wasEnabled });
+                await rollback.AroundAsync(new RollbackItem { Kind = "task", Path = path, TaskXml = op == "delete" ? query.Output : null, TaskEnabled = wasEnabled }, async () =>
+                {
+                    var r = await ProcessRunner.RunAsync("schtasks.exe", args, TimeSpan.FromSeconds(30), ct: ct);
+                    if (r.TimedOut) throw new System.TimeoutException("Windows didn't answer in time");
+                    if (!r.Ok && r.AccessDenied) throw Protected("task " + path);
+                    return r.Ok ? true : throw new InvalidOperationException(r.Combined);
+                });
                 checks.Add(new StateCheck { Kind = op switch { "delete" => "taskAbsent", "disable" => "taskDisabled", _ => "taskEnabled" }, Path = path });
                 return op switch { "delete" => "Deleted (definition backed up)", "disable" => "Disabled", _ => "Enabled" };
             }
@@ -387,10 +406,10 @@ public sealed partial class PlaybookExecutor
     {
         if (!a.Flag("wait", true))
         {
-            using var started = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDir ?? "" });
+            ProcessRunner.Start(file, args, workingDir);
             return "Started (not waited for)";
         }
-        var r = await ProcessRunner.RunAsync(file, args, timeout, workingDir, ct);
+        var r = await ProcessRunner.RunAsync(file, args, timeout, workingDir, ct: ct);
         if (r.TimedOut) throw new System.TimeoutException("Timed out");
         if (!r.Ok && !Accepts(a, r.ExitCode)) throw new InvalidOperationException($"Exit code {r.ExitCode}: {Tail(r.Combined)}");
         return $"Exit code {r.ExitCode}";
@@ -463,7 +482,9 @@ public sealed partial class PlaybookExecutor
                         }
                         break;
                     case "keyCreated":
-                        _registry.DeleteKeyTree(item.Path!);
+                        // What the run itself wrote in it is gone by now. A value that is still there came from something else.
+                        if (_registry.HasValues(item.Path!)) Log.Info($"Kept {item.Path}: something else has stored values in it since");
+                        else _registry.DeleteKeyIfEmpty(item.Path!);
                         break;
                     case "task":
                         if (item.TaskXml != null)
@@ -477,7 +498,7 @@ public sealed partial class PlaybookExecutor
                             }
                             finally
                             {
-                                try { File.Delete(xmlFile); } catch { /* temp file */ }
+                                try { File.Delete(xmlFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Temporary task file: " + ex.Message); }
                             }
                             if (!r.Ok) throw new InvalidOperationException(r.Combined);
                         }
@@ -573,10 +594,10 @@ public sealed partial class PlaybookExecutor
                 if (c.Kind == "taskAbsent") return q.Ok ? "deleted task is back" : null;
                 if (!q.Ok)
                 {
-                    if (q.Combined.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)) throw new UnauthorizedAccessException("access denied");
+                    if (q.AccessDenied) throw new UnauthorizedAccessException("access denied");
                     return "task is gone";
                 }
-                var enabled = !q.Output.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase);
+                var enabled = TaskEnabled(q.Output);
                 return enabled == (c.Kind == "taskEnabled") ? null : (enabled ? "task is enabled again" : "task is disabled");
             }
             default:
@@ -632,21 +653,43 @@ public sealed partial class PlaybookExecutor
         }
     }
 
-    public static List<PlaybookRun> Runs(string playbookId) =>
-        Directory.EnumerateFiles(PlaybookLibrary.RunsDir(playbookId), "*.json")
-            .Select(Json.Load<PlaybookRun>).Where(r => r != null).Cast<PlaybookRun>()
-            .OrderByDescending(r => r.Started).ToList();
+    /// <summary>Whether a task is on, from its XML. A switched-off trigger has the same element and says nothing about the task.</summary>
+    internal static bool TaskEnabled(string xml)
+    {
+        try
+        {
+            var root = System.Xml.Linq.XDocument.Parse(xml.Trim()).Root!;
+            var ns = root.Name.Namespace;
+            return !string.Equals(root.Element(ns + "Settings")?.Element(ns + "Enabled")?.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (System.Xml.XmlException) { return !xml.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase); }
+    }
+
+    public static List<PlaybookRun> Runs(string playbookId) => NewestFirst(playbookId).OrderByDescending(r => r.Started).ToList();
+
+    /// <summary>
+    /// Runs one at a time, newest first going by the file name, which starts with the time. A run holds every original
+    /// value and can be over a megabyte, so whoever needs only the latest doesn't read them all.
+    /// </summary>
+    private static IEnumerable<PlaybookRun> NewestFirst(string playbookId, DateTime? since = null)
+    {
+        PlaybookJournal.Recover(playbookId);
+        return Directory.EnumerateFiles(PlaybookLibrary.RunsDir(playbookId), "*.json").Where(f => since == null || File.GetLastWriteTime(f) >= since)
+            .OrderByDescending(Path.GetFileName, StringComparer.Ordinal).Select(Json.Load<PlaybookRun>).OfType<PlaybookRun>().Where(r => since == null || r.Finished >= since || r.Interrupted);
+    }
 
     /// <summary>The latest run of the whole playbook that is still in place. Repairs of single entries don't count.</summary>
-    public static PlaybookRun? LatestRun(string playbookId, string? version = null) =>
-        Runs(playbookId).FirstOrDefault(r => !r.RolledBack && !r.Repair && (version == null || r.Version == version));
+    /// <param name="since">Only a run that finished after this. Older files aren't even opened.</param>
+    public static PlaybookRun? LatestRun(string playbookId, string? version = null, DateTime? since = null) =>
+        NewestFirst(playbookId, since).FirstOrDefault(r => !r.RolledBack && !r.Repair && (version == null || r.Version == version));
 
     private static (PlaybookEntry?, PlaybookRun?, string?) FindRun(string runId)
     {
         foreach (var entry in PlaybookLibrary.All())
         {
+            PlaybookJournal.Recover(entry.Id);
             var path = Path.Combine(PlaybookLibrary.RunsDir(entry.Id), runId + ".json");
-            if (File.Exists(path)) return (entry, Json.Load<PlaybookRun>(path), path);
+            if (File.Exists(path)) return (entry, Json.LoadStored<PlaybookRun>(path), path);
         }
         return (null, null, null);
     }

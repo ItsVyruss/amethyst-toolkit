@@ -191,7 +191,7 @@ public static class MasterProfile
     /// <summary>Undoes what one application changed, and only that: settings that were already in place before it stay.</summary>
     public static async Task<List<TweakResult>> RestoreAsync(string runId, RegistryAccess registry, Func<Guid, Task>? setPlan = null, Guid? activePlan = null)
     {
-        var run = File.Exists(FileFor(runId)) ? Json.Load<MasterRun>(FileFor(runId)) : null;
+        var run = Json.LoadStored<MasterRun>(FileFor(runId));
         if (run == null) return [new(runId, "Master Profile", false, "That application isn't on record.")];
         if (run.Restored != null) return [new(runId, "Master Profile", false, "It was already restored.")];
         var engine = new TweakEngine(registry);

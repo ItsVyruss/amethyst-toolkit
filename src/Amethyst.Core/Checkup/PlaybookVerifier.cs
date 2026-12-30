@@ -726,8 +726,8 @@ public sealed class PlaybookVerifier(ISystemReader pc, DefinitionCatalog? defini
     {
         foreach (var f in _catalog.FeaturesOff)
         {
-            var e = new Entry { Sub = f, Title = "Turn off the Windows feature " + f, Area = f.StartsWith("SMB1") || f.Contains("PowerShellV2") ? CheckArea.Security : CheckArea.Privacy, Expected = "Off", Restart = "Restart",
-                Why = f.StartsWith("SMB1") ? "SMB 1.0 is obsolete and was used by ransomware to spread." : "An old or unused component.", Fix = FixKind.Page, FixTarget = "features" };
+            var e = new Entry { Sub = f, Title = "Turn off the Windows feature " + f, Area = f.StartsWith("SMB1", StringComparison.Ordinal) || f.Contains("PowerShellV2") ? CheckArea.Security : CheckArea.Privacy, Expected = "Off", Restart = "Restart",
+                Why = f.StartsWith("SMB1", StringComparison.Ordinal) ? "SMB 1.0 is obsolete and was used by ransomware to spread." : "An old or unused component.", Fix = FixKind.Page, FixTarget = "features" };
             Try(e, () =>
             {
                 var on = pc.Feature(f) ?? throw new MissingException("This Windows doesn't have this feature");

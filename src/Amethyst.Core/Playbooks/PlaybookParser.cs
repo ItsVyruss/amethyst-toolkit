@@ -189,7 +189,7 @@ public static class PlaybookParser
             if (negate) r = r[1..];
             string op = "";
             foreach (var candidate in new[] { ">=", "<=", ">", "<", "=" })
-                if (r.StartsWith(candidate)) { op = candidate; r = r[candidate.Length..]; break; }
+                if (r.StartsWith(candidate, StringComparison.Ordinal)) { op = candidate; r = r[candidate.Length..]; break; }
             var dot = r.IndexOf('.');
             if (!int.TryParse(dot >= 0 ? r[..dot] : r, out var n)) continue;
             if (op == "" && !negate) { plain.Add(n); continue; }

@@ -56,7 +56,7 @@ public static class ScheduledTasks
         var root = XDocument.Parse(xml).Root!;
         var ns = root.Name.Namespace;
         // "$(@%SystemRoot%\x.dll,-1)" points into a resource file: not something to show.
-        string Info(string name) => root.Element(ns + "RegistrationInfo")?.Element(ns + name)?.Value.Trim() is { Length: > 0 } v && !v.StartsWith("$(") ? v : "";
+        string Info(string name) => root.Element(ns + "RegistrationInfo")?.Element(ns + name)?.Value.Trim() is { Length: > 0 } v && !v.StartsWith("$(", StringComparison.Ordinal) ? v : "";
         var triggers = (root.Element(ns + "Triggers")?.Elements() ?? []).Select(t => t.Name.LocalName switch
         {
             "LogonTrigger" => "At sign-in", "BootTrigger" => "At startup", "IdleTrigger" => "When idle", "EventTrigger" => "On an event", "RegistrationTrigger" => "When created",

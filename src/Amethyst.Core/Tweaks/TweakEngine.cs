@@ -61,32 +61,49 @@ public sealed class TweakEngine
             return new(tweak.Id, tweak.Name, false, "This tweak was removed from Amethyst and can only be undone. " + tweak.RetiredReason);
         var before = Evaluate(tweak);
         if (before.Status == TweakStatus.Unavailable) return new(tweak.Id, tweak.Name, false, before.Reason ?? "Unavailable");
-        var captured = new List<RegistrySnapshot>();
+        var changes = tweak.AllRegistryChanges().ToList();
+        List<RegistrySnapshot> captured;
+        bool stored;
         try
         {
-            foreach (var change in tweak.AllRegistryChanges())
+            // The originals are on disk before the first value changes. A crash or power cut in between then leaves a
+            // backup too many, which is harmless, and never a changed value without one.
+            captured = changes.Select(c => _registry.Capture(c.Path, c.Name)).ToList();
+            stored = captured.Count > 0 && BackupStore.AddIfMissing(tweak.Id, new TweakBackup
             {
-                var snap = change.Delete
-                    ? _registry.Delete(change.Path, change.Name)
-                    : _registry.Write(change.Path, change.Name, change.Type, change.Value!);
-                captured.Add(snap);
+                Captured = DateTime.Now, Values = captured, AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build,
+                Intended = changes.Select(c => c.ToString()).ToList(),
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Apply {tweak.Id}: the original values couldn't be backed up", ex);
+            return new(tweak.Id, tweak.Name, false, "Nothing was changed, because the original values couldn't be backed up. " + Friendly(ex));
+        }
+        var written = 0;
+        try
+        {
+            foreach (var change in changes)
+            {
+                if (change.Delete) _registry.Delete(change.Path, change.Name);
+                else _registry.Write(change.Path, change.Name, change.Type, change.Value!);
+                written++;
             }
         }
         catch (Exception ex)
         {
-            Log.Error($"Apply {tweak.Id} failed, rolling back {captured.Count} value(s)", ex);
-            foreach (var snap in Enumerable.Reverse(captured))
+            Log.Error($"Apply {tweak.Id} failed, rolling back {written} value(s)", ex);
+            var back = true;
+            // The one that failed too: its key may have been made before Windows refused the value.
+            foreach (var snap in Enumerable.Reverse(captured.Take(written + 1)))
             {
-                try { _registry.Restore(snap); } catch (Exception rex) { Log.Error("Rollback failed", rex); }
+                try { if (!Holds(snap) || snap.CreatedKey != null) _registry.Restore(snap); }
+                catch (Exception rex) { back = false; Log.Error("Rollback failed", rex); }
             }
-            return new(tweak.Id, tweak.Name, false, Friendly(ex));
+            // Everything is as it was, so there is nothing to undo later. Otherwise the backup stays for another try.
+            if (stored && back) BackupStore.Remove(tweak.Id);
+            return new(tweak.Id, tweak.Name, false, Friendly(ex) + (back ? "" : " Some values couldn't be put back; use Undo to try again."));
         }
-        if (captured.Count > 0)
-            BackupStore.AddIfMissing(tweak.Id, new TweakBackup
-            {
-                Captured = DateTime.Now, Values = captured, AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build,
-                Intended = tweak.AllRegistryChanges().Select(c => c.ToString()).ToList(),
-            });
 
         var after = Evaluate(tweak);
         return after.Status == TweakStatus.Applied

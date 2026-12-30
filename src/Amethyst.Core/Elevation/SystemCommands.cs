@@ -15,7 +15,7 @@ public static class SystemCommands
                 await ProcessRunner.RunAsync("taskkill.exe", "/f /im explorer.exe", TimeSpan.FromSeconds(20), ct: ct);
                 if (!Admin.IsElevated)
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+                    StartExplorer();
                     return new("explorer", "Explorer", true, "Explorer restarted");
                 }
                 return await RestartShellUnelevatedAsync(ct);
@@ -69,14 +69,18 @@ public static class SystemCommands
         }
 
         // Last resort: a desktop is better than none, but say why it may be elevated.
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+        StartExplorer();
         return new("explorer", "Explorer", true,
             "Explorer restarted, but from an administrator window, so it may be running as administrator. Sign out and back in to return it to normal.");
     }
 
+    private static void StartExplorer() =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SystemPaths.Explorer) { UseShellExecute = true })?.Dispose();
+
     private static async Task<bool> WaitForShellAsync(TimeSpan timeout, CancellationToken ct)
     {
-        var session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+        int session;
+        using (var me = System.Diagnostics.Process.GetCurrentProcess()) session = me.SessionId;
         var until = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < until)
         {

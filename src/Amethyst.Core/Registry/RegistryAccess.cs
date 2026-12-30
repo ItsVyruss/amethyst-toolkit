@@ -124,28 +124,50 @@ public sealed class RegistryAccess
         return key?.GetSubKeyNames() ?? [];
     }
 
+    private static readonly object Missing = new();
+
     public RegistrySnapshot Read(string path, string name)
     {
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);
         using var key = root!.OpenSubKey(sub);
         var snap = new RegistrySnapshot { Path = path, Name = name };
-        if (key == null || !key.GetValueNames().Contains(name, StringComparer.OrdinalIgnoreCase)) return snap;
-        var kind = key.GetValueKind(name);
-        var value = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        if (key == null) return snap;
+        var value = key.GetValue(name, Missing, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        if (ReferenceEquals(value, Missing)) value = null; // not there, or of a type .NET has no form for; the next line tells
+        RegistryValueKind kind;
+        // Not by listing the names: in a key with hundreds of values that takes milliseconds per read.
+        try { kind = key.GetValueKind(name); }
+        catch (IOException) { return snap; }
         snap.Existed = true;
         snap.Kind = KindToText(kind);
         snap.Data = Encode(kind, value);
         return snap;
     }
 
-    /// <summary>Writes a value, returning a snapshot of what was there before.</summary>
-    public RegistrySnapshot Write(string path, string name, string kind, string data)
+    /// <summary>A value of a type that can't be written back isn't changed in the first place.</summary>
+    private static RegistrySnapshot Restorable(RegistrySnapshot s) => s.Kind != "unknown" ? s
+        : throw new NotSupportedException($"{s.Path}\\{s.Name} has a type Amethyst can't back up, so it was left alone.");
+
+    /// <summary>
+    /// What is there now, with everything needed to put it back after a write: also which keys the write would create.
+    /// Changes nothing.
+    /// </summary>
+    public RegistrySnapshot Capture(string path, string name)
     {
-        var before = Read(path, name);
+        var before = Restorable(Read(path, name));
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub, out var prefixParts);
         before.CreatedKey = FindTopmostMissing(root, sub, loc, prefixParts);
+        return before;
+    }
+
+    /// <summary>Writes a value, returning a snapshot of what was there before.</summary>
+    public RegistrySnapshot Write(string path, string name, string kind, string data)
+    {
+        var before = Capture(path, name);
+        var loc = RegistryLocation.Parse(path);
+        using var root = OpenBase(loc, out var sub);
         using var key = root!.CreateSubKey(sub, writable: true)
             ?? throw new InvalidOperationException($"Could not open or create {path}");
         var regKind = TextToKind(kind);
@@ -156,7 +178,7 @@ public sealed class RegistryAccess
     /// <summary>Deletes a value if present, returning a snapshot of what was there before.</summary>
     public RegistrySnapshot Delete(string path, string name)
     {
-        var before = Read(path, name);
+        var before = Restorable(Read(path, name));
         if (!before.Existed) return before;
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);

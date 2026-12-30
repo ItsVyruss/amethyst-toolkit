@@ -370,7 +370,7 @@ public sealed class ScewinPage : UserControl
             ], 140));
             var buttons = new WrapPanel { Margin = new Thickness(-8, 8, 0, 0) };
             if (f.Change != null && !f.Safe) buttons.Children.Add(Layout.Button("Review this change…", "Secondary", (_, _) => AddReviewed(f), "Asks about this one setting by itself"));
-            if (k.Source.StartsWith("https://")) buttons.Children.Add(Layout.Button("Read the source", "Ghost", (_, _) => Native.Open(k.Source), k.Source));
+            if (k.Source.StartsWith("https://", StringComparison.Ordinal)) buttons.Children.Add(Layout.Button("Read the source", "Ghost", (_, _) => Native.Open(k.Source), k.Source));
             sp.Children.Add(buttons);
             return sp;
         }, f.Title, last);
@@ -1088,7 +1088,7 @@ public sealed class ScewinPage : UserControl
         RenderTab();
         // With a review chosen and nothing else to report, go straight to it, as before.
         if (messages.Count > 0 && !(review != null && messages.Count == 1))
-            Dialog.Show(_main, "Import", "Nothing has been written to the BIOS.", messages.Any(m => m.StartsWith("Failed") || m.StartsWith("Skipped")) ? DialogKind.Warning : DialogKind.Success, messages);
+            Dialog.Show(_main, "Import", "Nothing has been written to the BIOS.", messages.Any(m => m.StartsWith("Failed", StringComparison.Ordinal) || m.StartsWith("Skipped", StringComparison.Ordinal)) ? DialogKind.Warning : DialogKind.Success, messages);
         if (review != null) ReviewRestore(review);
     }
 

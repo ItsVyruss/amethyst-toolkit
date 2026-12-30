@@ -23,6 +23,8 @@ public static class DriverInstaller
         var root = Path.GetFullPath(DriverPackages.PackagesFolder) + Path.DirectorySeparatorChar;
         if (!folder.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return Fail(result, "The package isn't in Amethyst's package folder. Nothing was installed.");
         var setup = Path.Combine(folder, job.Vendor == GpuVendor.Nvidia ? "setup.exe" : "Setup.exe");
+        if (!File.Exists(setup)) return Fail(result, "Setup is missing from the package. Nothing was installed.");
+        using var guard = new FileGuard([setup]); // what runs is what was checked
         var signature = Authenticode.Verify(setup, Authenticode.ExpectedSigner(job.Vendor));
         if (!signature.Valid) return Fail(result, "Setup's signature check failed: " + signature.Message);
 

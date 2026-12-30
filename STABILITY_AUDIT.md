@@ -6,6 +6,34 @@ Overnight audit, started 2026-12-04 22:45 EST. Deadline 2026-12-05 07:00 Eastern
 deadline. What's left is building, running the tests and testing on a VM or hardware, and all of that needs either
 permission to push a branch to GitHub's runner or a Windows VM. More static passes over the same code would add little.
 
+## Engineering overhaul, 2026-12-30
+
+Branch `feature/engineering-overhaul`, on top of 0.8.0. Regression tests are in `ReliabilityTests.cs`.
+
+| Problem | Fix | How it was checked |
+| --- | --- | --- |
+| A tweak's original values were saved after the values were changed, so a crash in between lost them | Saved and flushed first; if that fails nothing is changed | Unit test |
+| A playbook run was saved only at its end, so a crash lost every original value | Journal written before each change, recovered on the next start | Unit test, and a real process killed after 1,001 changes: all recovered and rolled back |
+| A locked backup, service or playbook index file was read as empty and then overwritten | Waits, then reports an error and leaves the file alone | Unit test |
+| The app and the elevated worker could overwrite each other's changes to the same file | Lock file around each change | Unit test (parallel writers) |
+| `schtasks`, `powershell`, `netsh` and others were started by name, so a file with that name next to a portable copy could run, also with administrator rights | Resolved to Windows' own folder; DLLs from System32 only | Unit test |
+| SCEWIN and driver setups could be swapped between the signature check and the start | Program files held open; SCEWIN's work folder is writable by administrators only | Unit test for the hold; **the elevated run is not tested** |
+| Binary values in `.nip` files were treated as hexadecimal; Profile Inspector uses base64 | Reads both, writes base64 | Unit test; format confirmed in Profile Inspector's source |
+| Comparing a `.nip` file that lists a profile twice crashed | The later one counts | Unit test |
+| NVIDIA backups were written after the driver settings were saved | Written before | Static review; **not run on the driver** |
+| A finished but unrenamed driver download failed for ever (HTTP 416) | Starts over | Static review |
+| The Graphics page crashed while the elevated worker was running | Shown as busy | Static review |
+| "Access denied" was recognised in English only, and console output was read in the wrong code page | Windows' own text and the PC's code page | Unit test on an English PC |
+| A disabled trigger made a scheduled task look disabled | Reads the task's own setting | Unit test |
+| Rolling back a created registry key deleted what others had stored in it since | Only an empty key is removed | Unit test |
+| Reading a value listed every name in its key: milliseconds in large keys | Direct lookup. 1,000 journaled changes in one key: 8.4 s to 0.56 s | Measured; 887 scan entries identical to 0.8.0 |
+| Memory from a scan was kept until the next page change | Given back when the scan ends: 214 MB to 188 MB | Measured against 0.8.0, 2 runs each |
+| Tests without their own data folder used the real one of an installed Amethyst | Every test run gets a temporary folder | Module initializer |
+
+Tried and left out: a smaller .NET allocation budget (`System.GC.Gen0Size`). .NET ignores it when set by the app itself.
+
+**Still needs a test PC:** any elevated job end to end, a SCEWIN import, a driver installation, and applying and rolling back a full playbook.
+
 ## Build and test result
 Branch `audit/stability-fixes` (commit 40f77a4) was built on GitHub's hosted Windows runner (Test build workflow,
 [run 47475848710](https://github.com/ItsVyruss/amethyst-toolkit/actions/runs/47475848710)), with nothing run on the

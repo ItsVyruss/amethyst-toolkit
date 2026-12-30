@@ -64,21 +64,36 @@ public static class DriverSources
         _ => throw new DriverSourceException("Only NVIDIA and AMD drivers can be downloaded here."),
     };
 
+    /// <summary>A page or answer as text. No connection, an error status and no answer in time all become one clear message.</summary>
+    private static async Task<string> ReadAsync(string url, string failed, CancellationToken ct)
+    {
+        try { return await Http.GetStringAsync(url, ct); }
+        catch (HttpRequestException ex) { throw new DriverSourceException($"{failed} ({ex.Message})."); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new DriverSourceException($"{failed} (no answer within {Http.Timeout.TotalSeconds:0} seconds)."); }
+    }
+
+    /// <summary>Vendors sometimes answer with a web page (maintenance, a block) where data is expected.</summary>
+    internal static T Understand<T>(Func<T> parse, string what)
+    {
+        try { return parse(); }
+        catch (Exception ex) when (ex is JsonException or System.Xml.XmlException)
+        {
+            Log.Warn($"{what}: {ex.Message}");
+            throw new DriverSourceException($"{what} answered with something Amethyst doesn't understand. The site may be down or have changed; download from the vendor's page instead.");
+        }
+    }
+
     // ---------- NVIDIA ----------
 
     public static async Task<List<DriverRelease>> FindNvidiaAsync(string gpuName, CancellationToken ct)
     {
-        string products;
-        try { products = await Http.GetStringAsync(NvidiaProducts, ct); }
-        catch (HttpRequestException ex) { throw new DriverSourceException($"NVIDIA's product list couldn't be read ({ex.Message})."); }
-        var product = FindNvidiaProduct(products, gpuName)
+        var products = await ReadAsync(NvidiaProducts, "NVIDIA's product list couldn't be read", ct);
+        var product = Understand(() => FindNvidiaProduct(products, gpuName), "NVIDIA's product list")
             ?? throw new DriverSourceException($"NVIDIA's driver lookup doesn't list \"{gpuName}\". Pick your driver on nvidia.com instead.");
         var os = WindowsVersion.Build >= 22000 ? 135 : 57; // NVIDIA's ids for Windows 11 and Windows 10 64-bit
         var url = $"{NvidiaLookup}?func=DriverManualLookup&psid={product.SeriesId}&pfid={product.ProductId}&osID={os}&languageCode=1033&beta=0&isWHQL=0&dch=1&upCRD=0&qnf=0&sort1=0&numberOfResults=10";
-        string json;
-        try { json = await Http.GetStringAsync(url, ct); }
-        catch (HttpRequestException ex) { throw new DriverSourceException($"NVIDIA's driver lookup didn't answer ({ex.Message})."); }
-        var list = ParseNvidiaDrivers(json);
+        var json = await ReadAsync(url, "NVIDIA's driver lookup didn't answer", ct);
+        var list = Understand(() => ParseNvidiaDrivers(json), "NVIDIA's driver lookup");
         if (list.Count == 0) throw new DriverSourceException($"NVIDIA lists no Windows {(os == 135 ? "11" : "10")} driver for {product.Name}.");
         return list;
     }
@@ -130,14 +145,10 @@ public static class DriverSources
 
     public static async Task<List<DriverRelease>> FindAmdAsync(string gpuName, CancellationToken ct)
     {
-        string index;
-        try { index = await Http.GetStringAsync(AmdDriversPage, ct); }
-        catch (HttpRequestException ex) { throw new DriverSourceException($"AMD's driver page couldn't be read ({ex.Message})."); }
+        var index = await ReadAsync(AmdDriversPage, "AMD's driver page couldn't be read", ct);
         var page = FindAmdProductPage(index, gpuName)
             ?? throw new DriverSourceException($"AMD's driver page doesn't list \"{gpuName}\" (integrated graphics are listed under the processor). Pick your driver on amd.com instead.");
-        string html;
-        try { html = await Http.GetStringAsync(page, ct); }
-        catch (HttpRequestException ex) { throw new DriverSourceException($"AMD's page for this GPU couldn't be read ({ex.Message})."); }
+        var html = await ReadAsync(page, "AMD's page for this GPU couldn't be read", ct);
         var list = ParseAmdDrivers(html);
         if (list.Count == 0) throw new DriverSourceException("AMD's page for this GPU lists no full offline installer. AMD may have changed its site; download from amd.com instead.");
         return list.Select(r => r with { DetailsUrl = page }).ToList();

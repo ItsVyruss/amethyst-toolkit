@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         _trim.Tick += (_, _) =>
         {
             _trim.Stop();
+            if (ScanRunner.Running) return; // comes back when the scan ends
             // Startup and page building leave short-lived garbage behind. Collect it once the app is quiet and give
             // the freed memory back to Windows, rather than holding it until the next allocation burst. A few ms,
             // once per quiet period; nothing ticks while the app is idle.
@@ -84,6 +85,7 @@ public partial class MainWindow : Window
             GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             Log.Info($"Memory trim: managed heap {before / 1048576.0:0.0} -> {GC.GetTotalMemory(false) / 1048576.0:0.0} MB in {sw.ElapsedMilliseconds} ms");
         };
+        ScanRunner.Changed += () => { if (!ScanRunner.Running) ScheduleTrim(); };
         // Files dropped anywhere go to the right page.
         Drop += (_, e) =>
         {
@@ -444,8 +446,11 @@ public partial class MainWindow : Window
             {
                 var id = p.Id;
                 if (p.Update != null) items.Add(($"{p.Title} {p.Update.Version} is available", "A newer version of this playbook was published.", () => OpenPlaybook(id)));
-                var run = PlaybookExecutor.LatestRun(p.Id);
-                if (run != null && run.Finished > PlaybookExecutor.LastBoot && run.Count(ActionOutcome.Applied) > 0)
+                // Reading a run is work: one from before the last start of Windows can't be waiting for a restart.
+                var run = PlaybookExecutor.LatestRun(p.Id, since: PlaybookExecutor.LastBoot);
+                if (run is { Interrupted: true })
+                    items.Add(($"{p.Title} was interrupted", $"The run of {run.Started:g} stopped before it finished. Apply it again, or roll back what it changed.", () => OpenPlaybook(id)));
+                else if (run != null && run.Count(ActionOutcome.Applied) > 0)
                     items.Add(($"Restart to finish {p.Title}", $"Applied {run.Finished:g}. Some changes take effect after a restart.", () => OpenPlaybook(id)));
             }
         }

@@ -16,6 +16,9 @@ public partial class App : Application
     {
         var args = e.Args;
 
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("Unhandled", ev.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("Unobserved task", ev.Exception); ev.SetObserved(); };
+
         // Elevated worker: run one job and exit, no window.
         if (args.Length is 2 or 4 && args[0] == "--worker")
         {
@@ -42,15 +45,14 @@ public partial class App : Application
         }
 
         DispatcherUnhandledException += OnUnhandled;
-        AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("Unhandled", ev.ExceptionObject as Exception);
-        TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("Unobserved task", ev.Exception); ev.SetObserved(); };
 
         var settings = Amethyst.Core.AppSettings.Current;
         Log.Detailed = settings.DetailedLog;
         Log.Prune(settings.LogDays);
         ApplyTheme(settings.Theme);
         Log.Info($"Amethyst Toolkit {Amethyst.Core.AppInfo.Version} starting (elevated={Admin.IsElevated}, portable={AppPaths.IsPortable}, data={AppPaths.DataRoot})");
-        AppUpdater.CleanStaging();
+        // Not needed for the window, so it doesn't wait for this.
+        _ = Task.Run(() => { AppUpdater.CleanStaging(); Elevated.CleanJobs(); });
         StartupFiles = args.Where(a => File.Exists(a) && (a.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".nip", StringComparison.OrdinalIgnoreCase))).Select(Path.GetFullPath).ToArray();
         var window = new MainWindow();
         MainWindow = window;
@@ -72,9 +74,16 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error("Unhandled UI exception", e.Exception);
-        Dialog.Show(Current.MainWindow, "Something went wrong", e.Exception.Message + "\n\nDetails were written to the log.", DialogKind.Error);
         e.Handled = true;
+        // Something that fails again and again (while drawing, on a timer) would otherwise pile up windows.
+        if (_showingError) return;
+        _showingError = true;
+        try { Dialog.Show(Current.MainWindow, "Something went wrong", e.Exception.Message + "\n\nDetails were written to the log.", DialogKind.Error); }
+        catch (Exception ex) { Log.Error("The error message couldn't be shown", ex); }
+        finally { _showingError = false; }
     }
+
+    private static bool _showingError;
 
     public static string LogFolder => Path.GetDirectoryName(Log.CurrentFile)!;
 }

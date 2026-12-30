@@ -41,7 +41,7 @@ On first launch of a new version, the app unpacks the collection to `nvidia/bund
 
 ### What's read from a .nip file
 
-- Settings of type `Dword`, `Qword` (64-bit), `String` and `Binary`. `AnsiString` settings are reported as unsupported.
+- Settings of type `Dword`, `Qword` (64-bit), `String` and `Binary`. `AnsiString` settings are reported as unsupported. Binary values are read and written as base64, like Profile Inspector does; the `0x…` form Amethyst 0.8.0 and earlier wrote is still read.
 - `ExecutableFindFiles`: Profile Inspector's "only match this exe when this file is in the same folder" condition (NVAPI's `fileInFolder`). It's applied with the executable, so generic names such as `cod.exe` only match the intended game.
 - Files saved as UTF-8 or UTF-16 both import, whatever encoding the XML declaration claims.
 

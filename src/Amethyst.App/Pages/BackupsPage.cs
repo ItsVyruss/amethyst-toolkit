@@ -124,8 +124,8 @@ public sealed class BackupsPage : UserControl
 
     private async Task RollBackAsync()
     {
-        var tweaks = _selected.Where(k => k.StartsWith("tweak:")).Select(k => DefinitionCatalog.Default.Find(k[6..])).OfType<Tweak>().ToList();
-        var services = _selected.Where(k => k.StartsWith("service:")).Select(k => k[8..]).ToList();
+        var tweaks = _selected.Where(k => k.StartsWith("tweak:", StringComparison.Ordinal)).Select(k => DefinitionCatalog.Default.Find(k[6..])).OfType<Tweak>().ToList();
+        var services = _selected.Where(k => k.StartsWith("service:", StringComparison.Ordinal)).Select(k => k[8..]).ToList();
         _rollback.IsEnabled = false;
         if (tweaks.Count > 0 && !await TweakRunner.RunAsync(_main, "Backups", [], tweaks, [])) { UpdateButton(); return; }
         if (services.Count > 0 && Dialog.Confirm(_main, $"Restore {services.Count} service{(services.Count == 1 ? "" : "s")}?", "Puts back how they started before Amethyst changed them. Running services aren't stopped or started.", "Restore",

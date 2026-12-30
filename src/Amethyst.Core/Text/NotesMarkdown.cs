@@ -46,16 +46,16 @@ public static partial class NotesMarkdown
             var line = lines[i];
             var trimmed = line.Trim();
 
-            if (trimmed.StartsWith("```"))
+            if (trimmed.StartsWith("```", StringComparison.Ordinal))
             {
                 Flush();
                 var code = new StringBuilder();
-                for (i++; i < lines.Length && !lines[i].Trim().StartsWith("```"); i++)
+                for (i++; i < lines.Length && !lines[i].Trim().StartsWith("```", StringComparison.Ordinal); i++)
                     code.Append(code.Length > 0 ? "\n" : "").Append(lines[i]);
                 blocks.Add(new NoteBlock { Kind = NoteBlockKind.Code, Text = code.ToString() });
                 continue;
             }
-            if (trimmed.Length == 0 || trimmed.StartsWith("<!--") || HorizontalRule().IsMatch(trimmed)) { Flush(); continue; }
+            if (trimmed.Length == 0 || trimmed.StartsWith("<!--", StringComparison.Ordinal) || HorizontalRule().IsMatch(trimmed)) { Flush(); continue; }
 
             var heading = Heading().Match(trimmed);
             if (heading.Success)

@@ -49,6 +49,8 @@ public static class NvidiaApplier
         var selected = profileNames.Count == 0 ? all : all.Where(p => profileNames.Contains(p.Name, StringComparer.OrdinalIgnoreCase)).ToList();
         if (selected.Count == 0) return [new("nvidia", "NVIDIA profile", false, "None of the selected profiles are in the file.")];
 
+        void Store(NvidiaBackup b) => Json.Save(Path.Combine(AppPaths.NvidiaBackups, b.Id + ".json"), b);
+        var saved = false;
         var backup = new NvidiaBackup { Id = DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..6], Created = DateTime.Now, Source = sourceLabel };
         var session = Nvapi.CreateSession();
         try
@@ -94,19 +96,27 @@ public static class NvidiaApplier
                 backup.Profiles.Add(pb);
                 results.Add(new("nvidia:" + profile.Name, profile.Name, problems.Count == 0, problems.Count == 0 ? "" : string.Join("; ", problems)));
             }
+            // Until SaveSettings, everything above exists in this session only. The original values are written to disk
+            // first, so the driver never holds a change without a way back.
+            Store(backup);
+            saved = true;
             Nvapi.SaveSettings(session);
         }
         catch (Exception ex)
         {
             Log.Error("NVIDIA apply failed", ex);
-            results.Add(new("nvidia", "NVIDIA driver", false, ex.Message));
+            results.Add(new("nvidia", "NVIDIA driver", false, saved ? ex.Message : "Nothing was changed: " + ex.Message));
         }
         finally
         {
             Nvapi.DestroySession(session);
         }
 
-        Json.Save(Path.Combine(AppPaths.NvidiaBackups, backup.Id + ".json"), backup);
+        if (!saved)
+        {
+            OperationHistory.Add("NVIDIA", $"Applied {string.Join(", ", selected.Select(p => p.Name))} from {sourceLabel}", OperationOutcome.Failed, results[^1].Message);
+            return [results[^1]];
+        }
         backupId = backup.Id;
 
         // Verify in a fresh session that what the driver stored matches the file.
@@ -114,7 +124,7 @@ public static class NvidiaApplier
         for (var i = 0; i < results.Count; i++)
         {
             var r = results[i];
-            if (!r.TweakId.StartsWith("nvidia:")) continue;
+            if (!r.TweakId.StartsWith("nvidia:", StringComparison.Ordinal)) continue;
             var name = r.TweakId["nvidia:".Length..];
             var mismatch = verified.GetValueOrDefault(name) ?? [];
             var ok = r.Success && mismatch.Count == 0;
@@ -164,7 +174,7 @@ public static class NvidiaApplier
     public static List<TweakResult> Rollback(string backupId)
     {
         var path = Path.Combine(AppPaths.NvidiaBackups, backupId + ".json");
-        var backup = Json.Load<NvidiaBackup>(path);
+        var backup = Json.LoadStored<NvidiaBackup>(path);
         if (backup == null) return [new("nvidia", "NVIDIA rollback", false, "Backup not found.")];
         if (backup.RolledBack) return [new("nvidia", "NVIDIA rollback", false, "This backup was already rolled back.")];
         if (!Nvapi.IsAvailable(out var reason)) return [new("nvidia", "NVIDIA driver", false, reason)];
@@ -216,7 +226,7 @@ public static class NvidiaApplier
         for (var i = 0; i < results.Count; i++)
         {
             var r = results[i];
-            if (!r.Success || !r.TweakId.StartsWith("nvidia:")) continue;
+            if (!r.Success || !r.TweakId.StartsWith("nvidia:", StringComparison.Ordinal)) continue;
             if (notRestored.GetValueOrDefault(r.TweakId["nvidia:".Length..]) is { Count: > 0 } off)
                 results[i] = r with { Success = false, Message = "Not restored: " + string.Join(", ", off) };
         }

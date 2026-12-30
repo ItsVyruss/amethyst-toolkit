@@ -25,7 +25,7 @@ public static class BackupStore
 
     public static Dictionary<string, TweakBackup> All()
     {
-        lock (Gate) return Json.Load<Dictionary<string, TweakBackup>>(FilePath) ?? new();
+        lock (Gate) return Json.LoadStored<Dictionary<string, TweakBackup>>(FilePath) ?? new();
     }
 
     public static TweakBackup? Get(string tweakId) => All().GetValueOrDefault(tweakId);
@@ -35,7 +35,8 @@ public static class BackupStore
     {
         lock (Gate)
         {
-            var all = Json.Load<Dictionary<string, TweakBackup>>(FilePath) ?? new();
+            using var hold = Json.Hold(FilePath);
+            var all = Json.LoadStored<Dictionary<string, TweakBackup>>(FilePath) ?? new();
             if (all.ContainsKey(tweakId)) return false;
             all[tweakId] = backup;
             Json.Save(FilePath, all);
@@ -47,7 +48,8 @@ public static class BackupStore
     {
         lock (Gate)
         {
-            var all = Json.Load<Dictionary<string, TweakBackup>>(FilePath) ?? new();
+            using var hold = Json.Hold(FilePath);
+            var all = Json.LoadStored<Dictionary<string, TweakBackup>>(FilePath) ?? new();
             if (all.Remove(tweakId)) Json.Save(FilePath, all);
         }
     }

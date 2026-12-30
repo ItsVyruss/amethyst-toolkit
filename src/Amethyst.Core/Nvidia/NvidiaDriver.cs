@@ -1,3 +1,5 @@
+using Amethyst.Core.Infrastructure;
+
 namespace Amethyst.Core.Nvidia;
 
 /// <summary>Public, read-only facts about the NVIDIA driver for the UI.</summary>
@@ -10,7 +12,7 @@ public static class NvidiaDriver
         get
         {
             try { return Nvapi.IsAvailable(out _) ? Nvapi.GetDriverVersion() : null; }
-            catch { return null; }
+            catch (Exception ex) { Log.Warn("NVIDIA driver version: " + ex.Message); return null; }
         }
     }
 }

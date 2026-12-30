@@ -520,7 +520,7 @@ public sealed class PlaybooksPage : UserControl
         SetBusy(false);
         LoadList(last);
         if (messages.Count > 0)
-            Dialog.Show(_main, "Import", "Nothing has been applied.", messages.Any(m => m.StartsWith("Failed") || m.StartsWith("Skipped")) ? DialogKind.Warning : DialogKind.Success, messages);
+            Dialog.Show(_main, "Import", "Nothing has been applied.", messages.Any(m => m.StartsWith("Failed", StringComparison.Ordinal) || m.StartsWith("Skipped", StringComparison.Ordinal)) ? DialogKind.Warning : DialogKind.Success, messages);
     }
 
     private void PickAndImport()

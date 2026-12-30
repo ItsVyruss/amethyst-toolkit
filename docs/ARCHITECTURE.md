@@ -98,7 +98,7 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 ## How a tweak is applied
 
 1. **Evaluate.** For every registry value the tweak touches, read the current value and compare it to the tweak's target. All match means *Applied*; some match means *Partial*. If the build is out of range or a required key is missing (such as a service that isn't installed), it's *Unavailable*.
-2. **Back up.** Before the first write, the original values are stored in `backups/tweaks.json`. Reapplying never overwrites the original backup.
+2. **Back up.** Before the first write, the original values are stored in `backups/tweaks.json` and flushed to disk. If that fails, nothing is changed. Reapplying never overwrites the original backup.
 3. **Write.** If any write fails, the writes already made for that tweak are rolled back.
 4. **Verify.** The tweak is evaluated again. Success is reported only if it now reads as Applied.
 5. **Undo** restores the stored originals. If there is no backup (the tweak was applied by something else), the definition's `default` values are used.
@@ -140,9 +140,13 @@ Limitations:
 - Settings are matched by numeric ID. A setting the installed driver doesn't recognise is reported as failed rather than skipped silently.
 - String settings longer than 2048 characters are rejected.
 
+## Hardware readings
+
+The graphics card's temperature and fan speed come from the interface Task Manager uses (`D3DKMTQueryAdapterInfo`, `KMTQAITYPE_ADAPTERPERFDATA`). NVMe temperature comes from the drive's own health log. Anything a driver doesn't report is left out. Processor temperature isn't shown: Windows has no reliable source for it, and reading it directly takes a kernel driver, which Amethyst doesn't install.
+
 ## Playbooks (.apbx)
 
-See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, shows options and actions, and runs the supported action types itself, recording rollback data for each run. It does **not** run as TrustedInstaller, so a playbook that depends on that may have actions that fail. Those failures are reported per action.
+See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, shows options and actions, and runs the supported action types itself, recording rollback data for each run. Each original value goes to a journal (`runs/<id>.journal`) before it is changed, and the run is saved as a whole at the end. If Amethyst or Windows stops in between, the next start turns the journal into a run marked as interrupted, which can be rolled back like any other. It does **not** run as TrustedInstaller, so a playbook that depends on that may have actions that fail. Those failures are reported per action.
 
 ## Updates
 
@@ -153,6 +157,18 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
   `portable.txt`, so their data stays in `%LOCALAPPDATA%`. (If a release had a setup exe, they'd run it silently.)
 - The app extracts the new version to a staging folder. The new exe waits for the old process to exit, copies itself over the old install, and relaunches.
 - Nothing is installed without a click. "Skip this version" silences the launch reminder for that version.
+
+## Stored files
+
+- Files are written to a temporary file, flushed to disk and then moved over the old one.
+- A file that can't be parsed is copied aside as `name.corrupt-<time>` before anything replaces it.
+- A backup or settings file that exists but can't be read (locked, for example) is an error, never "empty", so it can't be overwritten with nothing.
+- The app and the elevated worker take a short-lived `.lock` file around each read-change-save, so neither loses the other's change.
+
+## Starting other programs
+
+- A program given by name only is resolved by `SystemPaths`: Windows' folders first, then absolute `PATH` entries. The app's own folder and the current folder are never searched, and Windows DLLs load from System32 only. A file planted next to a portable copy is therefore not run or loaded.
+- SCEWIN and driver setups are held open against changes from before their signature is checked until they have finished. SCEWIN runs from a copy in a folder only administrators can write in.
 
 ## Data
 

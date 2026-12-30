@@ -85,7 +85,7 @@ public static class NetworkBackupStore
         }
     }
 
-    public static NetworkSnapshot? Baseline() => Json.Load<NetworkSnapshot>(BaselineFile);
+    public static NetworkSnapshot? Baseline() => Json.LoadStored<NetworkSnapshot>(BaselineFile);
 
     public static NetRun NewRun(NetRunKind kind, string title)
     {
@@ -108,7 +108,7 @@ public static class NetworkBackupStore
 
     public static NetRun? Load(string runId)
     {
-        lock (Gate) return Json.Load<NetRun>(PathFor(runId));
+        lock (Gate) return Json.LoadStored<NetRun>(PathFor(runId));
     }
 
     /// <summary>All runs, newest first.</summary>

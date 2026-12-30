@@ -46,7 +46,7 @@ public static class ServiceBackups
 
     public static Dictionary<string, ServiceBackup> All()
     {
-        lock (Gate) return new(Json.Load<Dictionary<string, ServiceBackup>>(FilePath) ?? new(), StringComparer.OrdinalIgnoreCase);
+        lock (Gate) return new(Json.LoadStored<Dictionary<string, ServiceBackup>>(FilePath) ?? new(), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Returns false when an original is already stored; it is never replaced.</summary>
@@ -54,6 +54,7 @@ public static class ServiceBackups
     {
         lock (Gate)
         {
+            using var hold = Json.Hold(FilePath);
             var all = All();
             if (!all.TryAdd(service, backup)) return false;
             Json.Save(FilePath, all);
@@ -65,6 +66,7 @@ public static class ServiceBackups
     {
         lock (Gate)
         {
+            using var hold = Json.Hold(FilePath);
             var all = All();
             if (all.Remove(service)) Json.Save(FilePath, all);
         }
