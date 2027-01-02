@@ -39,8 +39,8 @@ internal static class NetUi
 
     public static UIElement Loading(string text = "Reading network settings…") => Layout.Empty(text, "\uE895");
 
-    public static UIElement Error(string what, Exception ex) =>
-        Layout.Notice($"{what}: {ex.Message}", Tone.Bad);
+    public static UIElement Error(string what, Exception ex, Func<Task>? retry = null) =>
+        retry == null ? Layout.Notice($"{what} {ex.Message}", Tone.Bad) : Components.Failed(what, ex, retry);
 
     /// <summary>A change that deserves an explicit acknowledgement: it can cut the connection or slow it down.</summary>
     public static string? RiskWarning(NetChange c, NetworkSnapshot s)

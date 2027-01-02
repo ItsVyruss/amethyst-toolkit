@@ -248,7 +248,10 @@ public sealed class ProcessesPage : UserControl
         _summary = Layout.Muted("Reading…", 12.5);
         _summary.Margin = new Thickness(0, 0, 0, 8);
         body.Children.Add(_summary);
-        body.Children.Add(Layout.Panel(_rows));
+        var table = new StackPanel();
+        table.Children.Add(Components.TableHeader(Columns));
+        table.Children.Add(_rows);
+        body.Children.Add(Layout.Panel(table));
         _more = Layout.Button("", "Ghost", (_, _) => { _all = !_all; Render(); });
         _more.HorizontalAlignment = HorizontalAlignment.Left;
         _more.Margin = new Thickness(0, 8, 0, 0);
@@ -293,18 +296,7 @@ public sealed class ProcessesPage : UserControl
         _more.Content = _all ? $"Show the first {Shown}" : $"Show all {match.Count}";
     }
 
-    private static Border NewRow()
-    {
-        var g = new Grid { Margin = new Thickness(16, 7, 16, 7) };
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        for (var i = 0; i < 3; i++)
-        {
-            var t = new TextBlock { FontSize = 12.5, Foreground = Brushes2.Get(i == 0 ? "Text" : "Text.Soft"), HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = i == 1 ? "Processor use" : i == 2 ? "Memory in use" : null };
-            Grid.SetColumn(t, i);
-            g.Children.Add(t);
-        }
-        return Layout.Line(g);
-    }
+    private static readonly TableColumn[] Columns = [TableColumn.Fill("Program"), TableColumn.Fixed("Processor", 90, right: true), TableColumn.Fixed("Memory", 110, right: true)];
+
+    private static Border NewRow() => Components.TableRow(Columns, [Components.Cell("", strong: true), Components.Cell("", brush: Brushes2.Get("Text.Soft")), Components.Cell("", brush: Brushes2.Get("Text.Soft"))]);
 }

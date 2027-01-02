@@ -28,12 +28,12 @@ file static class Fill
 
 /// <summary>
 /// Builders so every code-built page shares the same header, spacing, type and controls. Spacing follows the
-/// theme's 4 px grid: pages have 28 px side margins, sections are 24 px apart, panel rows have 16 px insets. Content
+/// theme's 4 px grid: pages have 24 px side margins, sections are 24 px apart, panel rows have 16 px insets. Content
 /// stops growing at 1400 px so lines stay readable on wide screens.
 /// </summary>
 public static class Layout
 {
-    public const double Gutter = 28, SectionGap = 24, MaxContent = 1400;
+    public const double Gutter = 24, SectionGap = 24, MaxContent = 1400;
 
     private static Style S(string key) => (Style)Application.Current.Resources[key];
 
@@ -52,7 +52,7 @@ public static class Layout
     /// <summary>The page header alone, for pages that lay out their own body.</summary>
     public static DockPanel Header(string title, string description, out StackPanel actions)
     {
-        var header = new FillDock { Margin = new Thickness(Gutter, 22, Gutter, 18), MaxWidth = MaxContent, HorizontalAlignment = HorizontalAlignment.Left };
+        var header = new FillDock { Margin = new Thickness(Gutter, 18, Gutter, 16), MaxWidth = MaxContent, HorizontalAlignment = HorizontalAlignment.Left };
         actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(actions, Dock.Right);
         header.Children.Add(actions);

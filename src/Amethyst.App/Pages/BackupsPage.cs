@@ -40,7 +40,7 @@ public sealed class BackupsPage : UserControl
     private async Task LoadAsync()
     {
         try { (_tweaks, _services) = await Task.Run(() => (BackupStore.All(), ServiceBackups.All())); }
-        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(Layout.Notice("The backups couldn't be read. " + ex.Message, Tone.Bad)); return; }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(Components.Failed("The backups couldn't be read.", ex, LoadAsync)); return; }
         _selected.Clear();
         _boxes.Clear();
         _body.Children.Clear();

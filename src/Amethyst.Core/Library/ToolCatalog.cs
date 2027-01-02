@@ -57,7 +57,7 @@ public static class ToolCatalog
         Page("monitor-cpu", "Processor use", "Live processor use while the page is open.", "monitor", "performance/cpu/diagnostics", ["CPU", "Diagnostics"]),
         Settings("graphics-settings", "Graphics settings", "Per-app GPU choice, hardware-accelerated GPU scheduling, variable refresh rate and optimizations for windowed games.", "ms-settings:display-advancedgraphics", "performance/gpu/graphics", ["GPU", "Gaming"], also: ["gaming/graphics", "gaming/per-game"]),
         Page("nvidia-profiles", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.", "nvidia", "performance/gpu/driver", ["GPU", "NVIDIA", "Gaming"], also: ["gaming/profiles", "gaming/per-game"], requires: "nvidia"),
-        Page("driver-debloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", "gpudebloat", "performance/gpu/driver", ["GPU", "NVIDIA", "AMD", "Background"]),
+        Page("driver-debloat", "GPU Driver Manager", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.", "gpudebloat", "performance/gpu/driver", ["GPU", "NVIDIA", "AMD", "Background"]),
         Page("monitor-gpu", "GPU and video memory use", "Live GPU and video memory use while the page is open.", "monitor", "performance/gpu/diagnostics", ["GPU", "Diagnostics"]),
         WinTool("dxdiag", "DirectX Diagnostic Tool", "Display, driver and DirectX details, and a report you can save.", "dxdiag.exe", "performance/gpu/diagnostics", ["GPU", "Audio", "Diagnostics"]),
         WinTool("virtual-memory", "Virtual memory", "The page file, in Performance Options > Advanced. Letting Windows manage it is right for almost every PC.", "SystemPropertiesPerformance.exe", "performance/memory/virtual", ["RAM"]),
@@ -100,7 +100,8 @@ public static class ToolCatalog
         Settings("installed-apps", "Installed apps", "Uninstall programs and Store apps (AppX), or repair and reset them.", "ms-settings:appsfeatures", "cleanup/apps", ["Disk space", "Background"]),
         WinTool("task-scheduler", "Task Scheduler", "Everything Windows and other programs run on a schedule. Disable a task rather than deleting it.", "taskschd.msc", "cleanup/tasks", ["Startup", "Background", "Advanced"], also: ["system/startup", "system/background"]),
 
-        Page("storage-use", "Storage and disk health", "What temporary files and caches take up, free space, and what each disk reports about its health.", "storage", "cleanup/storage", ["Disk space", "SSD", "HDD", "Diagnostics"], also: ["performance/storage/diagnostics"]),
+        Page("storage-use", "Storage Use", "Free space, and what temporary files and caches take up.", "storage", "cleanup/storage", ["Disk space", "SSD", "HDD"]),
+        Page("disk-health", "Storage Health", "What each disk reports about its health, wear and temperature.", "diskhealth", "performance/storage/diagnostics", ["SSD", "HDD", "Diagnostics"]),
         Page("installed-programs", "Installed programs by size", "Every desktop program with its size, version, publisher and install date.", "installed", "cleanup/apps", ["Disk space"]),
         Page("task-list", "Scheduled tasks", "What Windows and other programs run on a schedule, and what each task starts.", "tasks", "cleanup/tasks", ["Startup", "Background"]),
         WinTool("disk-management", "Disk Management", "Partitions and drive letters. Deleting or formatting a volume erases it.", "diskmgmt.msc", "cleanup/storage", ["SSD", "HDD", "Advanced"]),

@@ -70,6 +70,7 @@ public static class StartupManager
 
     public static void SetEnabled(StartupEntry entry, bool enabled)
     {
+        ReadOnlySession.Guard("write to the registry");
         var machine = entry.ApprovedKey.StartsWith("HKLM", StringComparison.OrdinalIgnoreCase);
         var root = machine ? Microsoft.Win32.Registry.LocalMachine : Microsoft.Win32.Registry.CurrentUser;
         var sub = entry.ApprovedKey[5..];

@@ -50,11 +50,11 @@ public sealed class ScanButton : Button
 public sealed class ScanPanel : UserControl
 {
     private readonly ScanButton _button = new();
-    private readonly TextBlock _score = new() { FontFamily = (FontFamily)Application.Current.Resources["Font.Display"], FontSize = 40, FontWeight = FontWeights.SemiBold, LineHeight = 44, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
+    private readonly TextBlock _score = new() { FontFamily = (FontFamily)Application.Current.Resources["Font.Display"], FontSize = 30, FontWeight = FontWeights.SemiBold, LineHeight = 36, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
     private readonly TextBlock _title = new() { Style = (Style)Application.Current.Resources["SectionTitle"] };
     private readonly TextBlock _working = new() { Foreground = Brushes2.Get("Text.Soft"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly WrapPanel _pills = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly TextBlock _when = new() { Foreground = Brushes2.Muted, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0), TextAlignment = TextAlignment.Center };
+    private readonly WrapPanel _pills = new() { Margin = new Thickness(0, 8, 0, 0) };
+    private readonly TextBlock _when = new() { Foreground = Brushes2.Muted, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0), TextAlignment = TextAlignment.Center };
     private readonly ProgressBar _bar = new() { Maximum = 1, Height = 3, VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Hidden };
     private readonly Button _cancel;
     private readonly System.Windows.Threading.DispatcherTimer _settle = new() { Interval = TimeSpan.FromSeconds(4) };
@@ -65,11 +65,11 @@ public sealed class ScanPanel : UserControl
         _cancel = Layout.Button("Cancel", "Link", (_, _) => ScanRunner.Cancel(), "Stops the scan. The last results stay.");
         _cancel.Margin = new Thickness(0, 4, 0, 0);
         _cancel.HorizontalAlignment = HorizontalAlignment.Center;
-        var g = new Grid { Margin = new Thickness(20, 18, 20, 18), MinHeight = 106 };
+        var g = new Grid { Margin = new Thickness(16, 12, 16, 12), MinHeight = 82 };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var score = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 104, Margin = new Thickness(0, 0, 20, 0) };
+        var score = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 76, Margin = new Thickness(0, 0, 16, 0) };
         score.Children.Add(_score);
         g.Children.Add(score);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 24, 0) };
@@ -100,6 +100,7 @@ public sealed class ScanPanel : UserControl
 
         var r = ScanRunner.Last;
         _when.Text = running ? p?.Step ?? "Starting" : r == null ? "Not scanned yet" : $"Last scan {(r.Finished.Date == DateTime.Today ? "today at " + r.Finished.ToString("t") : r.Finished.ToString("g"))}";
+        ((FrameworkElement)_score.Parent).Visibility = r == null ? Visibility.Collapsed : Visibility.Visible; // no empty slot before the first scan
         _score.Text = r?.Score.Percent is { } n ? n + "%" : "\u2013";
         _score.Foreground = Brushes2.Get(r == null ? "Text.Muted" : "Text.Strong");
         _title.Text = r == null ? "This PC hasn't been checked yet" : "Checked settings that are in place";
@@ -198,7 +199,7 @@ public static class CheckRows
         var tweaks = todo.Where(i => i.Fix == FixKind.Tweak).Select(i => DefinitionCatalog.Default.Find(i.FixTarget)).OfType<Tweak>().DistinctBy(t => t.Id).ToList();
         var entries = todo.Where(i => i.Fix == FixKind.Playbook).ToList();
         lines.AddRange(tweaks.Where(t => t.Risk != Risk.Safe).Select(t => $"{t.Risk} risk: {t.Name}. {t.Impact}"));
-        var message = "Current values are backed up first, so each change can be undone under Backups and History."
+        var message = "Current values are backed up first, so each change can be undone on the Backups page."
                       + (restart.Contains("Restart") ? " Restart Windows afterwards to finish." : restart.Contains("Sign out") ? " Sign out and in again to finish." : restart.Count > 0 ? " Explorer has to restart to show it." : "")
                       + (entries.Count > 0 || tweaks.Any(t => t.RequiresAdmin) ? " Windows will ask for administrator permission." : "");
         if (!Dialog.Confirm(main, todo.Count == 1 ? "Make this change?" : $"Make these {todo.Count} changes?", message, todo.Count == 1 ? "Apply" : $"Apply {todo.Count}", DialogKind.Question, lines)) return false;

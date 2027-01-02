@@ -26,6 +26,9 @@ public sealed class SearchPanel : Border
     private SearchIndex? _index;
     private bool _loggedFirstQuery;
 
+    /// <summary>The pages visited last, listed while the box is empty.</summary>
+    public Func<IReadOnlyList<SearchEntry>> RecentPages { get; init; } = () => [];
+
     public event Action<SearchEntry>? Open;
     public event Action? Close;
 
@@ -147,17 +150,26 @@ public sealed class SearchPanel : Border
         }
         if (query.Length == 0)
         {
-            _list.ItemsSource = null;
+            var pages = RecentPages();
+            List(pages.Select(p => new SearchHit(p, 0, [])).ToList());
             var recent = UserLibrary.Current.Searches;
             Suggest(recent.Count > 0 ? "Recent" : "Try", recent.Count > 0 ? recent : ["ping", "startup", "RAM", "game fps", "USB", "VBS"]);
             _footer.Text = $"{_index.Count:N0} items: settings, tools, pages, imported playbooks, GPU profiles, BIOS settings and docs.";
-            Show(false);
+            Show(pages.Count > 0);
             return;
         }
         var sw = Stopwatch.StartNew();
         var hits = _index.Search(query, 60, out var corrected);
         var ms = sw.Elapsed.TotalMilliseconds;
         if (!_loggedFirstQuery) { _loggedFirstQuery = true; Log.Info($"Search: first query over {_index.Count} items took {ms:0.00} ms"); }
+        List(hits);
+        Suggest(null, _index.Suggest(query).Where(s => !s.Equals(query, StringComparison.CurrentCultureIgnoreCase)));
+        _footer.Text = hits.Count == 0 ? $"No results for \"{query}\"." : corrected != null ? $"Nothing matches \"{query}\" exactly. Showing results for \"{corrected}\"." : "↑ ↓ to move  ·  Enter to open  ·  Esc to close";
+        Show(hits.Count > 0);
+    }
+
+    private void List(IReadOnlyList<SearchHit> hits)
+    {
         _list.ItemsSource = hits.Select(h =>
         {
             var item = new ListBoxItem { Content = Build(h), Tag = h };
@@ -165,9 +177,6 @@ public sealed class SearchPanel : Border
             return item;
         }).ToList();
         if (hits.Count > 0) _list.SelectedIndex = 0;
-        Suggest(null, _index.Suggest(query).Where(s => !s.Equals(query, StringComparison.CurrentCultureIgnoreCase)));
-        _footer.Text = hits.Count == 0 ? $"No results for \"{query}\"." : corrected != null ? $"Nothing matches \"{query}\" exactly. Showing results for \"{corrected}\"." : "↑ ↓ to move  ·  Enter to open  ·  Esc to close";
-        Show(hits.Count > 0);
     }
 
     private void Show(bool results)

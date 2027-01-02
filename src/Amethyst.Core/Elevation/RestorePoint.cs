@@ -19,6 +19,7 @@ public static class RestorePoint
 
     public static RestorePointResult Create(string description)
     {
+        ReadOnlySession.Guard("create restore points");
         if (!Admin.IsElevated) return new(false, "Creating a restore point needs administrator rights.");
         object? previous = null;
         RegistryKey? key = null;

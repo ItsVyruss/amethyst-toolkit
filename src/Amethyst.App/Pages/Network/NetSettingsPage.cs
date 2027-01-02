@@ -90,7 +90,7 @@ public sealed class NetSettingsPage : UserControl
         _body.Children.Add(NetUi.Loading());
         NetworkSnapshot s;
         try { s = await NetUi.SnapshotAsync(refresh); }
-        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(NetUi.Error("Could not read the network adapters", ex)); return; }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(NetUi.Error("The network adapters couldn't be read.", ex, () => LoadAsync(true))); return; }
         _editor = new SettingsEditor(_main, s);
         _editor.Changed += UpdateButtons;
         _editor.Reload += async () => await LoadAsync(true);

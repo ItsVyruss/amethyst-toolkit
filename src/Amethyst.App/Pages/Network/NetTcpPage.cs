@@ -51,7 +51,7 @@ public sealed class NetTcpPage : UserControl
         _body.Children.Add(NetUi.Loading());
         NetworkSnapshot s;
         try { s = await NetUi.SnapshotAsync(refresh); }
-        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(NetUi.Error("Could not read TCP/IP settings", ex)); return; }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(NetUi.Error("The TCP/IP settings couldn't be read.", ex, () => LoadAsync(true))); return; }
         _editor = new SettingsEditor(_main, s);
         _editor.Changed += Update;
         _editor.Reload += async () => await LoadAsync(true);

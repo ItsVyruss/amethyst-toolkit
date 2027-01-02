@@ -16,7 +16,7 @@ public static class SearchSources
 {
     /// <summary>Targets the window knows how to open (see MainWindow.OpenSearchResult).</summary>
     public const string Page = "page", Playbook = "playbook", PlaybookEntry = "playbook-entry", CheckArea = "check-area", Gpu = "nvidia",
-        BiosPreset = "bios-preset", BiosSetting = "bios-setting", Settings = "settings", Url = "url";
+        BiosPreset = "bios-preset", BiosSetting = "bios-setting", Url = "url";
 
     /// <param name="pages">Sidebar pages: key, title, description, the sidebar area (null when the page is the whole area) and extra keywords.</param>
     public static List<SearchEntry> Build(IEnumerable<(string Key, string Title, string Description, string? Section, string Keywords)> pages)
@@ -90,17 +90,21 @@ public static class SearchSources
 
     private static IEnumerable<SearchEntry> AppSettingsEntries() =>
     [
-        new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Page, "updates", "update github release version"),
-        new("Setting", "Check playbooks for updates when Amethyst opens", "Uses each playbook's own GitHub source", Settings, null, "playbook update"),
-        new("Setting", "Offer a System Restore point before risky changes", "Asked before playbooks, moderate and advanced tweaks", Settings, null, "restore point backup"),
+        new("Setting", "Check for app updates when Amethyst opens", "One request to GitHub at launch", Page, "settings", "update github release version"),
+        new("Setting", "Check playbooks for updates when Amethyst opens", "Uses each playbook's own GitHub source", Page, "settings", "playbook update"),
+        new("Setting", "Offer a System Restore point before risky changes", "Asked before playbooks, moderate and advanced tweaks", Page, "settings", "restore point backup"),
         new("Setting", "Download and install update", "Install a newer Amethyst Toolkit release", Page, "updates", "update upgrade"),
-        new("Setting", "Theme", "Amethyst or Black", Settings, null, "appearance dark black color colour look"),
-        new("Setting", "Animations", "Amethyst's own animations", Settings, null, "appearance motion"),
-        new("Setting", "Open Amethyst on", "The page shown at start", Settings, null, "start page startup"),
-        new("Setting", "Gaming Mode", "Keep Amethyst out of the way while a full-screen game runs", Settings, null, "game quiet"),
-        new("Setting", "Restart Amethyst as administrator", "Asks once instead of at each change that needs it", Settings, null, "admin elevated uac"),
-        new("Setting", "Open data folder", "Settings, backups, imported profiles and logs", Settings, null, "backup folder"),
-        new("Setting", "Open logs", "Amethyst's log files", Settings, null, "log diagnostics"),
+        new("Setting", "Theme", "Amethyst or Black", Page, "appearance", "appearance dark black color colour look"),
+        new("Setting", "Animations", "Amethyst's own animations", Page, "appearance", "appearance motion"),
+        new("Setting", "Open Amethyst on", "The page shown at start", Page, "settings", "start page startup"),
+        new("Setting", "Gaming Mode", "Keep Amethyst out of the way while a full-screen game runs", Page, "settings", "game quiet"),
+        new("Setting", "Restart Amethyst as administrator", "Asks once instead of at each change that needs it", Page, "advanced", "admin elevated uac"),
+        new("Setting", "Open data folder", "Settings, backups, imported profiles and logs", Page, "advanced", "backup folder"),
+        new("Setting", "Open logs", "Amethyst's log files", Page, "advanced", "log diagnostics"),
+        new("Setting", "Detailed log", "Write routine steps too, for a problem report", Page, "advanced", "log verbose debug"),
+        new("Setting", "Keep log files", "How long old logs stay", Page, "advanced", "log delete days retention"),
+        new("Setting", "Show a dot on the bell", "When an update or a restart is waiting", Page, "appearance", "notification badge"),
+        new("Setting", "Keyboard shortcuts", "Every key Amethyst listens to", Page, "about", "keys hotkeys ctrl"),
     ];
 
     private static IEnumerable<SearchEntry> Docs()

@@ -44,6 +44,7 @@ public static class DriverInstaller
         }
         else
         {
+            ReadOnlySession.Guard("start programs");
             using var p = Process.Start(new ProcessStartInfo(setup) { WorkingDirectory = folder, UseShellExecute = true })
                           ?? throw new InvalidOperationException("AMD's setup didn't start.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

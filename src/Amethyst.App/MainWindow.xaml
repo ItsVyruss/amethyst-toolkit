@@ -13,11 +13,11 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: 236 px, or 56 px when collapsed to icons -->
-        <Border x:Name="Sidebar" Width="236" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
+        <!-- Sidebar: 224 px, or 52 px when collapsed to one icon per category -->
+        <Border x:Name="Sidebar" Width="224" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" Height="48">
-                    <StackPanel x:Name="Brand" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                <Grid DockPanel.Dock="Top" Height="44">
+                    <StackPanel x:Name="Brand" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                         <Viewbox Width="18" Height="18">
                             <Canvas Width="32" Height="32">
                                 <Path Data="M16,2 L26,11 L16,30 L6,11 Z" Fill="#5B32B8" />
@@ -33,11 +33,11 @@
                         </TextBlock>
                     </StackPanel>
                     <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,10,0" Width="28" Height="28"
-                            Content="&#xE76B;" ToolTip="Collapse sidebar" Click="Collapse_Click" />
+                            Content="&#xE700;" Click="Collapse_Click" />
                 </Grid>
 
                 <!-- Looks like a field; opens the search panel -->
-                <Grid DockPanel.Dock="Top" Margin="0,2,0,12">
+                <Grid DockPanel.Dock="Top" Margin="0,2,0,8">
                     <Button x:Name="SearchField" Margin="10,0" Height="30" Cursor="IBeam" Click="SearchButton_Click" FocusVisualStyle="{x:Null}" ToolTip="Search pages, tweaks, playbooks, GPU profiles and BIOS settings (Ctrl+K)"
                             AutomationProperties.Name="Search">
                         <Button.Template>
@@ -67,19 +67,15 @@
                 <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,6,0,6">
                     <StackPanel>
                         <StackPanel x:Name="NavBottom" />
-                        <Grid Height="32">
-                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Text.Muted}" FontSize="11.5" Margin="20,0,0,0" VerticalAlignment="Center" />
-                            <Grid x:Name="NotifyHost" HorizontalAlignment="Right" Margin="0,0,10,0">
-                                <Button x:Name="NotifyButton" Style="{StaticResource IconButton}" Width="28" Height="28" Content="&#xEA8F;" ToolTip="Notifications" Click="Notify_Click" />
-                                <Ellipse x:Name="NotifyDot" Width="6" Height="6" Fill="{StaticResource Accent.Text}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"
-                                         IsHitTestVisible="False" Visibility="Collapsed" />
-                            </Grid>
-                        </Grid>
+                        <TextBlock x:Name="VersionText" Foreground="{StaticResource Text.Muted}" FontSize="11.5" Margin="20,4,12,4" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                    <StackPanel x:Name="NavPanel" Margin="0,0,0,12" />
+                    <Grid>
+                        <StackPanel x:Name="NavPanel" Margin="0,0,0,12" />
+                        <StackPanel x:Name="NavRail" Visibility="Collapsed" />
+                    </Grid>
                 </ScrollViewer>
             </DockPanel>
         </Border>
@@ -87,7 +83,7 @@
         <DockPanel Grid.Column="1">
             <!-- Update notice, only while an update is available -->
             <Border x:Name="UpdateBadge" DockPanel.Dock="Top" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
-                    Padding="28,7,16,7" Visibility="Collapsed">
+                    Padding="24,7,12,7" Visibility="Collapsed">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Secondary}" MinHeight="28" Content="View update" Click="UpdateBadge_Click" VerticalAlignment="Center" />
                     <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent.Text}" Margin="0,0,10,0" />
@@ -95,9 +91,37 @@
                 </DockPanel>
             </Border>
 
-            <!-- The area's pages -->
-            <Border x:Name="TabStrip" DockPanel.Dock="Top" Height="48" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
-                <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="18,0,0,0" />
+            <!-- Where you are, the entry's pages, and what needs attention -->
+            <Border x:Name="TopBar" DockPanel.Dock="Top" Height="44" Background="{StaticResource Bg.Sidebar}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="12,0,8,0" VerticalAlignment="Center">
+                        <Button x:Name="BackButton" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Content="&#xE72B;" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back" IsEnabled="False" Click="Back_Click" />
+                        <Button x:Name="ForwardButton" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="12" Content="&#xE72A;" ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward" IsEnabled="False" Click="Forward_Click" />
+                    </StackPanel>
+                    <StackPanel x:Name="Crumb" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,1">
+                        <StackPanel x:Name="CrumbGroupPart" Orientation="Horizontal">
+                            <TextBlock x:Name="CrumbGroup" Foreground="{StaticResource Text.Muted}" />
+                            <TextBlock Text="/" Foreground="{StaticResource Border.Strong}" Margin="8,0" />
+                        </StackPanel>
+                        <TextBlock x:Name="CrumbArea" Foreground="{StaticResource Text.Strong}" />
+                    </StackPanel>
+                    <Border x:Name="TabDivider" Grid.Column="2" Width="1" Height="16" Background="{StaticResource Border.Strong}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ScrollViewer x:Name="TabScroller" Grid.Column="3" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False" PreviewMouseWheel="Tabs_Wheel">
+                        <StackPanel x:Name="Tabs" Orientation="Horizontal" />
+                    </ScrollViewer>
+                    <Grid Grid.Column="4" Margin="8,0,12,0" VerticalAlignment="Center">
+                        <Button x:Name="NotifyButton" Style="{StaticResource IconButton}" Width="28" Height="28" Content="&#xEA8F;" ToolTip="Notifications" AutomationProperties.Name="Notifications" Click="Notify_Click" />
+                        <Ellipse x:Name="NotifyDot" Width="6" Height="6" Fill="{StaticResource Accent.Text}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"
+                                 IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
             </Border>
 
             <Grid>
@@ -113,8 +137,15 @@
             </Grid>
         </DockPanel>
 
+        <!-- A category's entries, beside its icon on the collapsed sidebar -->
+        <Popup x:Name="NavFlyout" Placement="Right" HorizontalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+            <Border Width="220" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="6" Padding="0,6">
+                <StackPanel x:Name="FlyoutList" />
+            </Border>
+        </Popup>
+
         <!-- Notifications -->
-        <Popup x:Name="NotifyPopup" PlacementTarget="{Binding ElementName=NotifyButton}" Placement="Right" HorizontalOffset="12" VerticalOffset="0"
+        <Popup x:Name="NotifyPopup" PlacementTarget="{Binding ElementName=NotifyButton}" Placement="Bottom" HorizontalOffset="-342" VerticalOffset="6"
                StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
             <Border Width="370" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="6" Padding="0,10">
                 <StackPanel x:Name="NotifyList" />

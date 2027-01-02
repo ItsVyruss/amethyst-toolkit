@@ -153,7 +153,7 @@ public sealed class NetRecoveryPage : UserControl
         if (runs.Count == 0) { Dialog.Show(_main, "Nothing to restore", "Amethyst hasn't changed any network setting yet.", DialogKind.Info); return; }
         NetworkSnapshot s;
         try { s = await NetUi.SnapshotAsync(true); }
-        catch (Exception ex) { Dialog.Show(_main, "Could not read the network settings", ex.Message, DialogKind.Error); return; }
+        catch (Exception ex) { Dialog.Show(_main, "The network settings couldn't be read", ex.Message, DialogKind.Error); return; }
         var skipped = new List<string>();
         var plan = NetworkRollback.FullRestore(runs, s, skipped);
         if (plan.Count == 0) { Dialog.Show(_main, "Already restored", "Every setting Amethyst changed is at its original value.", DialogKind.Success, skipped); return; }
@@ -186,7 +186,7 @@ public sealed class NetRecoveryPage : UserControl
     {
         _tools.Children.Clear();
         NetworkSnapshot? s = null;
-        try { s = await NetUi.SnapshotAsync(); } catch (Exception ex) { _tools.Children.Add(NetUi.Error("Could not read the adapters", ex)); }
+        try { s = await NetUi.SnapshotAsync(); } catch (Exception ex) { var failed = (FrameworkElement)NetUi.Error("The adapters couldn't be read.", ex); failed.Margin = new Thickness(0, 0, 0, 12); _tools.Children.Add(failed); }
         var adapters = s?.Adapters ?? [];
         var list = new StackPanel();
         void Tool(string title, string text, string button, Func<Task> run, bool last = false, string style = "Secondary")

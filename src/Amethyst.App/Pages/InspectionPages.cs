@@ -44,7 +44,7 @@ public sealed class DevicesPage : UserControl
     private async Task LoadAsync()
     {
         try { _devices = await Task.Run(DeviceInventory.List); }
-        catch (Exception ex) { Log.Error("Devices", ex); _list.Content = Layout.Notice(ex.Message, Tone.Bad); return; }
+        catch (Exception ex) { Log.Error("Devices", ex); _list.Content = Components.Failed("The devices couldn't be read.", ex, LoadAsync); return; }
         var filters = new List<(string, string, string)> { ("main", "Hardware", "Everything except Windows' own system devices") };
         var problems = _devices.Count(d => d.Problem != null);
         if (problems > 0) filters.Add(("problem", $"Problems  {problems}", "Devices Windows reports a problem with"));

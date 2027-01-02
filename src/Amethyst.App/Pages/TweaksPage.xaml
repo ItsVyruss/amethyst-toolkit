@@ -163,7 +163,7 @@
     </UserControl.Resources>
     <DockPanel>
         <!-- Header -->
-        <pages:FillDock DockPanel.Dock="Top" Margin="28,22,28,16" MaxWidth="1608" HorizontalAlignment="Left">
+        <pages:FillDock DockPanel.Dock="Top" Margin="24,18,24,14" MaxWidth="1608" HorizontalAlignment="Left">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" x:Name="HeaderActions">
                 <Button x:Name="ExplorerButton" Style="{StaticResource Secondary}" Content="Restart Explorer" Margin="8,0,0,0" Click="RestartExplorer_Click" Visibility="Collapsed"
                         ToolTip="Some changes show only after Explorer restarts. The taskbar and open folders close and reopen." />
@@ -177,7 +177,7 @@
         </pages:FillDock>
 
         <!-- Search, sorting and filters -->
-        <StackPanel DockPanel.Dock="Top" Margin="28,0,28,8" x:Name="Toolbar">
+        <StackPanel DockPanel.Dock="Top" Margin="24,0,24,8" x:Name="Toolbar">
             <WrapPanel>
                 <Grid Width="260" Height="32" Margin="0,0,12,6">
                     <TextBox x:Name="SearchBox" Padding="30,0,8,0" TextChanged="Search_Changed" ToolTip="Search names, descriptions, tags and registry names in this view (Ctrl+F)" />
@@ -201,7 +201,7 @@
         </StackPanel>
 
         <!-- Staged changes: applied together, one administrator prompt and one restore point -->
-        <Border x:Name="PendingBar" DockPanel.Dock="Bottom" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="0,1,0,0" Padding="28,12" Visibility="Collapsed">
+        <Border x:Name="PendingBar" DockPanel.Dock="Bottom" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="0,1,0,0" Padding="24,12" Visibility="Collapsed">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource Ghost}" Content="Discard" Click="Discard_Click" x:Name="DiscardButton" ToolTip="Put every switch back to what is applied now" />
@@ -224,11 +224,11 @@
             </Grid.ColumnDefinitions>
 
             <!-- Category rail -->
-            <ScrollViewer x:Name="RailScroller" VerticalScrollBarVisibility="Auto" Padding="20,0,0,24" Focusable="False">
+            <ScrollViewer x:Name="RailScroller" VerticalScrollBarVisibility="Auto" Padding="16,0,0,24" Focusable="False">
                 <StackPanel x:Name="Rail" />
             </ScrollViewer>
 
-            <DockPanel Grid.Column="1" x:Name="ListArea" Margin="20,0,28,20">
+            <DockPanel Grid.Column="1" x:Name="ListArea" Margin="20,0,24,20">
                 <!-- App module banner (installed state, presets, notes) -->
                 <Border x:Name="AppBanner" DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="16,12" Margin="0,0,0,12" Visibility="Collapsed">
                     <StackPanel>

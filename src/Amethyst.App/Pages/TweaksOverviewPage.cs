@@ -16,7 +16,7 @@ public sealed class TweaksOverviewPage : UserControl
     public TweaksOverviewPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("Tweaks", "Every setting Amethyst offers for Windows and apps, by category. Every switch is backed up first and can be undone.");
+        var (root, body, actions) = Layout.Page("Windows Optimizer", "Every setting Amethyst offers for Windows and apps, by category. Every switch is backed up first and can be undone.");
         _body = body;
         actions.Children.Add(Layout.Button("Search settings", "Secondary", (_, _) => main.OpenSearch(), "Search by what it does or its technical name (Ctrl+K)", "\uE721"));
         actions.Children.Add(Layout.Button("Browse all tweaks", "Secondary", (_, _) => main.Navigate("tweaks")));

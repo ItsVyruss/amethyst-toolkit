@@ -7,7 +7,7 @@ public sealed record TaxonomyNode(string Path, string Title, string Description,
 }
 
 /// <summary>
-/// The one definition of where things live under Tweaks: main categories and their subcategories. Tweaks and tools
+/// The one definition of where tweaks and tools live: main categories and their subcategories. Tweaks and tools
 /// name a path from here; the sidebar, the category pages, search, filters and the categorizer all read this tree, so
 /// a subcategory is added in one place. Paths may be renamed freely: backups, profiles and history use tweak ids.
 /// </summary>

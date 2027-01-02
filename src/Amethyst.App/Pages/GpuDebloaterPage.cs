@@ -40,7 +40,7 @@ public sealed class GpuDebloaterPage : UserControl
     public GpuDebloaterPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("GPU Driver Debloat",
+        var (root, body, actions) = Layout.Page("GPU Driver Manager",
             "Remove optional NVIDIA and AMD software from your installed driver, or install a fresh driver without it. The driver itself is always kept, and every reversible change can be restored here.");
         _scanButton = Layout.Button("Scan system", "Primary", async (_, _) => await ScanAsync(), "Reads installed GPU software, services, scheduled tasks and startup entries. Changes nothing.");
         actions.Children.Add(_scanButton);
@@ -257,7 +257,7 @@ public sealed class GpuDebloaterPage : UserControl
             var items = install.Components.Where(c => c.Category == cat).OrderBy(c => !c.Selectable).ThenBy(c => c.Name).ToList();
             if (items.Count == 0) continue;
             var head = new TextBlock { Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 14, 0, 2) };
-            head.Inlines.Add(new System.Windows.Documents.Run(title.ToUpperInvariant()));
+            head.Inlines.Add(new System.Windows.Documents.Run(title));
             head.Inlines.Add(new System.Windows.Documents.Run($"   {items.Count}") { Foreground = Brushes2.Muted });
             _content.Children.Add(head);
             _content.Children.Add(Layout.Muted(help, 11.5));

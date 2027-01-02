@@ -25,7 +25,7 @@ public sealed class ServicesPage : UserControl
     public ServicesPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("Services",
+        var (root, body, actions) = Layout.Page("Windows Services",
             "Programs Windows runs in the background. Most use nothing while idle, so turning them off rarely makes a PC faster. Turn one off only if you don't use what it does.");
         actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync(), "Read the services again", "\uE72C"));
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -66,7 +66,7 @@ public sealed class ServicesPage : UserControl
     private async Task LoadAsync()
     {
         try { (_all, _backups) = await Task.Run(() => (ServiceManager.List(), ServiceBackups.All())); }
-        catch (Exception ex) { _list.Children.Clear(); _list.Children.Add(Layout.Notice("The services couldn't be read. " + ex.Message, Tone.Bad)); return; }
+        catch (Exception ex) { _list.Children.Clear(); _list.Children.Add(Components.Failed("The services couldn't be read.", ex, LoadAsync)); return; }
         Fill();
     }
 

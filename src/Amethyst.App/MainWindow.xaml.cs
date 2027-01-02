@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     private string? _currentArea;
     public AppUpdate? AvailableUpdate { get; private set; }
 
-    private const double SidebarWide = 236, SidebarNarrow = 56;
+    private const double SidebarWide = 224, SidebarNarrow = 52;
 
     /// <summary>One-shot: restarted by each page change, stopped once it fires. Never runs while idle.</summary>
     private readonly System.Windows.Threading.DispatcherTimer _trim =
@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         BuildNavigation();
         var navMs = t.ElapsedMilliseconds;
         SetCollapsed(AppSettings.Current.SidebarCollapsed, animate: false);
+        TopBar.SizeChanged += (_, e) => { if (e.WidthChanged) FitTopBar(); };
         ContentRendered += (_, _) =>
         {
             using var me = System.Diagnostics.Process.GetCurrentProcess();
@@ -156,7 +157,7 @@ public partial class MainWindow : Window
         new(this, new ListSpec(title, description, Entries(), AllCategories) { Filter = filter, AllLabel = "All categories" });
 
     private TweaksPage CategoryList(TaxonomyNode c) =>
-        new(this, new ListSpec(c.Title, c.Description, Entries().Where(e => e.IsIn(c.Path)).ToList(), c.Children.Select(RailNode.From).ToList()) { Root = c.Path, AllLabel = "All " + c.Title });
+        new(this, new ListSpec(NavCatalog.Find(NavCatalog.CategoryPage(c.Path))?.Title ?? c.Title, c.Description, Entries().Where(e => e.IsIn(c.Path)).ToList(), c.Children.Select(RailNode.From).ToList()) { Root = c.Path, AllLabel = "All " + c.Title });
 
     private TweaksPage AppList(TweakCategory app)
     {
@@ -186,6 +187,7 @@ public partial class MainWindow : Window
         ["services"] = () => new ServicesPage(this),
         ["startup"] = () => new StartupPage(this),
         ["storage"] = () => new StoragePage(this),
+        ["diskhealth"] = () => new DiskHealthPage(),
         ["installed"] = () => new InstalledAppsPage(),
         ["tasks"] = () => new ScheduledTasksPage(),
         ["winupdate"] = () => new UpdateStatusPage(this),
@@ -212,6 +214,8 @@ public partial class MainWindow : Window
         ["bios"] = () => new ScewinPage(this),
         ["playbooks"] = () => new PlaybooksPage(this),
         ["settings"] = () => new SettingsPage(this),
+        ["appearance"] = () => new AppearancePage(this),
+        ["advanced"] = () => new AdvancedPage(this),
         ["updates"] = () => new UpdatesPage(this),
         ["about"] = () => new AboutPage(this),
     };
@@ -225,10 +229,11 @@ public partial class MainWindow : Window
         // App modules: one page per app definition, after the built-in pages of their area.
         var apps = catalog.ByGroup("app").Select(c => new NavPage(c.Id, c.Title, c.Description, "app debloat " + (c.App?.Name ?? ""), c.App?.Name)).ToList();
         foreach (var area in NavCatalog.AllAreas)
-            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = apps.Count > 0 ? apps : area.Pages } : area);
+            _areas.Add(area.Key == NavCatalog.Apps && apps.Count > 0 ? area with { Pages = [.. apps, .. area.Pages.Where(p => p.Key != NavCatalog.CategoryPage(NavCatalog.Apps))] } : area);
         foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => AppList(category)); }
         foreach (var c in Taxonomy.Categories) { var category = c; factories.Add(NavCatalog.CategoryPage(c.Path), () => CategoryList(category)); }
 
+        foreach (var g in NavCatalog.Groups) AddGroup(g);
         foreach (var area in _areas)
         {
             foreach (var p in area.Pages)
@@ -243,50 +248,96 @@ public partial class MainWindow : Window
                 .Select(k => (k, NavCatalog.Find(k)!.Title)).ToList());
     }
 
-    /// <summary>The tweak categories, under Tweaks in the sidebar.</summary>
-    private readonly StackPanel _categories = new() { Margin = new Thickness(0, 1, 0, 4) };
-    /// <summary>The sidebar's section captions. Collapsed to icons there is no room for them, only for the gap.</summary>
-    private readonly Dictionary<string, TextBlock> _captions = [];
-    private readonly Button _expander = new() { Width = 22, Height = 22, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 0) };
+    /// <summary>A sidebar category: its header, the entries under it, and its icon on the collapsed sidebar.</summary>
+    private sealed record GroupView(NavGroup Group, Button Header, StackPanel Items, RadioButton Rail);
+
+    private readonly Dictionary<string, GroupView> _groups = new();
+    /// <summary>The page last open in each category, for Ctrl+1 to Ctrl+6.</summary>
+    private readonly Dictionary<string, string> _lastInGroup = new();
+
+    private void AddGroup(NavGroup group)
+    {
+        var header = new Button { Style = (Style)FindResource("NavGroup"), Content = group.Title };
+        var items = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+        header.Click += (_, _) => ShowGroup(group.Key, items.Visibility != Visibility.Visible, save: true);
+        NavPanel.Children.Add(header);
+        NavPanel.Children.Add(items);
+
+        var rail = new RadioButton { Style = (Style)FindResource("NavItem"), Content = group.Title, Tag = group.Icon, ToolTip = group.Title, GroupName = "Rail" };
+        System.Windows.Automation.AutomationProperties.SetName(rail, group.Title);
+        rail.Click += (_, _) => OpenFlyout(group, rail);
+        NavRail.Children.Add(rail);
+        _groups[group.Key] = new(group, header, items, rail);
+        ShowGroup(group.Key, AppSettings.Current.OpenGroups.Contains(group.Key), save: false);
+    }
 
     private void AddArea(NavArea area)
     {
-        var child = area.Parent != null;
-        var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource(child ? "NavChild" : "NavItem"), ToolTip = $"{area.Title}\n{area.Description}" };
-        ToolTipService.SetInitialShowDelay(rb, 600);
-        System.Windows.Automation.AutomationProperties.SetName(rb, child ? $"Tweaks, {area.Title}" : area.Title);
-        rb.Click += (_, _) => Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+        var rb = new RadioButton { Content = area.Title, Tag = area.Icon, Style = (Style)FindResource("NavItem"), ToolTip = area.Description };
+        ToolTipService.SetInitialShowDelay(rb, 700);
+        System.Windows.Automation.AutomationProperties.SetName(rb, area.Title);
+        rb.Click += (_, _) => OpenArea(area);
         _nav[area.Key] = rb;
-        if (child) { _categories.Children.Add(rb); return; }
-        if (area.Group.Length > 0 && !_captions.ContainsKey(area.Group))
-        {
-            var caption = new TextBlock { Text = area.Group, Style = (Style)FindResource("NavCaption") };
-            System.Windows.Automation.AutomationProperties.SetHeadingLevel(caption, System.Windows.Automation.AutomationHeadingLevel.Level2);
-            _captions[area.Group] = caption;
-            NavPanel.Children.Add(caption);
-        }
-        if (area.Key != NavCatalog.Tweaks) { (area.Key == NavCatalog.Settings ? NavBottom : NavPanel).Children.Add(rb); return; }
-        rb.Padding = new Thickness(0, 0, 20, 0); // the badge makes room for the expander
-        _expander.Style = (Style)FindResource("IconButton");
-        System.Windows.Documents.TextElement.SetFontSize(_expander, 9);
-        System.Windows.Automation.AutomationProperties.SetName(_expander, "Tweak categories");
-        _expander.Click += (_, _) => ShowCategories(_categories.Visibility != Visibility.Visible, save: true);
-        var row = new Grid();
-        row.Children.Add(rb);
-        row.Children.Add(_expander);
-        NavPanel.Children.Add(row);
-        NavPanel.Children.Add(_categories);
-        ShowCategories(AppSettings.Current.TweaksExpanded, save: false);
+        (_groups.TryGetValue(area.Group, out var g) ? g.Items : NavBottom).Children.Add(rb);
     }
 
-    private void ShowCategories(bool show, bool save)
+    private void OpenArea(NavArea area) => Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+
+    /// <summary>Folds a category away or opens it. Only a click is remembered; opening one to show the current page isn't.</summary>
+    private void ShowGroup(string key, bool show, bool save)
     {
-        _categories.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        _expander.Content = show ? "\uE70D" : "\uE76C";
-        _expander.ToolTip = show ? "Hide categories" : "Show categories";
+        var g = _groups[key];
+        g.Items.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        g.Header.Tag = show ? "\uE70D" : "\uE76C";
+        System.Windows.Automation.AutomationProperties.SetName(g.Header, $"{g.Group.Title}, {(show ? "expanded" : "collapsed")}");
+        UpdateGroup(key);
         if (!save) return;
-        AppSettings.Current.TweaksExpanded = show;
+        if (show) Motion.Reveal(g.Items, 110);
+        var open = AppSettings.Current.OpenGroups;
+        open.Remove(key);
+        if (show) open.Add(key);
         AppSettings.Current.Save();
+    }
+
+    /// <summary>Opens or folds every category, for the page renderer.</summary>
+    public void SidebarGroups(bool open) { foreach (var key in _groups.Keys) ShowGroup(key, open, save: true); }
+
+    /// <summary>A folded category still says that the current page or something new is inside it.</summary>
+    private void UpdateGroup(string key)
+    {
+        var g = _groups[key];
+        var folded = g.Items.Visibility != Visibility.Visible;
+        var badge = _areas.Where(a => a.Group == key && _nav.ContainsKey(a.Key)).Select(a => Shell.GetBadge(_nav[a.Key])).FirstOrDefault(b => b != null);
+        Shell.SetBadge(g.Header, folded ? badge : null);
+        Shell.SetBadge(g.Rail, badge);
+        Shell.SetCurrent(g.Header, folded && _areas.FirstOrDefault(a => a.Key == _currentArea)?.Group == key);
+    }
+
+    /// <summary>On the collapsed sidebar, a category's entries open beside its icon.</summary>
+    private void OpenFlyout(NavGroup group, RadioButton rail)
+    {
+        MarkCurrent(); // the click ticked this category; the mark belongs to the one that is open
+        FlyoutList.Children.Clear();
+        FlyoutList.Children.Add(new TextBlock { Text = group.Title, Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(12, 4, 12, 6) });
+        foreach (var area in _areas.Where(a => a.Group == group.Key))
+        {
+            var item = new RadioButton { Style = (Style)FindResource("NavItem"), Content = area.Title, Tag = area.Icon, IsChecked = area.Key == _currentArea, GroupName = "Flyout", ToolTip = area.Description };
+            ToolTipService.SetInitialShowDelay(item, 700);
+            System.Windows.Automation.AutomationProperties.SetName(item, area.Title);
+            Shell.SetBadge(item, Shell.GetBadge(_nav[area.Key]));
+            item.Click += (_, _) => { NavFlyout.IsOpen = false; OpenArea(area); };
+            FlyoutList.Children.Add(item);
+        }
+        NavFlyout.PlacementTarget = rail;
+        NavFlyout.IsOpen = true;
+        Motion.Reveal(FlyoutList, 110);
+        Dispatcher.BeginInvoke(() => FlyoutList.Children.OfType<RadioButton>().OrderByDescending(b => b.IsChecked == true).FirstOrDefault()?.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void MarkCurrent()
+    {
+        var group = _areas.FirstOrDefault(a => a.Key == _currentArea)?.Group;
+        foreach (var g in _groups.Values) g.Rail.IsChecked = g.Group.Key == group;
     }
 
     public void Navigate(string key)
@@ -300,14 +351,22 @@ public partial class MainWindow : Window
             Log.Warn($"Navigation: no page '{key}'");
             return;
         }
+        if (SearchLayer.Visibility == Visibility.Visible) CloseSearch();
         if (_currentPage != null && _currentPage != key && !_inHistory) { _back.Push(_currentPage); _forward.Clear(); }
         _currentPage = key;
         _currentArea = area.Key;
         _lastPage[area.Key] = key;
-        // Collapsed to icons there are no category rows, so their section is marked instead.
-        _nav[area.Parent != null && Shell.GetCompact(Sidebar) ? area.Parent : area.Key].IsChecked = true;
-        if (area.Parent != null) ShowCategories(true, save: false);
+        _nav[area.Key].IsChecked = true;
+        if (_groups.ContainsKey(area.Group))
+        {
+            _lastInGroup[area.Group] = key;
+            Dispatcher.BeginInvoke(() => _nav[area.Key].BringIntoView(), System.Windows.Threading.DispatcherPriority.Background);
+        }
+        // A category opened only because the current page is in it folds again once the page is left.
+        foreach (var g in _groups.Keys) ShowGroup(g, g == area.Group || AppSettings.Current.OpenGroups.Contains(g), save: false);
+        MarkCurrent();
         BuildTabs(area, key);
+        if (key != "dashboard" && area.Key != NavCatalog.Settings) UserLibrary.Current.TouchPage(key);
         Show(key);
     }
 
@@ -323,18 +382,30 @@ public partial class MainWindow : Window
         _inHistory = true;
         try { Navigate(from.Pop()); }
         finally { _inHistory = false; }
+        UpdateHistoryButtons();
+    }
+
+    private void Back_Click(object sender, RoutedEventArgs e) => GoHistory(_back, _forward);
+    private void Forward_Click(object sender, RoutedEventArgs e) => GoHistory(_forward, _back);
+
+    private void UpdateHistoryButtons()
+    {
+        BackButton.IsEnabled = _back.Count > 0;
+        ForwardButton.IsEnabled = _forward.Count > 0;
     }
 
     /// <summary>Pages that only show what they read, so opening them again loses nothing. F5 leaves the others alone.</summary>
-    private static readonly HashSet<string> Refreshable = ["dashboard", "sysinfo", "devices", "features", "storage", "installed", "tasks", "winupdate", "startup", "history", "backups"];
+    private static readonly HashSet<string> Refreshable = ["dashboard", "sysinfo", "devices", "features", "storage", "diskhealth", "installed", "tasks", "winupdate", "startup", "history", "backups"];
 
-    /// <summary>The area's pages as tabs. Hidden for areas with a single page.</summary>
+    /// <summary>Where you are, and the entry's pages as tabs when it has more than one.</summary>
     private void BuildTabs(NavArea area, string current)
     {
+        UpdateHistoryButtons();
+        CrumbGroup.Text = NavCatalog.GroupOf(area)?.Title ?? "";
+        CrumbArea.Text = area.Title;
         Tabs.Children.Clear();
-        TabStrip.Visibility = area.Pages.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        if (area.Pages.Count < 2) return;
-        foreach (var p in area.Pages)
+        TabDivider.Visibility = area.Pages.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (area.Pages.Count > 1) foreach (var p in area.Pages)
         {
             var key = p.Key;
             var tab = new RadioButton { Content = p.TabLabel, Style = (Style)FindResource("AreaTab"), IsChecked = key == current, GroupName = "tabs_" + area.Key, ToolTip = p.Description };
@@ -349,6 +420,31 @@ public partial class MainWindow : Window
             };
             Tabs.Children.Add(tab);
         }
+        FitTopBar();
+        if (Tabs.Children.OfType<RadioButton>().FirstOrDefault(t => t.IsChecked == true) is { } open)
+            Dispatcher.BeginInvoke(() => open.BringIntoView(), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Tabs come first. When they don't fit, the breadcrumb gives way: the category, then the entry's name.</summary>
+    private void FitTopBar()
+    {
+        var infinite = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        CrumbGroupPart.Visibility = CrumbGroup.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Crumb.Visibility = Visibility.Visible;
+        if (TopBar.ActualWidth <= 0 || Tabs.Children.Count == 0) return;
+        Tabs.Measure(infinite);
+        bool Fits() { Crumb.Measure(infinite); return Crumb.DesiredSize.Width + Tabs.DesiredSize.Width + 150 <= TopBar.ActualWidth; }
+        if (Fits()) return;
+        CrumbGroupPart.Visibility = Visibility.Collapsed;
+        if (!Fits()) Crumb.Visibility = TabDivider.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>The wheel moves along the tabs when there are more than fit.</summary>
+    private void Tabs_Wheel(object sender, MouseWheelEventArgs e)
+    {
+        if (TabScroller.ScrollableWidth <= 0) return;
+        TabScroller.ScrollToHorizontalOffset(TabScroller.HorizontalOffset - e.Delta / 2.0);
+        e.Handled = true;
     }
 
     private void SetBadge(string pageKey, string? value)
@@ -356,6 +452,7 @@ public partial class MainWindow : Window
         _badges[pageKey] = value;
         var area = _areas.First(a => a.Pages.Any(p => p.Key == pageKey));
         Shell.SetBadge(_nav[area.Key], value);
+        if (_groups.ContainsKey(area.Group)) UpdateGroup(area.Group);
         if (_currentArea != area.Key) return;
         var i = area.Pages.ToList().FindIndex(p => p.Key == pageKey);
         if (i < Tabs.Children.Count) Shell.SetBadge(Tabs.Children[i], value);
@@ -393,16 +490,13 @@ public partial class MainWindow : Window
     private void SetCollapsed(bool collapsed, bool animate)
     {
         Shell.SetCompact(Sidebar, collapsed);
-        _expander.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        if (_areas.FirstOrDefault(a => a.Key == _currentArea) is { Parent: { } section } current) _nav[collapsed ? section : current.Key].IsChecked = true;
-        Brand.Visibility = SearchField.Visibility = VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        SearchIcon.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
+        NavFlyout.IsOpen = false;
+        NavPanel.Visibility = Brand.Visibility = SearchField.Visibility = VersionText.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        NavRail.Visibility = SearchIcon.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
         CollapseButton.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         CollapseButton.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
-        CollapseButton.Content = collapsed ? "\uE76C" : "\uE76B";
-        CollapseButton.ToolTip = collapsed ? "Expand sidebar" : "Collapse sidebar";
-        NotifyHost.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
-        NotifyHost.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
+        CollapseButton.ToolTip = collapsed ? "Expand the sidebar (Ctrl+B)" : "Collapse the sidebar (Ctrl+B)";
+        System.Windows.Automation.AutomationProperties.SetName(CollapseButton, collapsed ? "Expand the sidebar" : "Collapse the sidebar");
         var width = collapsed ? SidebarNarrow : SidebarWide;
         if (animate && Motion.Enabled)
         {
@@ -496,14 +590,15 @@ public partial class MainWindow : Window
         else if (e.Key == Key.F5 && _currentPage != null && Refreshable.Contains(_currentPage)) Show(_currentPage);
         else if (e.Key == Key.F1) Dialog.Show(this, "Keyboard shortcuts", "", DialogKind.Info, Shortcuts.Select(s => $"{s.Keys}:  {s.Does}"));
         else if (control && e.Key == Key.OemComma) Navigate("settings");
-        else if (control && e.Key is >= Key.D1 and <= Key.D9 && _areas.Where(a => a.Parent == null).ElementAtOrDefault(e.Key - Key.D1) is { } area) Navigate(_lastPage.GetValueOrDefault(area.Key, area.Pages[0].Key));
+        else if (control && e.Key == Key.B) ToggleSidebar();
+        else if (control && e.Key is >= Key.D1 and <= Key.D9 && NavCatalog.Groups.ElementAtOrDefault(e.Key - Key.D1) is { } group) Navigate(_lastInGroup.GetValueOrDefault(group.Key, _areas.First(a => a.Group == group.Key).Pages[0].Key));
         else return;
         e.Handled = true;
     }
 
     public static IReadOnlyList<(string Keys, string Does)> Shortcuts { get; } =
     [
-        ("Ctrl+K", "Search everything"), ("Ctrl+1 to Ctrl+9", "Open a section, in sidebar order"), ("Alt+Left, Alt+Right", "Back and forward (or the mouse's side buttons)"),
+        ("Ctrl+K", "Search everything"), ("Ctrl+1 to Ctrl+6", "Open a category, in sidebar order"), ("Ctrl+B", "Collapse or expand the sidebar"), ("Alt+Left, Alt+Right", "Back and forward (or the mouse's side buttons)"),
         ("F5", "Read the page again, on pages that only show information"), ("Ctrl+Comma", "Settings"), ("F1", "This list"), ("Esc", "Close search or a dialog"),
     ];
 
@@ -532,7 +627,11 @@ public partial class MainWindow : Window
     {
         if (_searchPanel == null)
         {
-            _searchPanel = new SearchPanel();
+            _searchPanel = new SearchPanel
+            {
+                RecentPages = () => UserLibrary.Current.Pages.Where(k => k != _currentPage).Select(k => (Key: k, Page: Describe(k))).Where(p => p.Page != null).Take(5)
+                    .Select(p => new SearchEntry("Recent page", p.Page!.Value.Title, p.Page.Value.Place, SearchSources.Page, p.Key)).ToList(),
+            };
             _searchPanel.Close += CloseSearch;
             _searchPanel.Open += OpenSearchResult;
             SearchHost.Content = _searchPanel;
@@ -548,7 +647,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, a.Parent != null ? $"Tweaks › {a.Title}" : a.Pages.Count > 1 ? a.Title : null, p.Keywords))).ToList();
+            var pages = _areas.SelectMany(a => a.Pages.Select(p => (p.Key, p.Title, p.Description, Place(a), p.Keywords))).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var index = await Task.Run(() => new SearchIndex(SearchSources.Build(pages)));
             Log.Info($"Search: indexed {index.Count} items in {sw.ElapsedMilliseconds} ms");
@@ -560,6 +659,16 @@ public partial class MainWindow : Window
             Log.Error("Search index", ex);
         }
         finally { _searchBuild = null; }
+    }
+
+    /// <summary>"Optimization › Network Optimizer", as search results show it.</summary>
+    private static string? Place(NavArea a) => NavCatalog.GroupOf(a) is { } g ? a.Pages.Count > 1 ? $"{g.Title} › {a.Title}" : g.Title : a.Title;
+
+    /// <summary>A page's title, icon and place, for lists of pages outside the sidebar. Null when the page no longer exists.</summary>
+    public (string Title, string Icon, string Place)? Describe(string key)
+    {
+        var area = _areas.FirstOrDefault(a => a.Pages.Any(p => p.Key == key));
+        return area == null ? null : (area.Pages.First(p => p.Key == key).Title, area.Icon, Place(area) ?? "");
     }
 
     private void CloseSearch()
@@ -576,7 +685,6 @@ public partial class MainWindow : Window
         {
             case SearchSources.Url when id != null: Native.Open(id); break;
             case SearchSources.Page when id != null: Navigate(id); break;
-            case SearchSources.Settings: Navigate("settings"); break;
             case SearchSources.Playbook when id != null: OpenPlaybook(id); break;
             case SearchSources.PlaybookEntry when id != null:
                 Navigate("verify");

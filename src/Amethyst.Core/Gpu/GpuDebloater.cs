@@ -268,6 +268,7 @@ public static class GpuDebloater
             if (!File.Exists(file)) { change.Success = false; change.Message = $"Its uninstaller wasn't found: {file}"; return change; }
             // The vendor's own uninstaller, with its own window when it has no silent mode, so the user sees what it does.
             var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = program.QuietUninstallString != null };
+            ReadOnlySession.Guard("start programs");
             using var p = Process.Start(psi) ?? throw new InvalidOperationException("The uninstaller didn't start.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromMinutes(30));

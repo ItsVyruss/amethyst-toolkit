@@ -1,6 +1,6 @@
 # Adding app modules
 
-An app module is a definition file in `definitions/apps/` with `"group": "app"`. Each one gets its own page under Tweaks › Apps in the sidebar, using the same tweak engine as the Windows tweaks. `brave.json` is the reference.
+An app module is a definition file in `definitions/apps/` with `"group": "app"`. Each one gets its own page under Optimization › Debloat in the sidebar, using the same tweak engine as the Windows tweaks. `brave.json` is the reference.
 
 ## File layout
 

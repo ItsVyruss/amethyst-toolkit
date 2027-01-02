@@ -50,7 +50,7 @@ public sealed class NetDiagnosticsPage : UserControl
             s = await NetUi.SnapshotAsync(refresh);
             wifi = await Task.Run(WifiReader.Read);
         }
-        catch (Exception ex) { _overview.Children.Clear(); _overview.Children.Add(NetUi.Error("Could not read the network adapters", ex)); return; }
+        catch (Exception ex) { _overview.Children.Clear(); _overview.Children.Add(NetUi.Error("The network adapters couldn't be read.", ex, () => LoadAsync(true))); return; }
         _overview.Children.Clear();
         foreach (var w in s.Warnings) _overview.Children.Add(Layout.Notice(w, Tone.Warn));
         if (s.Adapters.Count == 0) { _overview.Children.Add(Layout.Empty("No physical network adapter was found. Check Device Manager; Reset and Recovery has steps for a missing adapter.", "\uE839")); return; }

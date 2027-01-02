@@ -1,6 +1,7 @@
 // Renders Amethyst's pages to PNG for design review and layout checks.
 //   UiSnap <outDir> [WxH] [page,page,...]     "page*" also opens that page's first row
-//   Also "search:words", "item:id", "tag:Tag", "path:category/subcategory", "filters:page" and "narrow:page" (collapsed sidebar).
+//   Also "search:words", "item:id", "tag:Tag", "path:category/subcategory", "filters:page" "narrow:page" (collapsed sidebar),
+//   "flyout:Category" (that sidebar's menu) and "groups:open" or "groups:closed" (every category unfolded or folded).
 // The window sits off-screen, never takes focus and isn't in the taskbar. Pages only read this PC; nothing is applied.
 // Settings, backups and history go to a throwaway data folder, and the launch-time network checks are off.
 using System.IO;
@@ -31,6 +32,7 @@ internal static class Program
 
         var data = Path.Combine(Path.GetTempPath(), "amethyst-uisnap-" + Environment.ProcessId);
         AppPaths.OverrideDataRoot(data);
+        ReadOnlySession.Begin(); // from here on nothing in this process can change Windows or start a program
         AppSettings.Current.CheckForUpdatesOnLaunch = false;
         AppSettings.Current.CheckPlaybookUpdatesOnLaunch = false;
 
@@ -75,11 +77,14 @@ internal static class Program
                         case "scanning": w.Navigate(special[1]); Pump(1500); _ = ScanRunner.StartAsync(); Pump(150); break;
                         case "entry": w.Navigate("verify"); Pump(4000); Descendants(w).OfType<Amethyst.App.Pages.VerifyPage>().FirstOrDefault()?.ShowEntry(special[1].Replace('+', ' ') is var e && e.Contains(':') ? e : "t:" + e); break;
                         case "narrow": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); w.Navigate(special[1]); break;
+                        // The collapsed sidebar's menu for one category, as an image of its own: a popup isn't part of the window.
+                        case "flyout": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); Pump(300); foreach (var b in Descendants((DependencyObject)w.FindName("NavRail")).OfType<System.Windows.Controls.RadioButton>().Where(b => (string)b.Content == special[1])) b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); break;
+                        case "groups": w.SidebarGroups(special[1] == "open"); w.Navigate("dashboard"); break;
                         default: w.Navigate(key); break;
                     } });
                     Pump(key.StartsWith("scanning") ? 60 : key is "gpudebloat" or "nvidia" or "verify" || key.StartsWith("net") || key.StartsWith("entry") ? 4000 : key == "monitor" ? 9000 : 1800);
                     if (arg.EndsWith('*')) { OpenFirstRow(w); Pump(500); }
-                    Save((FrameworkElement)w.Content, Path.Combine(outDir, string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_')) + ".png"));
+                    Save(key.StartsWith("flyout:") ? (FrameworkElement)((System.Windows.Controls.Primitives.Popup)w.FindName("NavFlyout")).Child : (FrameworkElement)w.Content, Path.Combine(outDir, string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_')) + ".png"));
                     Console.WriteLine("ok   " + key);
                 }
                 catch (Exception ex) { failed++; Console.WriteLine($"FAIL {key}: {ex.Message}"); }
@@ -127,6 +132,7 @@ internal static class Program
         foreach (var id in new[] { "gaming.mouse-acceleration", "gaming.sticky-keys", "tool:net-latency" }) l.SetInCollection(c.Id, id, true);
         l.Touch("privacy.recall");
         l.AddSearch("ping");
+        foreach (var page in new[] { "netdns", "services", "cat-gaming" }) l.TouchPage(page);
         ServiceBackups.AddIfMissing("MapsBroker", new ServiceBackup { Captured = DateTime.Now, Start = ServiceStart.AutomaticDelayed, DisplayName = "Downloaded Maps Manager", AppVersion = AppInfo.Version, WindowsBuild = WindowsVersion.Build });
         var folder = AppPaths.Sub("snapshots");
         for (var i = 0; i < 2; i++)

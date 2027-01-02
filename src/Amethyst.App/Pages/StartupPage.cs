@@ -26,7 +26,7 @@ public sealed class StartupPage : UserControl
     {
         List<StartupEntry> entries;
         try { entries = await Task.Run(StartupManager.List); }
-        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(new TextBlock { Text = ex.Message, Foreground = Brushes2.Bad }); return; }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(Components.Failed("The startup entries couldn't be read.", ex, LoadAsync)); return; }
         _body.Children.Clear();
         var list = new StackPanel();
         entries = entries.OrderByDescending(e => e.Enabled).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -57,17 +57,10 @@ public sealed class StartupPage : UserControl
     private Border Row(StartupEntry e, bool last)
     {
         var (file, publisher, about) = Program(e.Command);
-        var text = new StackPanel();
-        text.Children.Add(new TextBlock { Text = e.Name, Foreground = e.Enabled ? Brushes2.Get("Text.Strong") : Brushes2.Get("Text.Soft"), TextTrimming = TextTrimming.CharacterEllipsis });
-        text.Children.Add(new TextBlock
-        {
-            Text = file == null && !e.Command.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? "Its program wasn't found. It may have been uninstalled." : publisher.Length > 0 ? publisher : "Publisher not stated in the file",
-            Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
-        });
+        var text = Components.TwoLines(e.Name, file == null && !e.Command.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? "Its program wasn't found. It may have been uninstalled." : publisher.Length > 0 ? publisher : "Publisher not stated in the file", dim: !e.Enabled);
         var side = new StackPanel { Orientation = Orientation.Horizontal };
         side.Children.Add(new TextBlock { Text = e.Enabled ? "Starts at sign-in" : "Turned off", Width = 110, FontSize = 12.5, Foreground = e.Enabled ? Brushes2.Get("Text") : Brushes2.Muted, VerticalAlignment = VerticalAlignment.Center });
-        var sw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = e.Enabled, VerticalAlignment = VerticalAlignment.Center, ToolTip = "On: starts when you sign in. Off: doesn't start; nothing is deleted." };
-        System.Windows.Automation.AutomationProperties.SetName(sw, e.Name);
+        var sw = Components.Switch(e.Name, e.Enabled, "On: starts when you sign in. Off: doesn't start; nothing is deleted.");
         sw.Click += async (_, _) =>
         {
             var enable = sw.IsChecked == true;
@@ -78,7 +71,8 @@ public sealed class StartupPage : UserControl
                 Args = { ["approvedKey"] = e.ApprovedKey, ["approvedValue"] = e.ApprovedValue, ["enabled"] = enable ? "true" : "false" },
             };
             var result = await Jobs.RunAsync(_main, job, e.RequiresAdmin, wantsRestorePoint: false);
-            if (result != null && !result.AllSucceeded) Jobs.ShowResults(_main, job.Title, result);
+            if (result is { AllSucceeded: true }) _main.Toast($"{e.Name} {(enable ? "starts at sign-in again" : "no longer starts at sign-in")}.");
+            else if (result != null) Jobs.ShowResults(_main, job.Title, result);
             _ = LoadAsync();
         };
         side.Children.Add(sw);

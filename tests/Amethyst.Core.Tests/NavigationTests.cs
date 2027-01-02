@@ -14,15 +14,34 @@ public class NavigationTests
         // Related links are matched to a page by its title, and search shows titles, so two pages can't share one.
         Assert.Equal(Pages.Count, Pages.Select(p => p.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var areas = NavCatalog.AllAreas.ToList();
-        Assert.Equal(["Dashboard", "PC Checker", "Master Profile", "Tweaks", "Playbooks", "Profiles", "Graphics", "BIOS", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
-        // Each caption is written once, above sections that sit together.
-        var groups = NavCatalog.Primary.Select(a => a.Group).Where(g => g.Length > 0).ToList();
-        Assert.Equal(["Optimize", "Hardware", "Tools", "Manage"], groups.Where((g, i) => i == 0 || groups[i - 1] != g));
-        Assert.Equal(Library.Taxonomy.Categories.Select(c => c.Path), areas.Where(a => a.Parent == NavCatalog.Tweaks).Select(a => a.Key));
         Assert.Equal(areas.Count, areas.Select(a => a.Key).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Title).Distinct().Count());
         Assert.Equal(areas.Count, areas.Select(a => a.Icon).Distinct().Count());
     }
+
+    [Fact]
+    public void Every_entry_sits_in_one_category_and_only_settings_stands_alone()
+    {
+        Assert.Equal(["Home", "Optimization", "Hardware", "Gaming", "Performance", "Management"], NavCatalog.Groups.Select(g => g.Title));
+        Assert.Equal(NavCatalog.Groups.Count, NavCatalog.Groups.Select(g => g.Icon).Distinct().Count());
+        // Listed category by category, so the sidebar reads in the order of the catalog.
+        var groups = NavCatalog.Areas.Select(a => a.Group).ToList();
+        Assert.Equal(NavCatalog.Groups.Select(g => g.Key), groups.Where((g, i) => i == 0 || groups[i - 1] != g));
+        Assert.All(NavCatalog.Areas, a => Assert.NotNull(NavCatalog.GroupOf(a)));
+        Assert.Null(NavCatalog.GroupOf(NavCatalog.Footer));
+        Assert.Equal(["General", "Appearance", "Updates", "Advanced", "About"], NavCatalog.Footer.Pages.Select(p => p.TabLabel));
+    }
+
+    [Fact]
+    public void Every_tweak_category_has_exactly_one_page()
+    {
+        foreach (var c in Library.Taxonomy.Categories)
+            Assert.Single(Pages, p => p.Key == NavCatalog.CategoryPage(c.Path));
+        Assert.Equal(Library.Taxonomy.Categories.Count, Pages.Count(p => p.Key.StartsWith("cat-")));
+    }
+
+    [Fact]
+    public void Categories_open_at_first_start_exist() => Assert.All(new AppSettings().OpenGroups, k => Assert.Contains(NavCatalog.Groups, g => g.Key == k));
 
     [Fact]
     public void Every_page_and_area_is_described_and_the_sidebar_stays_short()
@@ -39,9 +58,9 @@ public class NavigationTests
             Assert.True(a.Description.Length > 10, a.Key);
             Assert.Equal(a.Pages.Count, a.Pages.Select(p => p.TabLabel).Distinct().Count());
         });
-        Assert.InRange(NavCatalog.Primary.Count(), 8, 12);
+        Assert.All(NavCatalog.Groups, g => Assert.InRange(NavCatalog.Areas.Count(a => a.Group == g.Key), 2, 12));
         // Whatever a check sends you to has to exist.
-        Assert.All("power master storage gpudebloat nvidia nettcp netdns netethernet services startup features installed bios checker verify".Split(' '), k => Assert.NotNull(NavCatalog.Find(k)));
+        Assert.All("power master storage diskhealth gpudebloat nvidia nettcp netdns netethernet services startup features installed bios checker verify".Split(' '), k => Assert.NotNull(NavCatalog.Find(k)));
     }
 
     [Fact]
@@ -84,7 +103,7 @@ public class NavigationTests
     public void Playbooks_are_separate_from_the_tweaks()
     {
         var area = NavCatalog.AreaOf("playbooks")!;
-        Assert.Null(area.Parent);
+        Assert.Single(area.Pages);
         Assert.Equal("Playbooks", area.Title);
         Assert.DoesNotContain(Library.ToolCatalog.All, t => t.Target == "playbooks");
         Assert.DoesNotContain(Library.Taxonomy.Categories.SelectMany(c => c.SelfAndDescendants()), n => n.Title.Contains("playbook", StringComparison.OrdinalIgnoreCase));

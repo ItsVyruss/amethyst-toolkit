@@ -135,6 +135,7 @@ public static class AppUpdater
     /// </summary>
     public static void Install(AppUpdate update, string verifiedPackage)
     {
+        ReadOnlySession.Guard("install updates");
         if (update.IsInstaller)
         {
             using var setup = Process.Start(new ProcessStartInfo(verifiedPackage, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
@@ -226,6 +227,7 @@ public static class AppUpdater
         {
             try
             {
+                ReadOnlySession.Guard("start programs");
                 Process.Start(new ProcessStartInfo(Path.Combine(target, "AmethystToolkit.exe")) { UseShellExecute = true, WorkingDirectory = target })?.Dispose();
             }
             catch (Exception ex)

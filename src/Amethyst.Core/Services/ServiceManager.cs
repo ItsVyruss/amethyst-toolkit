@@ -128,6 +128,7 @@ public static class ServiceManager
 
     private static TweakResult Write(ServiceInfo s, ServiceStart start)
     {
+        ReadOnlySession.Guard("change services");
         using (var scm = Open(OpenSCManagerW(null, null, ScManagerConnect)))
         using (var h = Open(OpenServiceW(scm, s.Name, ServiceChangeConfig | ServiceQueryConfig)))
         {

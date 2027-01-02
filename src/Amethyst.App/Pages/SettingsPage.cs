@@ -6,85 +6,112 @@ using Amethyst.Core.Updates;
 
 namespace Amethyst.App.Pages;
 
-/// <summary>App preferences: launch checks, restore points and the data folder. Each switch saves immediately.</summary>
+/// <summary>How Amethyst starts, checks for updates and behaves around games and risky changes. Each choice saves immediately.</summary>
 public sealed class SettingsPage : UserControl
 {
     public SettingsPage(MainWindow main)
     {
-        var (root, body, _) = Layout.Page("Settings", "Changes save as soon as you make them.");
+        var (root, body, actions) = Layout.Page("General", "Changes save as soon as you make them.");
         Content = root;
+        actions.Children.Add(ResetButton(main, "General", "settings", (s, d) =>
+        {
+            s.StartPage = d.StartPage;
+            s.CheckForUpdatesOnLaunch = d.CheckForUpdatesOnLaunch;
+            s.CheckPlaybookUpdatesOnLaunch = d.CheckPlaybookUpdatesOnLaunch;
+            s.GamingMode = d.GamingMode;
+            s.CreateRestorePoints = d.CreateRestorePoints;
+        }));
         var s = AppSettings.Current;
 
-        body.Children.Add(Layout.Section("General", 0));
-        var general = new StackPanel();
-        general.Children.Add(ChoiceRow("Open Amethyst on", "The page shown when the app starts.", s.StartPage,
-            [("dashboard", "Dashboard"), ("checker", "PC Checker"), ("optimization", "Tweaks overview"), ("pending", "Pending changes"), ("library", "Favorites and collections"), ("monitor", "Resource Monitor")], v => s.StartPage = v));
-        general.Children.Add(SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background. Amethyst never starts with Windows.",
+        body.Children.Add(Layout.Section("Starting Amethyst", 0));
+        var start = new StackPanel();
+        start.Children.Add(Components.ChoiceRow("Open Amethyst on", "The page shown when the app starts.", s.StartPage,
+            [("dashboard", "Dashboard"), ("checker", "PC Checker"), ("optimization", "Windows Optimizer"), ("pending", "Pending changes"), ("library", "Favorites and collections"), ("monitor", "Resource Monitor")], v => s.StartPage = v));
+        start.Children.Add(Components.SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background. Amethyst never starts with Windows.",
             s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
-        general.Children.Add(SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",
+        start.Children.Add(Components.SwitchRow("Check imported playbooks for updates when the app opens", "Uses each playbook's own GitHub source. Updates are only downloaded when you choose to.",
             s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
-        body.Children.Add(Layout.Panel(general));
-
-        body.Children.Add(Layout.Section("Appearance and notifications"));
-        var look = new StackPanel();
-        look.Children.Add(ChoiceRow("Theme", "Black uses pure black surfaces, for OLED screens. Takes effect the next time Amethyst starts.", s.Theme, [("amethyst", "Amethyst"), ("black", "Black")], v => s.Theme = v));
-        look.Children.Add(SwitchRow("Animations", "Amethyst's own short transitions. Turning off animation effects in Windows also turns these off.", s.Animations, v => s.Animations = v));
-        look.Children.Add(SwitchRow("Show a dot on the bell", "When an update is available or a playbook is waiting for a restart. Amethyst doesn't send Windows notifications.", s.ShowNotificationDot,
-            v => { s.ShowNotificationDot = v; main.RefreshNotifications(); }, last: true));
-        body.Children.Add(Layout.Panel(look));
-
-        body.Children.Add(Layout.Section("Keyboard shortcuts"));
-        body.Children.Add(Layout.Facts(MainWindow.Shortcuts.Select(k => (k.Keys, k.Does)), 150));
-
-        body.Children.Add(Layout.Section("Administrator"));
-        var admin = Layout.Button("Restart as administrator", "Secondary", (_, _) => RestartElevated(main));
-        admin.IsEnabled = !Admin.IsElevated;
-        body.Children.Add(Layout.Panel(ActionRow(Admin.IsElevated ? "Running as administrator" : "Running as a standard user",
-            Admin.IsElevated ? "Changes don't ask for permission again until you close Amethyst. Start it normally to go back." : "Windows asks for permission each time a change needs it, which is the safer way to work. Restarting as administrator asks once instead.", admin)));
+        body.Children.Add(Layout.Panel(start));
 
         body.Children.Add(Layout.Section("Gaming Mode"));
-        var gaming = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
-        var mode = new ComboBox { Width = 230, VerticalAlignment = VerticalAlignment.Center };
-        System.Windows.Automation.AutomationProperties.SetName(mode, "Gaming Mode");
-        foreach (var (key, label) in new[] { ("auto", "While a full-screen game runs"), ("on", "Always"), ("off", "Off") })
-            mode.Items.Add(new ComboBoxItem { Content = label, Tag = key, IsSelected = s.GamingMode == key });
-        mode.SelectionChanged += (_, _) => { if (mode.SelectedItem is ComboBoxItem { Tag: string key }) { s.GamingMode = key; s.Save(); } };
-        DockPanel.SetDock(mode, Dock.Right);
-        gaming.Children.Add(mode);
-        var about = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
-        about.Children.Add(new TextBlock { Text = "Keep Amethyst out of the way", Foreground = Brushes2.Get("Text.Strong") });
-        about.Children.Add(new TextBlock
-        {
-            Text = "Puts off update checks until you come back to Amethyst, and doesn't install updates. Windows itself reports whether something is full screen; Amethyst never looks at, changes or attaches to a game, and doesn't claim to make games faster. \"Always\" also turns off Amethyst's animations.",
-            Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left,
-        });
-        gaming.Children.Add(about);
-        body.Children.Add(Layout.Panel(gaming));
+        body.Children.Add(Layout.Panel(Components.ChoiceRow("Keep Amethyst out of the way",
+            "Puts off update checks until you come back to Amethyst, and doesn't install updates. Windows itself reports whether something is full screen; Amethyst never looks at, changes or attaches to a game, and doesn't claim to make games faster. \"Always\" also turns off Amethyst's animations.",
+            s.GamingMode, [("auto", "While a full-screen game runs"), ("on", "Always"), ("off", "Off")], v => s.GamingMode = v, last: true)));
 
         body.Children.Add(Layout.Section("Safety"));
-        body.Children.Add(Layout.Panel(SwitchRow("Offer a System Restore point before risky changes",
+        body.Children.Add(Layout.Panel(Components.SwitchRow("Offer a System Restore point before risky changes",
             "Before playbooks, moderate and advanced tweaks and admin-level changes, you're asked whether to create one; you can skip it. Turn this off to never be asked. Amethyst keeps its own backup of every value it changes either way.",
             s.CreateRestorePoints, v => s.CreateRestorePoints = v, last: true)));
+    }
 
-        body.Children.Add(Layout.Section("Logging and data"));
+    /// <summary>Puts one settings page back to its defaults, after asking, and shows it again.</summary>
+    public static Button ResetButton(MainWindow main, string title, string page, Action<AppSettings, AppSettings> reset) =>
+        Layout.Button("Reset to defaults", "Secondary", (_, _) =>
+        {
+            if (!Dialog.Confirm(main, $"Reset the {title} settings?", "The choices on this page go back to their defaults. Other settings, backups and your tweaks stay as they are.", "Reset")) return;
+            reset(AppSettings.Current, new AppSettings());
+            AppSettings.Current.Save();
+            main.RefreshNotifications();
+            main.Navigate(page);
+            main.Toast($"{title} settings are back to their defaults.");
+        }, "Put the choices on this page back to how they came", "\uE7A7");
+}
+
+/// <summary>Theme, motion, the sidebar and the notification dot.</summary>
+public sealed class AppearancePage : UserControl
+{
+    public AppearancePage(MainWindow main)
+    {
+        var (root, body, actions) = Layout.Page("Appearance", "Changes save as soon as you make them.");
+        Content = root;
+        actions.Children.Add(SettingsPage.ResetButton(main, "Appearance", "appearance", (s, d) =>
+        {
+            s.Theme = d.Theme;
+            s.Animations = d.Animations;
+            s.ShowNotificationDot = d.ShowNotificationDot;
+        }));
+        var s = AppSettings.Current;
+        var look = new StackPanel();
+        look.Children.Add(Components.ChoiceRow("Theme", "Black uses pure black surfaces, for OLED screens. Takes effect the next time Amethyst starts.", s.Theme, [("amethyst", "Amethyst"), ("black", "Black")], v => s.Theme = v));
+        look.Children.Add(Components.SwitchRow("Animations", "Amethyst's own short transitions. Turning off animation effects in Windows also turns these off.", s.Animations, v => s.Animations = v));
+        look.Children.Add(Components.SwitchRow("Show a dot on the bell", "When an update is available or a playbook is waiting for a restart. Amethyst doesn't send Windows notifications.", s.ShowNotificationDot,
+            v => { s.ShowNotificationDot = v; main.RefreshNotifications(); }));
+        look.Children.Add(Components.SettingRow("Sidebar", "Collapse it to one icon per category to give pages more room. Ctrl+B does the same from anywhere.",
+            Layout.Button("Collapse or expand", "Secondary", (_, _) => main.ToggleSidebar()), last: true));
+        body.Children.Add(Layout.Panel(look));
+    }
+}
+
+/// <summary>Administrator mode, logging and where the data is kept.</summary>
+public sealed class AdvancedPage : UserControl
+{
+    public AdvancedPage(MainWindow main)
+    {
+        var (root, body, actions) = Layout.Page("Advanced", "Administrator rights, logs and where Amethyst keeps its data.");
+        Content = root;
+        actions.Children.Add(SettingsPage.ResetButton(main, "Advanced", "advanced", (s, d) =>
+        {
+            s.DetailedLog = Log.Detailed = d.DetailedLog;
+            s.LogDays = d.LogDays;
+        }));
+        var s = AppSettings.Current;
+
+        body.Children.Add(Layout.Section("Administrator", 0));
+        var admin = Layout.Button("Restart as administrator", "Secondary", (_, _) => RestartElevated(main));
+        admin.IsEnabled = !Admin.IsElevated;
+        body.Children.Add(Layout.Panel(Components.SettingRow(Admin.IsElevated ? "Running as administrator" : "Running as a standard user",
+            Admin.IsElevated ? "Changes don't ask for permission again until you close Amethyst. Start it normally to go back." : "Windows asks for permission each time a change needs it, which is the safer way to work. Restarting as administrator asks once instead.", admin, last: true)));
+
+        body.Children.Add(Layout.Section("Logging"));
         var logging = new StackPanel();
-        logging.Children.Add(SwitchRow("Detailed log", "Also write routine steps, not only warnings and errors. Helpful when reporting a problem; logs stay on this PC.", s.DetailedLog, v => { s.DetailedLog = v; Log.Detailed = v; }));
-        logging.Children.Add(ChoiceRow("Keep log files", "Older ones are deleted when Amethyst starts. Backups and history are never deleted.", s.LogDays.ToString(), [("0", "Always"), ("90", "90 days"), ("30", "30 days"), ("7", "7 days")], v => s.LogDays = int.Parse(v), last: true));
+        logging.Children.Add(Components.SwitchRow("Detailed log", "Also write routine steps, not only warnings and errors. Helpful when reporting a problem; logs stay on this PC.", s.DetailedLog, v => { s.DetailedLog = v; Log.Detailed = v; }));
+        logging.Children.Add(Components.ChoiceRow("Keep log files", "Older ones are deleted when Amethyst starts. Backups and history are never deleted.", s.LogDays.ToString(), [("0", "Always"), ("90", "90 days"), ("30", "30 days"), ("7", "7 days")], v => s.LogDays = int.Parse(v)));
+        logging.Children.Add(Components.SettingRow("Log files", "What Amethyst did and any error it met.", Layout.Button("Open logs", "Secondary", (_, _) => Native.OpenFolder(App.LogFolder), icon: "\uE838"), last: true));
         body.Children.Add(Layout.Panel(logging));
-        var data = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(buttons, Dock.Right);
-        buttons.Children.Add(Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot), icon: "\uE838"));
-        buttons.Children.Add(Layout.Button("Open logs", "Secondary", (_, _) => Native.OpenFolder(App.LogFolder), icon: "\uE9F9"));
-        data.Children.Add(buttons);
-        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
-        text.Children.Add(new TextBlock { Text = "Settings, backups, imported profiles and logs", Foreground = Brushes2.Get("Text.Strong") });
-        text.Children.Add(new TextBlock { Text = AppPaths.DataRoot, Style = (Style)FindResource("Mono"), Foreground = Brushes2.Muted, Margin = new Thickness(0, 4, 0, 0) });
-        text.Children.Add(Layout.Muted("Updates never touch this folder.", 12));
-        data.Children.Add(text);
-        var folder = Layout.Panel(data);
-        folder.Margin = new Thickness(0, 12, 0, 0);
-        body.Children.Add(folder);
+
+        body.Children.Add(Layout.Section("Data"));
+        body.Children.Add(Layout.Panel(Components.SettingRow("Settings, backups and imported profiles", AppPaths.DataRoot + "\nUpdates never touch this folder.",
+            Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot), icon: "\uE838"), last: true)));
     }
 
     private static void RestartElevated(MainWindow main)
@@ -93,51 +120,6 @@ public sealed class SettingsPage : UserControl
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return; } // the prompt was declined: keep this one open
         catch (Exception ex) { Dialog.Show(main, "Amethyst couldn't restart", ex.Message, DialogKind.Error); return; }
         Application.Current.Shutdown();
-    }
-
-    /// <summary>A label and explanation with a control on the right.</summary>
-    private static DockPanel ActionRow(string label, string help, FrameworkElement control)
-    {
-        var row = new DockPanel { Margin = new Thickness(16, 14, 16, 14) };
-        control.VerticalAlignment = VerticalAlignment.Center;
-        DockPanel.SetDock(control, Dock.Right);
-        row.Children.Add(control);
-        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Get("Text.Strong") });
-        text.Children.Add(new TextBlock { Text = help, Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left });
-        row.Children.Add(text);
-        return row;
-    }
-
-    private static Border ChoiceRow(string label, string help, string value, (string Key, string Label)[] options, Action<string> set, bool last = false)
-    {
-        var box = new ComboBox { Width = 230 };
-        System.Windows.Automation.AutomationProperties.SetName(box, label);
-        foreach (var (key, text) in options) box.Items.Add(new ComboBoxItem { Content = text, Tag = key, IsSelected = key == value });
-        if (box.SelectedIndex < 0) box.SelectedIndex = 0;
-        box.SelectionChanged += (_, _) => { if (box.SelectedItem is ComboBoxItem { Tag: string key }) { set(key); AppSettings.Current.Save(); } };
-        return Layout.Line(ActionRow(label, help, box), last);
-    }
-
-    /// <summary>A preference row: label and explanation on the left, a switch on the right. The whole row toggles it.</summary>
-    public static Border SwitchRow(string label, string help, bool value, Action<bool> set, bool last = false)
-    {
-        var g = new Grid { Margin = new Thickness(16, 14, 16, 14) };
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
-        text.Children.Add(new TextBlock { Text = label, Foreground = Brushes2.Get("Text.Strong") });
-        text.Children.Add(new TextBlock { Text = help, Foreground = Brushes2.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left });
-        g.Children.Add(text);
-        var sw = new CheckBox { Style = (Style)Application.Current.Resources["Switch"], IsChecked = value, VerticalAlignment = VerticalAlignment.Center, ToolTip = value ? "On" : "Off" };
-        System.Windows.Automation.AutomationProperties.SetName(sw, label);
-        sw.Click += (_, _) => { set(sw.IsChecked == true); sw.ToolTip = sw.IsChecked == true ? "On" : "Off"; AppSettings.Current.Save(); };
-        Grid.SetColumn(sw, 1);
-        g.Children.Add(sw);
-        var row = new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, last ? 0 : 1), Background = Brushes2.Get("Bg.Surface"), Child = g, Cursor = System.Windows.Input.Cursors.Hand };
-        // Clicking the text flips the switch too: a bigger target than the 44 px switch alone.
-        text.MouseLeftButtonUp += (_, _) => { sw.IsChecked = sw.IsChecked != true; set(sw.IsChecked == true); sw.ToolTip = sw.IsChecked == true ? "On" : "Off"; AppSettings.Current.Save(); };
-        return row;
     }
 }
 
@@ -160,9 +142,9 @@ public sealed class UpdatesPage : UserControl
         body.Children.Add(Layout.Section("Automatic checks"));
         var s = AppSettings.Current;
         var launch = new StackPanel();
-        launch.Children.Add(SettingsPage.SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
+        launch.Children.Add(Components.SwitchRow("Check for Amethyst Toolkit updates when the app opens", "One request to GitHub at launch. Nothing runs in the background.",
             s.CheckForUpdatesOnLaunch, v => s.CheckForUpdatesOnLaunch = v));
-        launch.Children.Add(SettingsPage.SwitchRow("Check imported playbooks for updates when the app opens", "Playbook updates are shown on the Playbooks page and in notifications.",
+        launch.Children.Add(Components.SwitchRow("Check imported playbooks for updates when the app opens", "Playbook updates are shown on the Playbooks page and in notifications.",
             s.CheckPlaybookUpdatesOnLaunch, v => s.CheckPlaybookUpdatesOnLaunch = v, last: true));
         body.Children.Add(Layout.Panel(launch));
         var verify = Layout.Muted("Updates come only from GitHub Releases and are checked against the release's SHA-256 checksums (and its signature, when one is published) before anything runs.", 12);
@@ -220,7 +202,7 @@ public sealed class UpdatesPage : UserControl
 
         if (update != null && !string.IsNullOrWhiteSpace(update.Notes))
         {
-            _updateBox.Children.Add(new TextBlock { Text = "WHAT'S NEW", Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(34, 18, 0, 6) });
+            _updateBox.Children.Add(new TextBlock { Text = "What's new", Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(34, 18, 0, 6) });
             _updateBox.Children.Add(new Border
             {
                 Background = Brushes2.Get("Bg.Input"), BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(34, 0, 0, 0),
@@ -313,6 +295,9 @@ public sealed class AboutPage : UserControl
         safety.Children.Add(Layout.Row("Results", "Checked after each change. Partial results and failures are reported as such, never as success."));
         safety.Children.Add(Layout.Row("Never touched", "Windows Defender, the Firewall and security updates. Windows Update is never blocked.", last: true));
         body.Children.Add(Layout.Panel(safety));
+
+        body.Children.Add(Layout.Section("Keyboard shortcuts"));
+        body.Children.Add(Layout.Facts(MainWindow.Shortcuts.Select(k => (k.Keys, k.Does)), 150));
 
         var notices = new Button { Content = "Third-party notices", Style = (Style)FindResource("Link"), Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
         notices.Click += (_, _) => Dialog.Show(main, "Third-party software",

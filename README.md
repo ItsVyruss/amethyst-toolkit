@@ -11,7 +11,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards. Auto-check compares your settings with a short list of documented values.
-- **Playbooks (.apbx)**: a section of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
+- **Playbooks (.apbx)**: a page of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
 - **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
 - **Monitoring**: live processor, GPU, memory, disk and network use, and what is running. Read only while the page is open.
@@ -19,7 +19,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **PC overview**: hardware and Windows details with text or JSON export, storage use and disk health, installed apps, scheduled tasks, and Windows Update history with its errors explained. All read-only.
 - **Self-updating** from this repository's GitHub Releases. Every download is checked against SHA-256 checksums (and a signature, when one is published) before anything runs.
 
-Ctrl+K searches every page, tweak, tool, profile and setting, by what it does ("ping", "game fps") or by its technical name. Small typos are corrected. F1 lists the other keyboard shortcuts.
+Ctrl+K searches every page, tweak, tool, profile and setting, by what it does ("ping", "game fps") or by its technical name. Small typos are corrected. Ctrl+1 to Ctrl+6 open the sidebar's categories, Ctrl+B collapses it, and F1 lists the other keyboard shortcuts.
 
 ## Safety
 

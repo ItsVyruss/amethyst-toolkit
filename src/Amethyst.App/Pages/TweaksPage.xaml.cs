@@ -114,7 +114,7 @@ public partial class TweaksPage : UserControl
         {
             RailColumn.Width = new GridLength(0);
             RailScroller.Visibility = Visibility.Collapsed;
-            ListArea.Margin = new Thickness(28, 0, 28, 20);
+            ListArea.Margin = new Thickness(24, 0, 24, 20);
         }
         // In a small window the list needs the room more than the rail does.
         if (spec.Rail.Count > 0) SizeChanged += (_, e) => { if (e.WidthChanged) RailColumn.Width = new GridLength(e.NewSize.Width < 840 ? 200 : 238); };

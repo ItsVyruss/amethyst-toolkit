@@ -37,7 +37,7 @@ public sealed class InstalledAppsPage : UserControl
     private async Task LoadAsync()
     {
         try { _apps = await Task.Run(InstalledApps.List); }
-        catch (Exception ex) { Log.Error("Installed apps", ex); _list.Content = Layout.Notice("The programs couldn't be read. " + ex.Message, Tone.Bad); return; }
+        catch (Exception ex) { Log.Error("Installed apps", ex); _list.Content = Components.Failed("The programs couldn't be read.", ex, LoadAsync); return; }
         Render();
     }
 
@@ -52,9 +52,7 @@ public sealed class InstalledAppsPage : UserControl
         for (var i = 0; i < shown.Count; i++)
         {
             var a = shown[i];
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = a.Name, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = a.Name });
-            text.Children.Add(new TextBlock { Text = a.Publisher.Length > 0 ? a.Publisher : "Publisher not stated", Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+            var text = Components.TwoLines(a.Name, a.Publisher.Length > 0 ? a.Publisher : "Publisher not stated");
             var side = new TextBlock { Text = _sort == "date" ? a.Installed?.ToString("d") ?? "No date" : a.Bytes is { } b ? Maintenance.FormatBytes(b) : "Size not stated", FontSize = 12.5, Foreground = Brushes2.Get("Text.Soft") };
             rows.Children.Add(Layout.Expandable(text, side, () => Layout.Detail(
             [
@@ -100,7 +98,7 @@ public sealed class ScheduledTasksPage : UserControl
     private async Task LoadAsync()
     {
         try { _tasks = await Task.Run(ScheduledTasks.List); }
-        catch (Exception ex) { Log.Error("Scheduled tasks", ex); _list.Content = Layout.Notice("The tasks couldn't be read. " + ex.Message, Tone.Bad); return; }
+        catch (Exception ex) { Log.Error("Scheduled tasks", ex); _list.Content = Components.Failed("The tasks couldn't be read.", ex, LoadAsync); return; }
         _filter = "other";
         _filterHost.Children.Clear();
         _filterHost.Children.Add(Layout.Filters(
@@ -124,9 +122,7 @@ public sealed class ScheduledTasksPage : UserControl
         for (var i = 0; i < shown.Count; i++)
         {
             var t = shown[i];
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = t.Name, Foreground = Brushes2.Get(t.Enabled ? "Text.Strong" : "Text.Soft"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = t.Name });
-            text.Children.Add(new TextBlock { Text = t.Triggers, Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) });
+            var text = Components.TwoLines(t.Name, t.Triggers, dim: !t.Enabled);
             var state = new TextBlock { Text = !t.Enabled ? "Turned off" : t.Running ? "Running" : "On", FontSize = 12.5, Foreground = t.Running ? Brushes2.Accent : t.Enabled ? Brushes2.Get("Text.Soft") : Brushes2.Muted };
             rows.Children.Add(Layout.Expandable(text, state, () => Layout.Detail(
             [
@@ -173,7 +169,7 @@ public sealed class UpdateStatusPage : UserControl
         {
             Log.Error("Windows Update status", ex);
             _body.Children.Clear();
-            _body.Children.Add(Layout.Notice("Windows Update's records couldn't be read; its service may be turned off. " + ex.Message, Tone.Warn));
+            _body.Children.Add(Components.Failed("Windows Update's records couldn't be read; its service may be turned off.", ex, LoadAsync));
             return;
         }
         _body.Children.Clear();
@@ -203,9 +199,7 @@ public sealed class UpdateStatusPage : UserControl
         {
             var e = events[i];
             var (word, tone) = e.Outcome switch { UpdateOutcome.Installed => ("Installed", Tone.Ok), UpdateOutcome.InstalledWithErrors => ("Installed with errors", Tone.Warn), UpdateOutcome.Failed => ("Failed", Tone.Bad), _ => ("Not finished", Tone.Neutral) };
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = e.Title, Foreground = Brushes2.Get("Text"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = e.Title });
-            text.Children.Add(new TextBlock { Text = e.Date.ToString("g"), Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) });
+            var text = Components.TwoLines(e.Title, e.Date.ToString("g"));
             rows.Children.Add(Layout.Expandable(text, Layout.Pill(word, tone), () => Layout.Detail(
                 [("Update", e.Title), ("When", e.Date.ToString("f")), ("What went wrong", e.Outcome is UpdateOutcome.Failed or UpdateOutcome.InstalledWithErrors ? UpdateStatus.Explain(e.Error) : "")]), e.Title, i == events.Count - 1));
         }
