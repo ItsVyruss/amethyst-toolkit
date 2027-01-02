@@ -9,158 +9,199 @@ public sealed record NavPage(string Key, string Title, string Description, strin
     public string TabLabel => Tab ?? Title;
 }
 
+/// <summary>A sidebar category: a labelled group of entries that can be folded away. Collapsed to icons, the sidebar shows one icon per category.</summary>
+public sealed record NavGroup(string Key, string Title, string Icon);
+
 /// <summary>One sidebar entry. Its pages are shown as tabs; the first one opens by default.</summary>
-/// <param name="Parent">The area it is nested under in the sidebar, or null for a primary section.</param>
-/// <param name="Group">The caption the sidebar shows above the first section that has it; empty for none.</param>
-public sealed record NavArea(string Key, string Title, string Icon, string Description, IReadOnlyList<NavPage> Pages, string? Parent = null, string Group = "");
+/// <param name="Group">The key of the category it is listed under.</param>
+public sealed record NavArea(string Key, string Title, string Icon, string Description, IReadOnlyList<NavPage> Pages, string Group);
 
 /// <summary>
-/// The app's information architecture: the primary sections under a few captions, the tweak categories nested under Tweaks, the pages in
-/// each, and the pages in other areas that a page links to. The categories themselves come from
-/// <see cref="Library.Taxonomy"/>. The window builds the sidebar and tabs from this, binding each
-/// key to a page; app modules (one per definition file in the "app" group) are appended to the <see cref="Apps"/>
-/// area at run time. Kept in Core, without UI types, so its consistency is unit-tested.
+/// The app's information architecture: the sidebar's categories, the entries in each, the pages behind an entry, and the
+/// pages in other entries that a page links to. Every feature has exactly one place. Tweak categories come from
+/// <see cref="Library.Taxonomy"/> and sit next to the pages for the same subject. The window builds the sidebar and tabs
+/// from this, binding each key to a page; app modules (one per definition file in the "app" group) are put in front of the
+/// <see cref="Apps"/> entry's pages at run time. Kept in Core, without UI types, so its consistency is unit-tested.
 /// </summary>
 public static class NavCatalog
 {
     public const string Tweaks = "tweaks", Playbooks = "playbooks", Network = "network", Apps = "apps", Settings = "app";
 
+    private const string Home = "home", Optimization = "optimization", HardwareGroup = "hardware", Gaming = "gaming", Performance = "performance", Management = "management";
+
+    /// <summary>The sidebar's categories, top to bottom. Settings is pinned to the bottom and stands alone.</summary>
+    public static IReadOnlyList<NavGroup> Groups { get; } =
+    [
+        new(Home, "Home", "\uE80F"),
+        new(Optimization, "Optimization", "\uE9E9"),
+        new(HardwareGroup, "Hardware", "\uE950"),
+        new(Gaming, "Gaming", "\uE7FC"),
+        new(Performance, "Performance", "\uE9D2"),
+        new(Management, "Management", "\uE81C"),
+    ];
+
     /// <summary>The page that lists a category's tweaks and tools.</summary>
     public static string CategoryPage(string category) => "cat-" + category;
 
-    /// <summary>
-    /// A tweak category as a sidebar area: its list first, then the pages for work a switch can't express. Title,
-    /// icon and description come from the taxonomy, so they are written once.
-    /// </summary>
-    private static NavArea Category(string key, params NavPage[] pages)
+    /// <summary>A tweak category's list as a page. Its description and search words come from the taxonomy, so they are written once.</summary>
+    private static NavPage Category(string key, string title, string? tab = null)
     {
         var node = Library.Taxonomy.Find(key)!;
-        var subcategories = string.Join(' ', node.SelfAndDescendants().Skip(1).Select(n => n.Title));
-        return new(key, node.Title, node.Icon, node.Description,
-            [new(CategoryPage(key), node.Title, node.Description, subcategories.ToLowerInvariant(), pages.Length == 0 ? null : "Settings"), .. pages], Tweaks);
+        var subcategories = string.Join(' ', node.SelfAndDescendants().Select(n => n.Title));
+        return new(CategoryPage(key), title, node.Description, subcategories.ToLowerInvariant(), tab);
     }
+
+    /// <summary>An entry with a single page, which gives it its name and description.</summary>
+    private static NavArea Single(string group, string key, string icon, NavPage page) => new(key, page.Title, icon, page.Description, [page], group);
 
     public static IReadOnlyList<NavArea> Areas { get; } =
     [
-        new("home", "Dashboard", "\uE80F", "This PC, what's applied and what still needs attention.",
-        [
-            new("dashboard", "Dashboard", "This PC, what's applied and what still needs attention.", "home overview status summary hardware"),
-        ]),
+        // ---- Home
+        Single(Home, "home", "\uE80F",
+            new("dashboard", "Dashboard", "This PC, what's applied and what still needs attention.", "home overview status summary hardware quick actions recent activity")),
         new("checker", "PC Checker", "\uE9D5", "Compares this PC with the playbook and documented values, and shows what is missing or set differently.",
         [
             new("checker", "PC Checker", "Compares this PC with the playbook and documented values, and shows what is missing or set differently.",
-                "scan optimize score check verify health problems fix missing incorrect quality of life", "Results"),
+                "scan optimize score check verify health problems fix missing incorrect quality of life system diagnostics", "Results"),
             new("verify", "Playbook Verification", "Every playbook entry with what it should be, what this PC says, and what can't be told.",
                 "playbook check applied verified entries report proof amethyst os", "Playbook entries"),
-        ]),
-        new("master", "Master Profile", "\uE73A", "One profile made from all the others, fitted to this PC's hardware.",
+        ], Home),
+
+        // ---- Optimization
+        new(Tweaks, "Windows Optimizer", "\uE8F1", "Every Windows setting Amethyst offers, by category.",
         [
-            new("master", "Master Profile", "One profile made from all the others, fitted to this PC's hardware. Apply, inspect or restore it.",
-                "amethyst master profile recommended everything best preset merge hardware restore"),
-        ], Group: "Optimize"),
-        new(Tweaks, "Tweaks", "\uE8F1", "Every Windows setting Amethyst offers, by category.",
-        [
-            new("optimization", "Tweaks Overview", "Every category, with what is applied and recommended in each.", "windows optimization tweaks categories browse", "Overview"),
+            new("optimization", "Windows Optimizer", "Every category, with what is applied and recommended in each.", "windows optimization tweaks categories browse overview", "Overview"),
             new("tweaks", "All Tweaks", "Every tweak, maintenance action and tool in one list, with filters and sorting.", "tweaks optimize registry windows list everything all tweaks", "All tweaks"),
             new("pending", "Pending Changes", "Recommended tweaks that aren't applied on this PC yet, and tweaks that need attention.", "todo recommended to do attention", "Pending"),
             new("applied", "Applied Tweaks", "Tweaks currently in place on this PC.", "done in place active", "Applied"),
             new("library", "Favorites and Collections", "Favorite settings, recently used ones and your own collections.", "favorite star bookmark collection recent my setup", "Favorites"),
-        ], Group: "Optimize"),
-        Category("system",
-            new NavPage("startup", "Startup Apps", "Programs that start when you sign in.", "autostart autorun boot sign-in login startup"),
-            new NavPage("winupdate", "Windows Update Status", "When Windows last checked and installed updates, what failed and why, and whether a restart is waiting.",
-                "windows update history failed error code kb pending restart reboot paused", "Update status")),
-        Category("performance"),
-        Category("gaming"),
-        // Pick a profile, fine-tune setting by setting, then undo. Measuring lives under Diagnostics.
-        Category(Network,
-            new NavPage("netprofiles", "Network Profiles", "Driver defaults, Maximum Stability or your own saved settings, previewed against this PC.",
-                "network preset defaults balanced stability custom restore", "Profiles"),
-            new NavPage("netdns", "DNS", "DNS servers per adapter, presets, the DNS cache and resolver comparison.",
-                "network dns resolver name server cloudflare google quad9 opendns flush cache"),
-            new NavPage("nettcp", "TCP/IP", "See TCP settings and put back Windows' defaults, check the MTU, and set IPv4/IPv6 and the network profile.",
-                "network tcp ip ipv4 ipv6 mtu autotuning congestion netsh nagle"),
-            new NavPage("netadapter", "Network Adapter", "RSS, RSC, interrupt moderation, offloads, buffers and power management for wired and wireless adapters.",
-                "network nic driver offload interrupt moderation rss buffers", "Adapter"),
-            new NavPage("netethernet", "Ethernet", "Speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet for wired adapters.",
-                "network wired lan duplex flow control jumbo eee green"),
-            new NavPage("netwifi", "Wi-Fi", "Signal, channel, band and supported standards; Wi-Fi-only adapter settings and wireless power saving.",
-                "network wireless wlan wifi signal channel band roaming"),
-            new NavPage("netadvanced", "Advanced Network Settings", "Every advanced property your network drivers expose.",
-                "network driver advanced properties vendor", "Advanced"),
-            new NavPage("netrecovery", "Reset and Recovery", "Network change history with undo, full restore, backup export and recovery commands.",
-                "network reset winsock undo restore backup rollback recovery", "Recovery")),
-        Category("services",
-            new NavPage("services", "Windows Services", "Windows services: what each does, what needs it and how it starts.", "background service disable manual automatic spooler", "All services")),
-        Category("cleanup",
-            new NavPage("storage", "Storage and Disk Health", "Free space, what temporary files and caches take up, and what each disk reports about its health.",
-                "disk space ssd hdd nvme smart health wear temperature temp files cache shader cache recycle bin cleanup analyzer full", "Storage"),
-            new NavPage("installed", "Installed Apps", "Desktop programs on this PC with their size, version and publisher.", "programs software uninstall remove size publisher applications", "Installed apps"),
-            new NavPage("tasks", "Scheduled Tasks", "What Windows and other programs run on a schedule.", "task scheduler schedule background automatic updater", "Scheduled tasks")),
-        Category("privacy"),
-        Category("power",
-            new NavPage("power", "Power Plans", "Power plans and processor limits.", "high performance balanced power saver cpu processor state")),
-        Category("devices"),
-        Category("features",
-            new NavPage("features", "Feature Status", "Whether virtualization, VBS, Hyper-V, WSL, Sandbox and optional components are on.",
-                "windows features virtualization vbs hvci hyper-v wsl sandbox memory integrity core isolation optional component")),
-        Category("repair"),
-        // One page per supported app. App modules are added when the window opens.
-        Category(Apps),
-        // Whole-system packages, not single settings: they have their own section, apart from the tweaks.
-        new(Playbooks, "Playbooks", "\uE7B8", "Whole-system Windows playbooks (.apbx), such as Amethyst OS. Separate from the tweaks.",
-        [
+        ], Optimization),
+        Single(Optimization, "master", "\uE73A",
+            new("master", "Master Profile", "One profile made from all the others, fitted to this PC's hardware. Apply, inspect or restore it.",
+                "amethyst master profile recommended everything best preset merge hardware restore")),
+        // Whole-system packages, not single settings: they have their own entry, apart from the tweaks.
+        Single(Optimization, Playbooks, "\uE7B8",
             new("playbooks", "Playbooks", "Import, apply, check and roll back AME Windows playbooks (.apbx), such as Amethyst OS.",
-                "debloat playbook playbooks apbx ame wizard amethyst os import"),
-        ], Group: "Optimize"),
-        new("profiles", "Profiles", "\uE8FD", "Named sets of Windows tweaks: built-in, your own, import and export.",
+                "debloat playbook playbooks apbx ame wizard amethyst os import")),
+        Single(Optimization, "system", "\uEC50", Category("system", "Explorer and System")),
+        Single(Optimization, "privacy", "\uE72E", Category("privacy", "Privacy")),
+        new(Apps, "Debloat", "\uE71D", "Privacy and clutter settings for supported apps, and every program installed on this PC.",
         [
-            new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
-                "preset gaming productivity low background default custom import export"),
-        ], Group: "Optimize"),
-        new("graphics", "Graphics", "\uE7F4", "NVIDIA driver profiles, and what the graphics driver installs besides itself.",
+            Category(Apps, "App Settings"),
+            new("installed", "Installed Apps", "Desktop programs on this PC with their size, version and publisher.", "debloat programs software uninstall remove size publisher applications", "Installed apps"),
+        ], Optimization),
+        new("services", "Services", "\uE9F9", "Windows services: what each does, what needs it and how it starts.",
         [
-            new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
-                "nvidia profile inspector nip gpu graphics driver settings"),
-            new("gpudebloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
-                "gpu graphics driver drivers nvidia amd clean install debloat telemetry", "GPU driver debloat"),
-        ], Group: "Hardware"),
-        new("firmware", "BIOS", "\uE950", "Motherboard settings: check them against documented values, back them up and change them.",
+            new("services", "Windows Services", "Windows services: what each does, what needs it and how it starts.", "background service disable manual automatic spooler", "All services"),
+            Category("services", "Service Tweaks", "Tweaks and tools"),
+        ], Optimization),
+        Single(Optimization, "startup", "\uE7E8",
+            new("startup", "Startup Apps", "Programs that start when you sign in.", "startup manager autostart autorun boot sign-in login")),
+        Single(Optimization, "tasks", "\uE823",
+            new("tasks", "Scheduled Tasks", "What Windows and other programs run on a schedule.", "task scheduler schedule background automatic updater")),
+        new("cleanup", "Storage Cleanup", "\uE74D", "See what takes up space and free it.",
         [
+            new("storage", "Storage Use", "Free space, and what temporary files and caches take up.",
+                "disk space temp files cache shader cache recycle bin cleanup analyzer full free", "Storage use"),
+            Category("cleanup", "Cleanup Actions", "Cleanup actions"),
+        ], Optimization),
+        // Pick a profile, fine-tune setting by setting, then undo. Measuring lives under Performance.
+        new(Network, "Network Optimizer", "\uE968", "DNS, TCP/IP, adapters and network profiles, with a way back for each change.",
+        [
+            Category(Network, "Network Settings", "Settings"),
+            new("netprofiles", "Network Profiles", "Driver defaults, Maximum Stability or your own saved settings, previewed against this PC.",
+                "network preset defaults balanced stability custom restore", "Profiles"),
+            new("netdns", "DNS", "DNS servers per adapter, presets, the DNS cache and resolver comparison.",
+                "network dns resolver name server cloudflare google quad9 opendns flush cache"),
+            new("nettcp", "TCP/IP", "See TCP settings and put back Windows' defaults, check the MTU, and set IPv4/IPv6 and the network profile.",
+                "network tcp ip ipv4 ipv6 mtu autotuning congestion netsh nagle"),
+            new("netadapter", "Network Adapter", "RSS, RSC, interrupt moderation, offloads, buffers and power management for wired and wireless adapters.",
+                "network nic driver offload interrupt moderation rss buffers", "Adapter"),
+            new("netethernet", "Ethernet", "Speed and duplex, flow control, jumbo frames and Energy-Efficient Ethernet for wired adapters.",
+                "network wired lan duplex flow control jumbo eee green"),
+            new("netwifi", "Wi-Fi", "Signal, channel, band and supported standards; Wi-Fi-only adapter settings and wireless power saving.",
+                "network wireless wlan wifi signal channel band roaming"),
+            new("netadvanced", "Advanced Network Settings", "Every advanced property your network drivers expose.",
+                "network driver advanced properties vendor", "Advanced"),
+            new("netrecovery", "Reset and Recovery", "Network change history with undo, full restore, backup export and recovery commands.",
+                "network reset winsock undo restore backup rollback recovery", "Recovery"),
+        ], Optimization),
+        new("features", "Windows Features", "\uE74C", "Virtualization, WSL, Windows Sandbox and optional components.",
+        [
+            new("features", "Feature Status", "Whether virtualization, VBS, Hyper-V, WSL, Sandbox and optional components are on.",
+                "windows features virtualization vbs hvci hyper-v wsl sandbox memory integrity core isolation optional component", "Status"),
+            Category("features", "Feature Settings", "Tools"),
+        ], Optimization),
+
+        // ---- Hardware
+        new("hardware", "Hardware Intelligence", "\uE977", "What is in this PC, its drivers, and the tools for each part.",
+        [
+            new("sysinfo", "System Information", "Hardware and Windows details.", "system overview hardware specs cpu gpu memory ram motherboard windows version build", "System"),
+            new("devices", "Devices and Drivers", "Connected devices with their driver version, date and maker, and any problem Windows reports.", "hardware driver usb bluetooth audio printer hid device manager", "Drivers"),
+            Category("performance", "CPU, GPU, Memory and Storage Tools", "Component tools"),
+            Category("devices", "Device Settings", "Device settings"),
+        ], HardwareGroup),
+        new("power", "CPU and Power", "\uE945", "Power plans, processor limits, sleep and device power saving.",
+        [
+            new("power", "Power Plans", "Power plans and processor limits.", "high performance balanced power saver cpu processor state", "Power plans"),
+            Category("power", "Power Settings", "Tools"),
+        ], HardwareGroup),
+        Single(HardwareGroup, "gpudriver", "\uE7F4",
+            new("gpudebloat", "GPU Driver Manager", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
+                "gpu graphics driver drivers nvidia amd clean install debloat telemetry builder gpu driver debloat")),
+        Single(HardwareGroup, "diskhealth", "\uEDA2",
+            new("diskhealth", "Storage Health", "What each disk reports about its health, wear and temperature.", "disk ssd hdd nvme smart health wear temperature drive failing")),
+        Single(HardwareGroup, "firmware", "\uE950",
             new("bios", "BIOS Settings", "Check, read, back up and change BIOS settings through AMI's SCEWIN.",
-                "bios uefi scewin nvram ami firmware motherboard cpu memory auto check optimize", "BIOS"),
-        ], Group: "Hardware"),
-        new("monitoring", "Monitoring", "\uE9D2", "Live use of this PC, read only while the page is open.",
+                "bios optimizer uefi scewin nvram ami firmware motherboard cpu memory auto check optimize")),
+
+        // ---- Gaming
+        Single(Gaming, "gaming", "\uE7FC", Category("gaming", "Gaming Optimizer")),
+        Single(Gaming, "nvidia", "\uE9E9",
+            new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip) for games: apply, compare, back up and restore.",
+                "nvidia profile inspector nip gpu graphics driver settings game profiles")),
+
+        // ---- Performance
+        new("monitoring", "Performance Monitor", "\uE9D2", "Live use of this PC, read only while the page is open.",
         [
-            new("monitor", "Resource Monitor", "Processor, GPU, memory, video memory, disk and network use while this page is open.", "live cpu gpu ram vram disk network usage graph history performance", "Resources"),
+            new("monitor", "Resource Monitor", "Processor, GPU, memory, video memory, disk and network use while this page is open.", "live cpu gpu ram vram disk network usage graph history performance monitoring", "Resources"),
             new("processes", "Processes", "What is running, with its processor and memory use.", "task manager running programs background cpu ram memory"),
-        ], Group: "Tools"),
-        new("diagnostics", "Diagnostics", "\uE9D9", "Measurements and details, run only when you ask.",
+        ], Performance),
+        Single(Performance, "compare", "\uE9F3",
+            new("compare", "Before and After", "Measure this PC before and after a change and compare the two.", "benchmark lab configuration comparison snapshot compare report performance measure export")),
+        new("diagnostics", "Network Diagnostics", "\uE9D9", "Measurements that run only when you ask.",
         [
-            new("sysinfo", "System Information", "Hardware and Windows details.", "hardware specs cpu gpu memory ram motherboard windows version build", "System"),
-            new("devices", "Devices and Drivers", "Connected devices with their driver version, date and maker, and any problem Windows reports.", "hardware driver usb bluetooth audio printer hid device manager", "Devices"),
-            new("compare", "Before and After", "Measure this PC before and after a change and compare the two.", "benchmark snapshot compare report performance measure export"),
             new("netdiag", "Network Diagnostics", "Interfaces, drivers, addresses and DNS at a glance; tests that find whether a problem is the adapter, router, DNS or ISP.",
-                "network troubleshoot internet connection adapter router isp test", "Network"),
+                "network troubleshoot internet connection adapter router isp test", "Connection"),
             new("netlatency", "Latency and Responsiveness", "Measure latency, jitter, packet loss and latency under load (bufferbloat).",
-                "network ping jitter packet loss bufferbloat lag speed test", "Latency"),
+                "latency analysis network ping jitter packet loss bufferbloat lag speed test", "Latency"),
             new("netstability", "Network Stability", "Power management, link negotiation, errors, DHCP, DNS reliability and Wi-Fi disconnects.",
                 "network disconnect drops errors dhcp unstable", "Stability"),
-        ], Group: "Tools"),
-        new("recovery", "Backups and History", "\uE81C", "Undo what Amethyst changed, and see when it changed it.",
-        [
-            new("backups", "Backups", "The original values Amethyst saved. Roll back one change or many, export and import.", "restore undo rollback original export import"),
-            new("history", "History & Rollback", "Everything Amethyst changed, and rollback for playbook runs.", "log undo revert changes activity", "History"),
-        ], Group: "Manage"),
+        ], Performance),
+
+        // ---- Management
+        Single(Management, "recovery", "\uE777",
+            new("backups", "Backups", "The original values Amethyst saved. Roll back one change or many, export and import.", "backup manager rollback center restore undo original export import")),
+        Single(Management, "history", "\uE81C",
+            new("history", "History and Rollback", "Everything Amethyst changed, and rollback for playbook runs.", "logs log undo revert changes activity recent")),
+        Single(Management, "profiles", "\uE8FD",
+            new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
+                "configuration profiles preset gaming productivity low background default custom import export")),
+        Single(Management, "winupdate", "\uE895",
+            new("winupdate", "Windows Update Status", "When Windows last checked and installed updates, what failed and why, and whether a restart is waiting.",
+                "update manager windows update history failed error code kb pending restart reboot paused")),
+        Single(Management, "repair", "\uE90F", Category("repair", "Windows Repair")),
     ];
 
     /// <summary>Pinned to the bottom of the sidebar.</summary>
     public static NavArea Footer { get; } = new(Settings, "Settings", "\uE713", "App settings, updates and version.",
     [
-        new("settings", "Settings", "Launch checks, restore points and the data folder.", "preferences options restore point data folder logs", "General"),
+        new("settings", "General", "Start page, launch checks, Gaming Mode and restore points.", "settings preferences options start page restore point gaming mode"),
+        new("appearance", "Appearance", "Theme, animations, notifications and the sidebar.", "settings theme black dark color animation motion look sidebar dot"),
         new("updates", "Updates", "Check for and install Amethyst Toolkit updates from GitHub.", "update upgrade version release github"),
-        new("about", "About", "Version, license, privacy and links.", "license privacy version credits"),
-    ]);
+        new("advanced", "Advanced", "Administrator mode, logging and the data folder.", "settings administrator admin elevated log logs data folder reset defaults"),
+        new("about", "About", "Version, license, privacy and keyboard shortcuts.", "license privacy version credits shortcuts keyboard"),
+    ], Settings);
 
     /// <summary>
     /// Pages in other areas a page's header links to: next steps and the pages people confuse it with. Pages in the
@@ -168,12 +209,12 @@ public static class NavCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string[]> Related { get; } = new Dictionary<string, string[]>
     {
-        ["sysinfo"] = ["storage", "features"],
-        ["devices"] = ["cat-devices", "gpudebloat"],
-        ["history"] = ["netrecovery", "playbooks"],
+        ["sysinfo"] = ["diskhealth", "features"],
+        ["devices"] = ["gpudebloat"],
+        ["history"] = ["backups", "netrecovery", "playbooks"],
         ["applied"] = ["backups", "profiles"],
         ["profiles"] = ["master", "backups", "compare"],
-        ["backups"] = ["netrecovery", "nvidia"],
+        ["backups"] = ["history", "netrecovery", "nvidia"],
         ["services"] = ["backups", "processes"],
         ["compare"] = ["profiles", "monitor"],
         ["monitor"] = ["compare", "netlatency"],
@@ -188,13 +229,17 @@ public static class NavCatalog
         ["netdns"] = ["netdiag"],
         ["netwifi"] = ["netstability"],
         ["netrecovery"] = ["history", "netdiag"],
-        ["gpudebloat"] = ["devices"],
+        ["gpudebloat"] = ["nvidia", "devices"],
+        ["nvidia"] = ["cat-gaming", "gpudebloat"],
+        ["cat-gaming"] = ["nvidia", "netlatency"],
+        ["cat-repair"] = ["winupdate", "backups"],
         ["bios"] = ["checker", "sysinfo"],
         ["checker"] = ["master", "backups"],
         ["verify"] = ["playbooks", "history"],
         ["master"] = ["profiles", "checker", "backups"],
-        ["storage"] = ["sysinfo"],
-        ["installed"] = ["startup"],
+        ["storage"] = ["diskhealth", "installed"],
+        ["diskhealth"] = ["storage"],
+        ["installed"] = ["startup", "storage"],
         ["tasks"] = ["startup", "services"],
         ["winupdate"] = ["cat-repair", "history"],
         ["playbooks"] = ["verify", "history"],
@@ -202,13 +247,12 @@ public static class NavCatalog
 
     public static IEnumerable<NavArea> AllAreas => Areas.Append(Footer);
 
-    /// <summary>The primary sections, Settings last.</summary>
-    public static IEnumerable<NavArea> Primary => AllAreas.Where(a => a.Parent == null);
-
     /// <summary>Every built-in page, in sidebar order.</summary>
     public static IEnumerable<NavPage> AllPages => AllAreas.SelectMany(s => s.Pages);
 
     public static NavPage? Find(string key) => AllPages.FirstOrDefault(p => p.Key == key);
+
+    public static NavGroup? GroupOf(NavArea area) => Groups.FirstOrDefault(g => g.Key == area.Group);
 
     public static NavArea? AreaOf(string key) => AllAreas.FirstOrDefault(s => s.Pages.Any(p => p.Key == key));
 }

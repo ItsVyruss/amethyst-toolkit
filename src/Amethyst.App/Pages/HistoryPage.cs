@@ -22,7 +22,7 @@ public sealed class HistoryPage : UserControl
     public HistoryPage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("History & Rollback",
+        var (root, body, actions) = Layout.Page("History and Rollback",
             "What Amethyst has changed on this PC. Playbook runs can be rolled back here; tweaks and services are rolled back under Backups.");
         actions.Children.Add(Layout.Button("Open data folder", "Secondary", (_, _) => Native.OpenFolder(AppPaths.DataRoot), "History, backups and logs are kept here", "\uE838"));
         Content = root;
@@ -107,26 +107,22 @@ public sealed class HistoryPage : UserControl
         OperationOutcome.Cancelled => ("Cancelled", Tone.Neutral), _ => ("Failed", Tone.Bad),
     };
 
-    public static StackPanel Rows(IReadOnlyList<OperationRecord> records)
+    private static readonly TableColumn[] Columns = [TableColumn.Fixed("When", 150), TableColumn.Fixed("Area", 170), TableColumn.Fill("Change"), TableColumn.Fixed("Result", 90, right: true)];
+
+    private static StackPanel Rows(IReadOnlyList<OperationRecord> records)
     {
         var list = new StackPanel();
+        list.Children.Add(Components.TableHeader(Columns));
         for (var i = 0; i < records.Count; i++)
         {
             var r = records[i];
-            var g = new Grid { Margin = new Thickness(16, 10, 16, 10) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.Children.Add(new TextBlock { Text = r.Time.ToString("g"), Foreground = Brushes2.Muted, FontSize = 12 });
-            var area = new TextBlock { Text = r.Area, Foreground = Brushes2.Muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 10, 0) };
-            Grid.SetColumn(area, 1); g.Children.Add(area);
-            var title = new TextBlock { Text = r.Title, Foreground = Brushes2.Get("Text"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail };
-            Grid.SetColumn(title, 2); g.Children.Add(title);
             var (word, tone) = OutcomeLabel(r.Outcome);
-            var outcome = new TextBlock { Text = word, FontSize = 12, Foreground = tone == Tone.Ok ? Brushes2.Muted : Layout.ToneBrush(tone), Margin = new Thickness(12, 0, 0, 0), ToolTip = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail };
-            Grid.SetColumn(outcome, 3); g.Children.Add(outcome);
-            list.Children.Add(new Border { BorderBrush = Brushes2.Get("Border"), BorderThickness = new Thickness(0, 0, 0, i == records.Count - 1 ? 0 : 1), Child = g });
+            var detail = string.IsNullOrWhiteSpace(r.Detail) ? null : r.Detail;
+            list.Children.Add(Components.TableRow(Columns,
+            [
+                Components.Cell(r.Time.ToString("g")), Components.Cell(r.Area), Components.Cell(r.Title, strong: true, tooltip: detail ?? r.Title),
+                Components.Cell(word, brush: tone == Tone.Ok ? Brushes2.Muted : Layout.ToneBrush(tone), tooltip: detail),
+            ], i == records.Count - 1));
         }
         return list;
     }

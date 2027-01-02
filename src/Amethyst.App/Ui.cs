@@ -49,9 +49,9 @@ public static class Native
         var hwnd = new WindowInteropHelper(window).EnsureHandle();
         var on = 1;
         DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));      // DWMWA_USE_IMMERSIVE_DARK_MODE
-        var caption = 0x000D090A;                                  // COLORREF for #0A090D
+        var caption = 0x000C0A0A;                                  // COLORREF for #0A0A0C
         DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR (Win11; ignored on Win10)
-        var border = 0x00342428;                                   // #282434
+        var border = 0x002E2727;                                   // #27272E
         DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int));  // DWMWA_BORDER_COLOR
     }
 
@@ -74,7 +74,7 @@ public static class Native
 
     public static void Open(string target)
     {
-        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        try { ReadOnlySession.Guard("open other programs"); Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
         catch (Exception ex) { Dialog.Show(null, "Could not open", ex.Message, DialogKind.Error); }
     }
 
@@ -85,7 +85,7 @@ public static class Native
     public static void Open(Amethyst.Core.Library.Tool t)
     {
         if (t.Kind == Amethyst.Core.Library.ToolKind.WindowsSettings) { Open(t.Target); return; }
-        try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, t.Target), t.Args ?? "") { UseShellExecute = true })?.Dispose(); }
+        try { ReadOnlySession.Guard("open other programs"); Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, t.Target), t.Args ?? "") { UseShellExecute = true })?.Dispose(); }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the administrator prompt was declined
         catch (Exception ex) { Dialog.Show(null, "Could not open " + t.Name, ex.Message, DialogKind.Error); }
     }

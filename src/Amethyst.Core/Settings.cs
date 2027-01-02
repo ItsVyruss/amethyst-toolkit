@@ -15,8 +15,8 @@ public sealed class AppSettings
     public string? ScewinPath { get; set; }
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
-    /// <summary>The tweak categories are listed in the sidebar.</summary>
-    public bool TweaksExpanded { get; set; }
+    /// <summary>Keys of the sidebar categories that are open.</summary>
+    public List<string> OpenGroups { get; set; } = ["home", "optimization", "hardware"];
     /// <summary>Key of the page Amethyst opens on.</summary>
     public string StartPage { get; set; } = "dashboard";
     /// <summary>Amethyst's own animations. Windows' "Animation effects" setting also turns them off.</summary>
@@ -55,6 +55,7 @@ public sealed class AppSettings
     {
         static string OneOf(string? value, params string[] allowed) => allowed.Contains(value) ? value! : allowed[0];
         StartPage ??= "dashboard";
+        OpenGroups = OpenGroups?.Where(g => g != null).Distinct().ToList() ?? [];
         Theme = OneOf(Theme, "amethyst", "black");
         GamingMode = OneOf(GamingMode, "auto", "on", "off");
         if (LogDays < 0) LogDays = 0;

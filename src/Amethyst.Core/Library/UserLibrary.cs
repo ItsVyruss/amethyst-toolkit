@@ -15,13 +15,15 @@ public sealed record RecentItem(string Id, DateTime Used);
 /// <summary>Favorites, collections, recently used items and searches. Kept in library.json in the data folder; nothing in it changes the PC.</summary>
 public sealed class UserLibrary
 {
-    public const int MaxRecent = 20, MaxSearches = 8, MaxName = 60;
+    public const int MaxRecent = 20, MaxSearches = 8, MaxPages = 8, MaxName = 60;
 
     public int Schema { get; set; } = 1;
     public List<string> Favorites { get; set; } = [];
     public List<LibraryCollection> Collections { get; set; } = [];
     public List<RecentItem> Recent { get; set; } = [];
     public List<string> Searches { get; set; } = [];
+    /// <summary>Keys of the pages opened last, newest first.</summary>
+    public List<string> Pages { get; set; } = [];
     /// <summary>When each profile was last applied from the Profiles page, by profile id.</summary>
     public Dictionary<string, DateTime> ProfilesApplied { get; set; } = [];
 
@@ -43,7 +45,7 @@ public sealed class UserLibrary
                 l = new() { _standIn = true };
             }
             // A hand-edited or damaged file must not take the app down.
-            l.Favorites ??= []; l.Collections ??= []; l.Recent ??= []; l.Searches ??= []; l.ProfilesApplied ??= [];
+            l.Favorites ??= []; l.Collections ??= []; l.Recent ??= []; l.Searches ??= []; l.Pages ??= []; l.ProfilesApplied ??= [];
             l.Favorites.RemoveAll(string.IsNullOrEmpty);
             l.Collections.RemoveAll(c => c is not { Id.Length: > 0, Name.Length: > 0, Items: not null });
             l.Recent.RemoveAll(r => r is not { Id.Length: > 0 });
@@ -82,7 +84,17 @@ public sealed class UserLibrary
         Save(notify: false);
     }
 
-    public void ClearRecent() { Recent.Clear(); Searches.Clear(); Save(); }
+    /// <summary>Puts a page at the top of the ones opened last.</summary>
+    public void TouchPage(string key)
+    {
+        if (Pages.Count > 0 && Pages[0] == key) return;
+        Pages.Remove(key);
+        Pages.Insert(0, key);
+        if (Pages.Count > MaxPages) Pages.RemoveRange(MaxPages, Pages.Count - MaxPages);
+        Save(notify: false);
+    }
+
+    public void ClearRecent() { Recent.Clear(); Searches.Clear(); Pages.Clear(); Save(); }
 
     public void AddSearch(string query)
     {

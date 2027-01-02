@@ -12,6 +12,13 @@ public static class Shell
     public static void SetCompact(DependencyObject d, bool value) => d.SetValue(CompactProperty, value);
     public static bool GetCompact(DependencyObject d) => (bool)d.GetValue(CompactProperty);
 
+    /// <summary>Set on a folded sidebar category that holds the page that is open.</summary>
+    public static readonly DependencyProperty CurrentProperty = DependencyProperty.RegisterAttached(
+        "Current", typeof(bool), typeof(Shell), new PropertyMetadata(false));
+
+    public static void SetCurrent(DependencyObject d, bool value) => d.SetValue(CurrentProperty, value);
+    public static bool GetCurrent(DependencyObject d) => (bool)d.GetValue(CurrentProperty);
+
     /// <summary>A short count or label shown at the right of a navigation item (null hides it).</summary>
     public static readonly DependencyProperty BadgeProperty = DependencyProperty.RegisterAttached(
         "Badge", typeof(string), typeof(Shell), new PropertyMetadata(null, (d, e) => d.SetValue(HasBadgeProperty, e.NewValue is string { Length: > 0 })));

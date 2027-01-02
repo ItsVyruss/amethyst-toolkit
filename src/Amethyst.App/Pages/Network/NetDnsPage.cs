@@ -19,6 +19,7 @@ public sealed class NetDnsPage : UserControl
             "Choose the DNS servers each adapter uses, test name resolution and compare resolver response times.");
         actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync(true), "Read the settings again", "\uE72C"));
         body.Children.Add(Layout.Notice("DNS only turns names into addresses. It does not change ping, jitter or download speed once a connection is open. A faster resolver makes the first connection to a site start sooner; that's all.", Tone.Neutral));
+        _adapters.Margin = new Thickness(0, 12, 0, 0);
         body.Children.Add(_adapters);
         body.Children.Add(Layout.Section("Tests"));
         body.Children.Add(_tools);
@@ -33,7 +34,7 @@ public sealed class NetDnsPage : UserControl
         _adapters.Children.Add(NetUi.Loading());
         NetworkSnapshot s;
         try { s = await NetUi.SnapshotAsync(refresh); }
-        catch (Exception ex) { _adapters.Children.Clear(); _adapters.Children.Add(NetUi.Error("Could not read DNS settings", ex)); return; }
+        catch (Exception ex) { _adapters.Children.Clear(); _adapters.Children.Add(NetUi.Error("The DNS settings couldn't be read.", ex, () => LoadAsync(true))); return; }
         _adapters.Children.Clear();
         var list = s.Adapters.Where(a => a.IsUp || a.DnsV4Static || a.DnsV6Static).OrderByDescending(a => a.IsUp).ToList();
         if (list.Count == 0) { _adapters.Children.Add(Layout.Empty("No connected adapters.", "\uE839")); return; }

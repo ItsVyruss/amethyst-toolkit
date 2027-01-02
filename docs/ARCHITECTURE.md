@@ -31,41 +31,48 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 
 ## Navigation
 
-The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the area it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
+The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists six categories (`NavGroup`), the entries in each (`NavArea`), and for every page its key, title, description, search keywords and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
 
 - keys, titles and icons are unique
-- every related link points to an existing page
+- every entry is in one category, and every tweak category has exactly one page
+- every related link points to an existing page in another entry
 - app modules don't collide with built-in pages
 
-There are eight primary sections. The tweak categories are nested under Tweaks in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
+Categories fold, and which ones are open is remembered (`AppSettings.OpenGroups`). A folded category opens while the current page is in it. Collapsed (Ctrl+B), the sidebar shows one icon per category, and a click lists its entries beside the icon. The top bar shows where the page is, with back and forward; an entry with more than one page shows its pages there as tabs.
 
-| Section | Pages, in order |
-|---|---|
-| Dashboard | Dashboard |
-| Tweaks | Overview · All tweaks · Pending · Applied · Favorites |
-| Tweaks › System | Settings · Startup Apps |
-| Tweaks › Hardware (`performance`) | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
-| Tweaks › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
-| Tweaks › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
-| Tweaks › Services | Settings · All services |
-| Tweaks › Power | Settings · Power Plans |
-| Tweaks › Windows Features | Settings · Feature Status |
-| Tweaks › Apps | One page per app module (Brave) |
-| Playbooks | Playbooks (.apbx) |
-| Profiles | Profiles |
-| Monitoring | Resources · Processes |
-| Diagnostics | System · Devices · Before and After · Network · Latency · Stability |
-| Backups and History | Backups · History |
-| Settings (bottom) | General · Updates · About |
+| Category | Entry | Pages, in order |
+|---|---|---|
+| Home | Dashboard | Dashboard |
+| | PC Checker | Results · Playbook entries |
+| Optimization | Windows Optimizer | Overview · All tweaks · Pending · Applied · Favorites |
+| | Master Profile, Playbooks | One page each |
+| | Explorer and System, Privacy | The category's list |
+| | Debloat | One page per app module (Brave) · Installed apps |
+| | Services | All services · Tweaks and tools |
+| | Startup Apps, Scheduled Tasks | One page each |
+| | Storage Cleanup | Storage use · Cleanup actions |
+| | Network Optimizer | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
+| | Windows Features | Status · Tools |
+| Hardware | Hardware Intelligence | System · Drivers · Component tools · Device settings |
+| | CPU and Power | Power plans · Tools |
+| | GPU Driver Manager, Storage Health, BIOS Settings | One page each |
+| Gaming | Gaming Optimizer | The category's list |
+| | NVIDIA Profiles | NVIDIA Profiles |
+| Performance | Performance Monitor | Resources · Processes |
+| | Before and After | Before and After |
+| | Network Diagnostics | Connection · Latency · Stability |
+| Management | Backups, History and Rollback, Profiles, Windows Update Status | One page each |
+| | Windows Repair | The category's list |
+| Settings (bottom) | Settings | General · Appearance · Updates · Advanced · About |
 
 Seamless movement between pages:
 
 - **Same title everywhere.** A page's sidebar title and its header title are the same text. Each page has one name.
 - **Related pages in the header.** `PageContext` adds a **See also** row of links under the description. For example, DNS links to Network Diagnostics.
-- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Tweaks › Network*.
+- **Search.** Global search (Ctrl+K) indexes every page with its group and keywords, so "cloudflare", "winsock" or "scewin" find the right page. Results show where the page lives, for example *Page · Optimization › Network Optimizer*.
 - **One home per feature.** DNS servers are changed only on Network → DNS, which records each change and can undo it. The Network category lists the Windows-wide network tweaks and links to the pages for the rest.
 
-To add a page, add it to `NavCatalog` (in the right group and position, with a unique icon) and give its key a factory in `MainWindow.PageFactories`. Use the same title in its `Layout.Page` call.
+To add a page, add it to `NavCatalog` (in the right entry, or a new entry in the right category, with a unique icon) and give its key a factory in `MainWindow.PageFactories`. Use the same title in its `Layout.Page` call.
 
 ## Categories
 
@@ -83,14 +90,14 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 
 | 0.5.0 | Now |
 |---|---|
-| Windows Optimization | Tweaks › All tweaks, and each category |
-| Network Optimization | Tweaks › Network |
-| GPU and Drivers, BIOS Settings | Tweaks › Hardware |
-| Services | Tweaks › Services |
-| Startup Apps | Tweaks › System |
-| Power Plans | Tweaks › Power |
-| Playbooks and Apps | Playbooks, and Tweaks › Apps |
-| Backups and Rollback | Backups and History |
+| Windows Optimization | Windows Optimizer › All tweaks, and each category |
+| Network Optimization | Optimization › Network Optimizer |
+| GPU and Drivers, BIOS Settings | Hardware › GPU Driver Manager and BIOS Settings, Gaming › NVIDIA Profiles |
+| Services | Optimization › Services |
+| Startup Apps | Optimization › Startup Apps |
+| Power Plans | Hardware › CPU and Power |
+| Playbooks and Apps | Optimization › Playbooks and Debloat |
+| Backups and Rollback | Management › Backups, History and Rollback |
 | Profile *Recommended* (`recommended`) | *Amethyst Default* |
 | Profile *Gaming* (`gaming`) | *Amethyst Gaming* (*Amethyst Competitive* in 0.6 and 0.7) |
 | Profile *Low Background Activity* (`low-background`) | *Amethyst Low Background* (*Amethyst Minimal Idle* in 0.6 and 0.7) |
@@ -117,7 +124,7 @@ Services are handled as registry writes to `HKLM\SYSTEM\CurrentControlSet\Servic
 
 ## Idle use and Gaming Mode
 
-There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Monitoring pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
+There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Performance Monitor pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
 
 Gaming Mode postpones launch checks while a full-screen app runs, and refuses to install updates until it closes. It asks Windows one question (`SHQueryUserNotificationState`) at the moment Amethyst is about to do something. It doesn't look at, open or change any other process, including its priority.
 

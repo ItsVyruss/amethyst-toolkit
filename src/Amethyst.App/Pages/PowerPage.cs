@@ -25,7 +25,7 @@ public sealed class PowerPage : UserControl
         _body.Children.Clear();
         List<PowerPlan> plans;
         try { plans = await PowerService.ListAsync(); }
-        catch (Exception ex) { _body.Children.Add(new TextBlock { Text = ex.Message, Foreground = Brushes2.Bad, TextWrapping = TextWrapping.Wrap }); return; }
+        catch (Exception ex) { _body.Children.Add(Components.Failed("The power plans couldn't be read.", ex, LoadAsync)); return; }
 
         var list = new StackPanel();
         for (var i = 0; i < plans.Count; i++)
@@ -35,7 +35,7 @@ public sealed class PowerPage : UserControl
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var info = new StackPanel();
-            info.Children.Add(new TextBlock { Text = p.Name, Foreground = Brushes2.Get("Text.Strong"), FontWeight = FontWeights.SemiBold });
+            info.Children.Add(new TextBlock { Text = p.Name, Foreground = Brushes2.Get("Text.Strong") });
             info.Children.Add(new TextBlock { Text = p.Id.ToString(), Style = (Style)FindResource("Mono"), Foreground = Brushes2.Muted, FontSize = 11 });
             g.Children.Add(info);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -104,6 +104,7 @@ public sealed class PowerPage : UserControl
         {
             await action();
             OperationHistory.Add("Power", title, OperationOutcome.Success);
+            _main.Toast(title + ".");
         }
         catch (Exception ex)
         {

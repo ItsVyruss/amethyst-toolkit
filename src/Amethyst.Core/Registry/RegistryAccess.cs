@@ -165,6 +165,7 @@ public sealed class RegistryAccess
     /// <summary>Writes a value, returning a snapshot of what was there before.</summary>
     public RegistrySnapshot Write(string path, string name, string kind, string data)
     {
+        ReadOnlySession.Guard("write to the registry");
         var before = Capture(path, name);
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);
@@ -178,6 +179,7 @@ public sealed class RegistryAccess
     /// <summary>Deletes a value if present, returning a snapshot of what was there before.</summary>
     public RegistrySnapshot Delete(string path, string name)
     {
+        ReadOnlySession.Guard("write to the registry");
         var before = Restorable(Read(path, name));
         if (!before.Existed) return before;
         var loc = RegistryLocation.Parse(path);
@@ -190,6 +192,7 @@ public sealed class RegistryAccess
     /// <summary>Puts a value back exactly as captured, removing keys we created if they are now empty.</summary>
     public void Restore(RegistrySnapshot snap)
     {
+        ReadOnlySession.Guard("write to the registry");
         if (snap.Existed)
         {
             Write(snap.Path, snap.Name, snap.Kind!, snap.Data ?? "");
@@ -202,6 +205,7 @@ public sealed class RegistryAccess
     /// <summary>Deletes a key and everything under it, but only if no value is left anywhere in it.</summary>
     public bool DeleteKeyIfEmpty(string path)
     {
+        ReadOnlySession.Guard("write to the registry");
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);
         using (var key = root!.OpenSubKey(sub))
@@ -234,6 +238,7 @@ public sealed class RegistryAccess
 
     public bool DeleteKeyTree(string path)
     {
+        ReadOnlySession.Guard("write to the registry");
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);
         using var existing = root!.OpenSubKey(sub);
@@ -275,6 +280,7 @@ public sealed class RegistryAccess
 
     public void CreateKey(string path)
     {
+        ReadOnlySession.Guard("write to the registry");
         var loc = RegistryLocation.Parse(path);
         using var root = OpenBase(loc, out var sub);
         using var _ = root!.CreateSubKey(sub, writable: true);

@@ -96,7 +96,7 @@ public sealed class NetProfilesPage : UserControl
             Dialog.Show(_main, "Custom profile saved", $"{profile.Values.Count} settings saved. Apply it later to put them back, for example after a driver update resets the adapter.", DialogKind.Success);
             BuildCards();
         }
-        catch (Exception ex) { Dialog.Show(_main, "Could not save", ex.Message, DialogKind.Error); }
+        catch (Exception ex) { Dialog.Show(_main, "The profile wasn't saved", ex.Message, DialogKind.Error); }
     }
 
     private async Task PreviewAsync(NetProfile profile)
@@ -105,7 +105,7 @@ public sealed class NetProfilesPage : UserControl
         _preview.Children.Add(NetUi.Loading("Reading the current settings…"));
         NetworkSnapshot s;
         try { s = await NetUi.SnapshotAsync(true); }
-        catch (Exception ex) { _preview.Children.Clear(); _preview.Children.Add(NetUi.Error("Could not read the network settings", ex)); return; }
+        catch (Exception ex) { _preview.Children.Clear(); _preview.Children.Add(NetUi.Error("The network settings couldn't be read.", ex)); return; }
         var info = NetworkProfiles.Info(profile);
         var plan = NetworkProfiles.Plan(profile, s, profile == NetProfile.Custom ? NetworkProfiles.LoadCustom() : null);
         _preview.Children.Clear();

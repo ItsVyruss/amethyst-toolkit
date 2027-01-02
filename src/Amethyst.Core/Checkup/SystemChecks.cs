@@ -62,7 +62,7 @@ public static class SystemChecks
         {
             foreach (var d in StorageDevices.List().Where(d => d.Bus != "USB"))
                 list.Add(Of(d.Health switch { DiskHealth.Good => CheckStatus.Applied, DiskHealth.Unknown => CheckStatus.Unverifiable, _ => CheckStatus.Incorrect }, "Healthy", d.HealthDetail, d.Health == DiskHealth.Unknown ? "The drive doesn't report its health to this account." : "The drive reports a problem. Back up what is on it.",
-                    "A failing drive is slow before it stops working.") with { Id = "hw.disk-" + d.Number, Title = "Health of " + d.Model, Area = CheckArea.Hardware, Fix = d.Health is DiskHealth.Good or DiskHealth.Unknown ? FixKind.None : FixKind.Page, FixTarget = "storage", Passive = true });
+                    "A failing drive is slow before it stops working.") with { Id = "hw.disk-" + d.Number, Title = "Health of " + d.Model, Area = CheckArea.Hardware, Fix = d.Health is DiskHealth.Good or DiskHealth.Unknown ? FixKind.None : FixKind.Page, FixTarget = "diskhealth", Passive = true });
         }
         catch (Exception ex) { list.Add(Unread("hw.disks", "Health of the drives", CheckArea.Hardware, ex.Message)); }
         return list;

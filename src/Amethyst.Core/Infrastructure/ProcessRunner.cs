@@ -62,6 +62,7 @@ public static class ProcessRunner
     public static async Task<ProcessResult> RunAsync(ProcessStartInfo psi, TimeSpan? timeout = null, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
+        ReadOnlySession.Guard("start programs");
         psi.FileName = SystemPaths.Resolve(psi.FileName);
         Log.Info($"Run: {psi.FileName} {psi.Arguments}");
         using var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
@@ -108,6 +109,7 @@ public static class ProcessRunner
     /// <summary>Starts a program and doesn't wait for it.</summary>
     public static void Start(string file, string arguments, string? workingDirectory = null)
     {
+        ReadOnlySession.Guard("start programs");
         var path = SystemPaths.Resolve(file);
         Log.Info($"Start: {path} {arguments}");
         using var _ = Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDirectory ?? "" });

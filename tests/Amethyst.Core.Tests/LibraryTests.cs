@@ -205,6 +205,22 @@ public class LibraryTests
     }
 
     [Fact]
+    public void Visited_pages_are_kept_once_newest_first_and_cleared_with_the_rest()
+    {
+        using var env = new TestEnv();
+        var l = UserLibrary.Current;
+        for (var i = 0; i < UserLibrary.MaxPages + 3; i++) l.TouchPage("p" + i);
+        l.TouchPage("p5");
+        Assert.Equal(UserLibrary.MaxPages, l.Pages.Count);
+        Assert.Equal("p5", l.Pages[0]);
+        Assert.Equal(l.Pages.Count, l.Pages.Distinct().Count());
+        l.Touch("x");
+        l.ClearRecent();
+        Assert.Empty(l.Pages);
+        Assert.Empty(l.Recent);
+    }
+
+    [Fact]
     public void A_damaged_library_file_starts_empty()
     {
         using var env = new TestEnv();

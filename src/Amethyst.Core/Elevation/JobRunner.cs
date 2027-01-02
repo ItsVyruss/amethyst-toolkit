@@ -15,6 +15,7 @@ public static class JobRunner
 {
     public static async Task<JobResult> RunAsync(OperationJob job, CancellationToken ct = default, IProgress<JobProgress>? progress = null)
     {
+        ReadOnlySession.Guard("change anything");
         var result = new JobResult();
         try
         {
@@ -162,6 +163,7 @@ public static class Elevated
 {
     public static async Task<JobResult> RunAsync(OperationJob job, bool needsAdmin, CancellationToken ct = default, IProgress<JobProgress>? progress = null)
     {
+        ReadOnlySession.Guard("change anything");
         job.UserSid ??= Admin.CurrentUserSid;
         job.DataRoot ??= AppPaths.DataRoot;
         if (!needsAdmin || Admin.IsElevated)

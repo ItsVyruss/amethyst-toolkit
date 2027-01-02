@@ -47,7 +47,7 @@ public sealed class ProfilesPage : UserControl
                     BackupStore.All().Keys.ToHashSet(), TweakProfiles.Saved());
             });
         }
-        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(Layout.Notice("Profiles couldn't be read. " + ex.Message, Tone.Bad)); return; }
+        catch (Exception ex) { _body.Children.Clear(); _body.Children.Add(Components.Failed("Profiles couldn't be read.", ex, LoadAsync)); return; }
         var builtIn = TweakProfiles.BuiltIn();
         var current = _states.Values.Any(s => s.Status == TweakStatus.Applied) ? TweakProfiles.Detect(_states, [.. builtIn, .. saved])?.Id : TweakProfiles.DefaultId;
         _body.Children.Clear();

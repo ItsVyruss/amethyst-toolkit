@@ -253,6 +253,7 @@ internal static class NetNative
 
     public static void WriteWifiPower(bool ac, uint value)
     {
+        Infrastructure.ReadOnlySession.Guard("change power settings");
         if (ActiveScheme() is not { } scheme) throw new InvalidOperationException("Windows did not report an active power plan.");
         var rc = ac
             ? PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref _wifiSubgroup, ref _wifiPowerSetting, value)

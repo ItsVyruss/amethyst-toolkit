@@ -76,11 +76,11 @@ public sealed class NvidiaPage : UserControl
     {
         var manifest = NvidiaLibrary.BundledManifest();
         var items = new List<object>();
-        items.Add(Header($"BUNDLED  ·  COLLECTION {manifest.Version}"));
+        items.Add(Header($"Bundled, collection {manifest.Version}"));
         var bundled = NvidiaLibrary.Bundled();
         if (bundled.Count == 0) items.Add(Header("No profiles in this release", muted: true));
         items.AddRange(bundled.Select(Item));
-        items.Add(Header("IMPORTED"));
+        items.Add(Header("Imported"));
         var imported = NvidiaLibrary.Imported();
         if (imported.Count == 0) items.Add(Header("Nothing imported yet", muted: true));
         items.AddRange(imported.Select(Item));
@@ -93,7 +93,7 @@ public sealed class NvidiaPage : UserControl
 
     private static ListBoxItem Header(string text, bool muted = false) => new()
     {
-        Content = new TextBlock { Text = text, Style = (Style)Application.Current.Resources["Eyebrow"], FontSize = muted ? 11.5 : 10.5, FontFamily = muted ? (System.Windows.Media.FontFamily)Application.Current.Resources["Font.Ui"] : (System.Windows.Media.FontFamily)Application.Current.Resources["Font.Mono"] },
+        Content = new TextBlock { Text = text, Style = (Style)Application.Current.Resources["Eyebrow"], FontWeight = muted ? FontWeights.Normal : FontWeights.SemiBold },
         IsEnabled = false, Margin = new Thickness(0, 6, 0, 0),
     };
 

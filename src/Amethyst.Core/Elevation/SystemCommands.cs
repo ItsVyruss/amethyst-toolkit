@@ -74,8 +74,11 @@ public static class SystemCommands
             "Explorer restarted, but from an administrator window, so it may be running as administrator. Sign out and back in to return it to normal.");
     }
 
-    private static void StartExplorer() =>
+    private static void StartExplorer()
+    {
+        ReadOnlySession.Guard("start programs");
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SystemPaths.Explorer) { UseShellExecute = true })?.Dispose();
+    }
 
     private static async Task<bool> WaitForShellAsync(TimeSpan timeout, CancellationToken ct)
     {

@@ -9,21 +9,20 @@ using Amethyst.Core.Tweaks;
 namespace Amethyst.App.Pages;
 
 /// <summary>
-/// Free space, disk health, and what temporary files and caches take up. This page only measures. Clearing is done by the
+/// Free space, and what temporary files and caches take up. This page only measures. Clearing is done by the
 /// cleanup actions it links to, which say what they remove and ask first.
 /// </summary>
 public sealed class StoragePage : UserControl
 {
     private readonly MainWindow _main;
-    private readonly StackPanel _drives = new(), _disks = new(), _notes = new();
-    private readonly Border _places;
+    private readonly StackPanel _drives = new(), _notes = new();
     private readonly Dictionary<string, TextBlock> _sizes = [];
     private CancellationTokenSource? _cts;
 
     public StoragePage(MainWindow main)
     {
         _main = main;
-        var (root, body, actions) = Layout.Page("Storage and Disk Health", "Free space, what temporary files and caches take up, and what each disk reports about its own health. Nothing on this page deletes anything by itself.");
+        var (root, body, actions) = Layout.Page("Storage Use", "Free space, and what temporary files and caches take up. Nothing on this page deletes anything by itself.");
         actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync(), "Measure again", "\uE72C"));
         actions.Children.Add(Layout.Button("Open Windows Storage", "Secondary", (_, _) => _main.OpenTool(ToolCatalog.Find("tool:storage-settings")!), "What each kind of file takes up, in Windows Settings"));
         Content = root;
@@ -33,9 +32,7 @@ public sealed class StoragePage : UserControl
         body.Children.Add(Layout.Section("Temporary files and caches"));
         var rows = new StackPanel();
         for (var i = 0; i < StorageUse.Places.Count; i++) rows.Children.Add(PlaceRow(StorageUse.Places[i], i == StorageUse.Places.Count - 1));
-        body.Children.Add(_places = Layout.Panel(rows));
-        body.Children.Add(Layout.Section("Disk health"));
-        body.Children.Add(_disks);
+        body.Children.Add(Layout.Panel(rows));
         var loaded = false;
         Loaded += async (_, _) => { if (!loaded) { loaded = true; await LoadAsync(); } };
         Unloaded += (_, _) => _cts?.Cancel();
@@ -62,17 +59,6 @@ public sealed class StoragePage : UserControl
         _notes.Children.Clear();
         foreach (var t in _sizes.Values) { t.Text = "Measuring…"; t.Foreground = Brushes2.Muted; t.ToolTip = null; }
         ShowDrives();
-        _disks.Children.Clear();
-        _disks.Children.Add(Layout.Empty("Asking the disks…", "\uE895"));
-        try
-        {
-            var disks = await Task.Run(StorageDevices.List, ct);
-            ct.ThrowIfCancellationRequested();
-            ShowDisks(disks);
-        }
-        catch (OperationCanceledException) { return; }
-        catch (Exception ex) { Log.Error("Disk health", ex); _disks.Children.Clear(); _disks.Children.Add(Layout.Notice("The disks couldn't be read. " + ex.Message, Tone.Warn)); }
-
         var worth = new List<(StoragePlace Place, StorageSize Size)>();
         foreach (var p in StorageUse.Places)
         {
@@ -125,22 +111,42 @@ public sealed class StoragePage : UserControl
         }
         _drives.Children.Add(Layout.Panel(rows));
     }
+}
+
+/// <summary>What each disk reports about itself: health, wear and temperature. Only reads.</summary>
+public sealed class DiskHealthPage : UserControl
+{
+    private readonly StackPanel _disks = new();
+    private bool _read;
+
+    public DiskHealthPage()
+    {
+        var (root, body, actions) = Layout.Page("Storage Health", "What each disk reports about its own health, wear and temperature. Nothing here changes a disk.");
+        actions.Children.Add(Layout.Button("Refresh", "Secondary", async (_, _) => await LoadAsync(), "Ask the disks again", "\uE72C"));
+        actions.Children.Add(Layout.Button("Optimize Drives", "Secondary", (_, _) => Native.Open(ToolCatalog.Find("tool:optimize-drives")!), "TRIM and defragmentation, in Windows' own tool"));
+        Content = root;
+        body.Children.Add(_disks);
+        Loaded += async (_, _) => { if (!_read) await LoadAsync(); };
+    }
+
+    private async Task LoadAsync()
+    {
+        _disks.Children.Clear();
+        _disks.Children.Add(Layout.Empty("Asking the disks…", "\uE895"));
+        try { ShowDisks(await Task.Run(StorageDevices.List)); }
+        catch (Exception ex) { Log.Error("Disk health", ex); _disks.Children.Clear(); _disks.Children.Add(Components.Failed("The disks couldn't be read.", ex, LoadAsync)); }
+    }
 
     private void ShowDisks(List<StorageDevice> disks)
     {
         _disks.Children.Clear();
         if (disks.Count == 0) { _disks.Children.Add(Layout.Empty("Windows didn't list any disk.", "\uEDA2")); return; }
+        _read = true;
         var rows = new StackPanel();
         for (var i = 0; i < disks.Count; i++)
         {
             var d = disks[i];
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = d.Model, Foreground = Brushes2.Get("Text.Strong"), TextTrimming = TextTrimming.CharacterEllipsis });
-            text.Children.Add(new TextBlock
-            {
-                Text = string.Join(", ", new[] { d.Kind, Maintenance.FormatBytes(d.Bytes), d.Letters, d.Nvme?.TemperatureC is { } c ? $"{c} °C" : "", d.Nvme is { } n ? $"{n.WearPercent}% of rated life used" : "" }.Where(x => x.Length > 0)),
-                Foreground = Brushes2.Muted, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
-            });
+            var text = Components.TwoLines(d.Model, string.Join(", ", new[] { d.Kind, Maintenance.FormatBytes(d.Bytes), d.Letters, d.Nvme?.TemperatureC is { } c ? $"{c} °C" : "", d.Nvme is { } n ? $"{n.WearPercent}% of rated life used" : "" }.Where(x => x.Length > 0)));
             var pill = d.Health switch
             {
                 DiskHealth.Good => Layout.Pill("Good", Tone.Ok, d.HealthDetail), DiskHealth.Warning => Layout.Pill("Check it", Tone.Warn, d.HealthDetail),

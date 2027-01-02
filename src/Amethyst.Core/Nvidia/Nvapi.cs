@@ -84,6 +84,7 @@ internal static unsafe class Nvapi
     public static void Initialize()
     {
         if (_initialized) return;
+        Infrastructure.ReadOnlySession.Guard("open the NVIDIA driver interface");
         var f = (delegate* unmanaged[Cdecl]<int>)Fn(0x0150E828, "NvAPI_Initialize");
         Check("NvAPI_Initialize", f());
         _initialized = true;
