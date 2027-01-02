@@ -755,7 +755,7 @@ public partial class MainWindow : Window
     {
         if (!files.Any(CanOpen))
         {
-            Dialog.Show(this, "Nothing to import", "Drop .apbx playbooks or NVIDIA Profile Inspector .nip files onto Amethyst. BIOS setting files (.txt, .json) can be dropped on the BIOS Settings page.",
+            Dialog.Show(this, "Nothing to import", "Drop .apbx playbooks or NVIDIA Profile Inspector .nip files onto Amethyst. BIOS setting files (.txt, .json) can be dropped on the BIOS Optimizer page.",
                 DialogKind.Info, files.Select(f => "Skipped: " + System.IO.Path.GetFileName(f)));
             return;
         }

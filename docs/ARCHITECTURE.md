@@ -55,7 +55,7 @@ Categories fold, and which ones are open is remembered (`AppSettings.OpenGroups`
 | | Windows Features | Status · Tools |
 | Hardware | Hardware Intelligence | System · Drivers · Component tools · Device settings |
 | | CPU and Power | Power plans · Tools |
-| | GPU Driver Manager, Storage Health, BIOS Settings | One page each |
+| | GPU Driver Manager, Storage Health, BIOS Optimizer | One page each |
 | Gaming | Gaming Optimizer | The category's list |
 | | NVIDIA Profiles | NVIDIA Profiles |
 | Performance | Performance Monitor | Resources · Processes |
