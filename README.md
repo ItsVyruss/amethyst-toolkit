@@ -14,6 +14,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Playbooks (.apbx)**: a section of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
 - **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
+- **Benchmark Lab**: processor, graphics, memory, storage, latency and real-game frame times, with before-and-after comparisons that say when the numbers prove nothing. See [Benchmark Lab](docs/BENCHMARK_LAB.md).
 - **Monitoring**: live processor, GPU, memory, disk and network use, and what is running. Read only while the page is open.
 - **Before and after**: measure your PC, make a change, measure again. Real readings, no scores.
 - **PC overview**: hardware and Windows details with text or JSON export, storage use and disk health, installed apps, scheduled tasks, and Windows Update history with its errors explained. All read-only.
@@ -73,6 +74,7 @@ docs/               Architecture and contributor guides.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
+- [Benchmark Lab](docs/BENCHMARK_LAB.md): what each test does, how changes are judged, and what still needs checking on real hardware
 - [PC Checker](docs/PC_CHECKER.md): what is checked and how, the score, and what can't be verified
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
 - [Placebo audit](docs/PLACEBO_AUDIT.md): what was removed or kept across the app, and why

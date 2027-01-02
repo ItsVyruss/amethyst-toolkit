@@ -3,9 +3,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using Amethyst.App.Pages;
+using Amethyst.App.Pages.Benchmark;
 using Amethyst.App.Pages.Network;
 using Amethyst.App.Search;
 using Amethyst.Core;
+using Amethyst.Core.Benchmark;
 using Amethyst.Core.Diagnostics;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Library;
@@ -175,6 +177,15 @@ public partial class MainWindow : Window
         ["optimization"] = () => new TweaksOverviewPage(this),
         ["tweaks"] = () => AllList("All Tweaks", "Every tweak, action and tool. Switch tweaks on or off, then apply them together; they are backed up and can be undone."),
         ["library"] = () => new TweaksPage(this, new ListSpec("Favorites and Collections", "Settings you starred, used recently or grouped yourself. They are the same settings as in the categories.", Entries(), [RailNode.From(Taxonomy.Categories[0])]) { IsLibrary = true }),
+        ["bench"] = () => new BenchOverviewPage(this),
+        ["benchcpu"] = () => new BenchCategoryPage(this, "Processor Benchmark", BenchCategory.Cpu),
+        ["benchgpu"] = () => new BenchCategoryPage(this, "Graphics Benchmark", BenchCategory.Gpu),
+        ["benchmemory"] = () => new BenchCategoryPage(this, "Memory Benchmark", BenchCategory.Memory),
+        ["benchstorage"] = () => new BenchCategoryPage(this, "Storage Benchmark", BenchCategory.Storage),
+        ["benchgaming"] = () => new BenchGamingPage(this),
+        ["benchsystem"] = () => new BenchCategoryPage(this, "Responsiveness Benchmark", BenchCategory.Responsiveness, BenchCategory.Latency),
+        ["benchcompare"] = () => new BenchComparePage(this),
+        ["benchhistory"] = () => new BenchHistoryPage(this),
         ["monitor"] = () => new MonitorPage(this),
         ["processes"] = () => new ProcessesPage(),
         ["devices"] = () => new DevicesPage(),

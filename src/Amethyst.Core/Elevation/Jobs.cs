@@ -28,6 +28,7 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(PlaybookRepairJob), "playbookRepair")]
 [JsonDerivedType(typeof(MasterProfileJob), "masterProfile")]
 [JsonDerivedType(typeof(MasterRestoreJob), "masterRestore")]
+[JsonDerivedType(typeof(Benchmark.FrameCaptureJob), "frameCapture")]
 public abstract class OperationJob
 {
     public string Title { get; set; } = "";

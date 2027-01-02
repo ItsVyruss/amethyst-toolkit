@@ -103,6 +103,9 @@ public static partial class PowerService
     /// <summary>Whether this PC has a battery, so on-battery limits mean something.</summary>
     public static bool HasBattery => GetSystemPowerStatus(out var s) && s.BatteryFlag != 128 && s.BatteryFlag != 255;
 
+    /// <summary>Whether the PC runs on its battery now. Null if Windows doesn't know.</summary>
+    public static bool? OnBattery => GetSystemPowerStatus(out var s) ? s.ACLineStatus switch { 0 => true, 1 => false, _ => null } : null;
+
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct SystemPowerStatus
     {

@@ -23,6 +23,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
 | `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary, connected devices and drivers, virtualization and optional Windows features (all read-only except plans and startup) |
+| `Benchmark/` | Benchmark Lab: workloads, each run in a process of its own (`BenchProcess`), sensors, sessions, statistics and exports. See [Benchmark Lab](BENCHMARK_LAB.md). |
 | `Checkup/` | PC Checker: reads the PC (`SystemReader`), compares it with a playbook (`PlaybookVerifier`) and with checks of its own (`SystemChecks`), scores it, repairs single playbook entries with a backup, and builds the Master Profile. See [PC Checker](PC_CHECKER.md). |
 | `Navigation/` | `NavCatalog`: the sidebar's areas, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
 | `Services/` | Service list, the allow list of services that may be changed, start-type changes through the service control manager, saved originals |
@@ -53,6 +54,7 @@ There are eight primary sections. The tweak categories are nested under Tweaks i
 | Tweaks › Apps | One page per app module (Brave) |
 | Playbooks | Playbooks (.apbx) |
 | Profiles | Profiles |
+| Benchmark Lab | Overview · CPU · GPU · Memory · Storage · Gaming · Responsiveness · Comparisons · History |
 | Monitoring | Resources · Processes |
 | Diagnostics | System · Devices · Before and After · Network · Latency · Stability |
 | Backups and History | Backups · History |
@@ -117,7 +119,7 @@ Services are handled as registry writes to `HKLM\SYSTEM\CurrentControlSet\Servic
 
 ## Idle use and Gaming Mode
 
-There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Monitoring pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
+Benchmark Lab reads sensors once a second, only while a benchmark you started is running. There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Monitoring pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
 
 Gaming Mode postpones launch checks while a full-screen app runs, and refuses to install updates until it closes. It asks Windows one question (`SHQueryUserNotificationState`) at the moment Amethyst is about to do something. It doesn't look at, open or change any other process, including its priority.
 

@@ -13,6 +13,8 @@ public sealed class AppSettings
     public string? LastUpdateError { get; set; }
     /// <summary>Full path of the user's own SCEWIN_64.exe (never bundled).</summary>
     public string? ScewinPath { get; set; }
+    /// <summary>Full path of the user's own PresentMon (never bundled), for recording games in Benchmark Lab.</summary>
+    public string PresentMonPath { get; set; } = "";
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
     /// <summary>The tweak categories are listed in the sidebar.</summary>
@@ -55,6 +57,7 @@ public sealed class AppSettings
     {
         static string OneOf(string? value, params string[] allowed) => allowed.Contains(value) ? value! : allowed[0];
         StartPage ??= "dashboard";
+        PresentMonPath ??= "";
         Theme = OneOf(Theme, "amethyst", "black");
         GamingMode = OneOf(GamingMode, "auto", "on", "off");
         if (LogDays < 0) LogDays = 0;
