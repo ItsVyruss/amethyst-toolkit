@@ -56,6 +56,20 @@ public static class JobRunner
                 case NvidiaRollbackJob nr:
                     result.Results.AddRange(NvidiaApplier.Rollback(nr.BackupId));
                     break;
+                case Vrr.VrrApplyJob va:
+                {
+                    var run = await Vrr.VrrApplier.ApplyAsync(Vrr.WindowsVrrSystem.Instance, va, progress, ct);
+                    result.Results.AddRange(Vrr.VrrApplier.Results(run));
+                    result.Data = run.Id;
+                    break;
+                }
+                case Vrr.VrrRestoreJob vr:
+                {
+                    var run = await Vrr.VrrApplier.RestoreAsync(Vrr.WindowsVrrSystem.Instance, vr, progress, ct);
+                    result.Results.AddRange(Vrr.VrrApplier.Results(run));
+                    result.Data = run.Id;
+                    break;
+                }
                 case PlaybookApplyJob p:
                 {
                     var run = await new PlaybookExecutor(registry).ApplyAsync(p, ct, progress);

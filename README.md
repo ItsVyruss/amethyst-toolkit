@@ -9,6 +9,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Windows settings**: privacy, Explorer, taskbar, input, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired. None of them is sold as a speed boost: tuning Windows for performance is what playbooks are for.
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
+- **G-SYNC & VRR**: the NVIDIA driver's hidden variable refresh settings, such as when frames are doubled (LFC), flicker smoothing and refresh limits. Each change is previewed, checked against your driver, backed up and reversible. Based on the analysis by [Orbmu2k](https://github.com/Orbmu2k/NvidiaGsyncTweaks). See [G-SYNC and VRR](docs/GSYNC.md).
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS Optimizer**: recognises the board, compares its BIOS settings with documented values, and changes only what you pick, with a dry run, a backup, a read-back and undo. It works through AMI's SCEWIN, which you supply (it can't be redistributed). No board-specific profile is included yet; see [BIOS Optimizer](docs/BIOS_OPTIMIZER.md).
 - **Playbooks (.apbx)**: a page of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
@@ -82,6 +83,7 @@ docs/               Architecture and contributor guides.
 - [Adding tweaks](docs/ADDING_TWEAKS.md)
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection
+- [G-SYNC and VRR](docs/GSYNC.md): what each setting does, the safety checks, and how to recover
 - [Playbooks (.apbx)](docs/APBX_PROFILES.md)
 - [BIOS Optimizer](docs/BIOS_OPTIMIZER.md): detection, recommendations, apply, undo, limits
 - [BIOS profiles](docs/BIOS_PROFILES.md): write, test, submit, review and sign profiles

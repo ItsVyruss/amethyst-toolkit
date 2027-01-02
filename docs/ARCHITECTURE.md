@@ -19,6 +19,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Tweaks/` | Definition models, catalog loading and validation, the tweak engine (evaluate, apply, undo, verify) and the backup store |
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
+| `Vrr/` | G-SYNC and VRR driver settings: the list of settings, the frame doubling rule, finding the card's driver key, driver checks, apply, restore and driver restart. See [GSYNC.md](GSYNC.md). |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
@@ -32,7 +33,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 
 ## Navigation
 
-The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists six categories (`NavGroup`), the entries in each (`NavArea`), and for every page its key, title, description, search keywords and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
+The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists six categories (`NavGroup`), the entries in each (`NavArea`), and for every page its key, title, description, search keywords and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. A page with `Requires` is left out on PCs without that hardware. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
 
 - keys, titles and icons are unique
 - every entry is in one category, and every tweak category has exactly one page
@@ -54,12 +55,15 @@ Categories fold, and which ones are open is remembered (`AppSettings.OpenGroups`
 | | Storage Cleanup | Storage use · Cleanup actions |
 | | Network Optimizer | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
 | | Windows Features | Status · Tools |
-| Hardware | Hardware Intelligence | System · Drivers · Component tools · Device settings |
+| Hardware | Hardware Intelligence | Overview · CPU · GPU · Memory · Motherboard · Storage · Network · System · Devices |
+| | Component and Device Tools | Component tools · Device settings |
 | | CPU and Power | Power plans · Tools |
-| | GPU Driver Manager, Storage Health, BIOS Optimizer | One page each |
+| | GPU Driver Manager | Driver Center · Driver Builder · Driver debloat |
+| | Storage Health, BIOS Optimizer | One page each |
 | Gaming | Gaming Optimizer | The category's list |
-| | NVIDIA Profiles | NVIDIA Profiles |
-| Performance | Performance Monitor | Resources · Processes |
+| | NVIDIA | NVIDIA Profiles · G-SYNC & VRR (NVIDIA cards only) |
+| Performance | Benchmark Lab | Overview · CPU · GPU · Memory · Storage · Gaming · Responsiveness · Comparisons · History |
+| | Performance Monitor | Resources · Processes |
 | | Before and After | Before and After |
 | | Network Diagnostics | Connection · Latency · Stability |
 | Management | Backups, History and Rollback, Profiles, Windows Update Status | One page each |
@@ -93,7 +97,7 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 |---|---|
 | Windows Optimization | Windows Optimizer › All tweaks, and each category |
 | Network Optimization | Optimization › Network Optimizer |
-| GPU and Drivers, BIOS Settings | Hardware › GPU Driver Manager and BIOS Optimizer, Gaming › NVIDIA Profiles |
+| GPU and Drivers, BIOS Settings | Hardware › GPU Driver Manager and BIOS Optimizer, Gaming › NVIDIA |
 | Services | Optimization › Services |
 | Startup Apps | Optimization › Startup Apps |
 | Power Plans | Hardware › CPU and Power |
@@ -125,7 +129,7 @@ Services are handled as registry writes to `HKLM\SYSTEM\CurrentControlSet\Servic
 
 ## Idle use and Gaming Mode
 
-There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Performance Monitor pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
+Benchmark Lab reads sensors once a second, only while a benchmark you started is running. There is no service, tray icon, scheduled task or timer that runs while the app is idle. One timer runs once after a page change, to give memory back. The two Performance Monitor pages read every 2 and 4 seconds while they are on screen and Amethyst is the active window; leaving the page stops the timer, closes the counters and drops the readings. (The Resource Monitor has a checkbox to keep reading behind another window.) In the background the process asks Windows for efficiency mode (EcoQoS).
 
 Gaming Mode postpones launch checks while a full-screen app runs, and refuses to install updates until it closes. It asks Windows one question (`SHQueryUserNotificationState`) at the moment Amethyst is about to do something. It doesn't look at, open or change any other process, including its priority.
 
@@ -187,7 +191,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `gsync/` (driver setting backups, last seen driver), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 
