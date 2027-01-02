@@ -1,6 +1,6 @@
 # G-SYNC and VRR settings
 
-The **G-SYNC & VRR** page (Tweaks › Hardware) shows and changes hidden settings of NVIDIA's display driver for variable refresh: when frames are doubled, how flicker is smoothed, when variable refresh is active, and what the cursor does while a game delivers no frames. It is only shown on PCs with an NVIDIA graphics card.
+The **G-SYNC & VRR** page (Gaming › NVIDIA) shows and changes hidden settings of NVIDIA's display driver for variable refresh: when frames are doubled, how flicker is smoothed, when variable refresh is active, and what the cursor does while a game delivers no frames. It is only shown on PCs with an NVIDIA graphics card.
 
 NVIDIA doesn't document these settings. Nothing needs changing unless you have a problem they address.
 

@@ -1,6 +1,6 @@
 # Hardware and Drivers
 
-One section with what is in the PC, the graphics driver, and NVIDIA Driver Builder.
+What is in the PC (Hardware › Hardware Intelligence), and the graphics driver with NVIDIA Driver Builder (Hardware › GPU Driver Manager).
 
 ## Hardware pages
 
