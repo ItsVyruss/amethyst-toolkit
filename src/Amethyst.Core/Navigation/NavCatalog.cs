@@ -152,8 +152,8 @@ public static class NavCatalog
         Single(HardwareGroup, "diskhealth", "\uEDA2",
             new("diskhealth", "Storage Health", "What each disk reports about its health, wear and temperature.", "disk ssd hdd nvme smart health wear temperature drive failing")),
         Single(HardwareGroup, "firmware", "\uE950",
-            new("bios", "BIOS Settings", "Check, read, back up and change BIOS settings through AMI's SCEWIN.",
-                "bios optimizer uefi scewin nvram ami firmware motherboard cpu memory auto check optimize")),
+            new("bios", "BIOS Optimizer", "Recognise the board, compare its BIOS settings with documented values, and change, back up and undo them through AMI's SCEWIN.",
+                "bios settings uefi scewin nvram ami firmware motherboard cpu memory auto check optimize")),
 
         // ---- Gaming
         Single(Gaming, "gaming", "\uE7FC", Category("gaming", "Gaming Optimizer")),

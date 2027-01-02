@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "amethyst.platform.intel-apo",
+  "version": 1,
+  "title": "Intel Application Optimization (LGA1700, LGA1851)",
+  "author": "Amethyst",
+  "updated": "2026-12-30",
+  "verification": "documented",
+  "match": {
+    "cpu": "Intel",
+    "platforms": [
+      "LGA1700",
+      "LGA1851"
+    ]
+  },
+  "settings": [
+    {
+      "id": "intel-dtt",
+      "title": "Intel Dynamic Tuning / Platform Framework",
+      "category": "CPU",
+      "relevance": "performance",
+      "names": [
+        "intel(r) dynamic tuning technology",
+        "intel dynamic tuning technology",
+        "intel(r) innovation platform framework",
+        "intel innovation platform framework",
+        "intel(r) dynamic tuning"
+      ],
+      "values": [
+        "Enabled"
+      ],
+      "policy": "review",
+      "why": "Intel Application Optimization (APO) needs it, together with Intel's driver from the board maker.",
+      "benefit": "Higher frame rates in the games Intel lists, on the processors Intel lists. Nothing anywhere else.",
+      "downside": "Without the driver, Windows shows an unknown device and nothing gets faster.",
+      "confidence": "medium",
+      "source": "https://www.intel.com/content/www/us/en/support/articles/000095419/processors.html"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "amethyst.platform.intel-core-desktop",
+  "version": 1,
+  "title": "Intel Core desktop (LGA1200, LGA1700, LGA1851)",
+  "author": "Amethyst",
+  "updated": "2026-12-30",
+  "verification": "documented",
+  "match": {
+    "cpu": "Intel",
+    "platforms": [
+      "LGA1200",
+      "LGA1700",
+      "LGA1851"
+    ]
+  },
+  "settings": [
+    {
+      "id": "speed-shift",
+      "title": "Intel Speed Shift",
+      "category": "CPU",
+      "relevance": "performance",
+      "names": [
+        "intel(r) speed shift technology",
+        "intel speed shift technology",
+        "speed shift",
+        "intel speed shift"
+      ],
+      "values": [
+        "Enabled",
+        "Enable",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Lets the processor pick its own speed in hardware instead of waiting for Windows.",
+      "benefit": "Reacts to sudden load faster.",
+      "downside": "None known when left at the default.",
+      "confidence": "medium",
+      "source": "https://docs.kernel.org/admin-guide/pm/intel_pstate.html"
+    },
+    {
+      "id": "speedstep",
+      "title": "Intel SpeedStep",
+      "category": "Power management",
+      "relevance": "none",
+      "names": [
+        "intel(r) speedstep(tm)",
+        "intel(r) speedstep technology",
+        "intel speedstep technology",
+        "enhanced intel speedstep technology",
+        "intel speedstep",
+        "enhanced intel speedstep® technology"
+      ],
+      "values": [
+        "Enabled",
+        "Enable",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Lets the processor run slower while there is little to do. Turbo Boost is managed through the same mechanism.",
+      "benefit": "Lower heat and noise when idle. No gain in games by itself.",
+      "downside": "None known when left at the default.",
+      "confidence": "medium",
+      "source": "https://docs.oracle.com/en/servers/x86/x8-8/service-manual/bios-advanced-menu-cpu-power-management-configuration-options.html"
+    },
+    {
+      "id": "vt-d",
+      "title": "Intel VT-d",
+      "category": "Virtualization",
+      "relevance": "security",
+      "names": [
+        "vt-d",
+        "intel vt-d",
+        "intel(r) vt-d",
+        "intel vt-d technology",
+        "intel vt for directed i/o (vt-d)"
+      ],
+      "values": [
+        "Enabled",
+        "Enable",
+        "Auto"
+      ],
+      "policy": "review",
+      "why": "Keeps devices from reading memory that isn't theirs. Windows' Kernel DMA Protection needs it.",
+      "benefit": "Protection, not speed.",
+      "downside": "None for most people.",
+      "confidence": "high",
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-kernel-dma-protection",
+      "security": true
+    },
+    {
+      "id": "intel-c-states",
+      "title": "Processor C-states",
+      "category": "Power management",
+      "relevance": "none",
+      "names": [
+        "c states",
+        "cpu c-states",
+        "cpu c-state",
+        "cpu c states support",
+        "intel c-state"
+      ],
+      "values": [],
+      "policy": "review",
+      "why": "Lets idle cores switch parts of themselves off.",
+      "benefit": "Lower idle power and heat. Amethyst knows no documented figure that shows games gain from turning it off, so it doesn't suggest a value.",
+      "downside": "Turning it off raises idle power and can keep other cores from reaching their highest turbo.",
+      "confidence": "medium",
+      "source": "https://docs.kernel.org/admin-guide/pm/cpuidle.html"
+    }
+  ]
+}

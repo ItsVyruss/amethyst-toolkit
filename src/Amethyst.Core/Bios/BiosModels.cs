@@ -10,6 +10,8 @@ public sealed class BiosChange
     public string Key { get; set; } = "";
     public string Name { get; set; } = "";
     public string From { get; set; } = "";
+    /// <summary>The value it was reviewed with: an option's code or a number's digits. The write stops if the BIOS has another by then.</summary>
+    public string? FromCode { get; set; }
     /// <summary>Option label, or the number for numeric settings.</summary>
     public string To { get; set; } = "";
     /// <summary>Option code (the hex in brackets) for option settings.</summary>
@@ -47,6 +49,7 @@ public sealed class BiosChange
         change.Key = s.Key;
         change.Name = s.Name;
         change.From = s.CurrentLabel;
+        change.FromCode = s.Kind == NvramKind.Options ? s.CurrentCode : s.Value;
         change.Source = source;
         (change.Risk, change.RiskReason) = BiosRisks.Classify(s, change);
         return change;

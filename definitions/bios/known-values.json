@@ -6,6 +6,8 @@
     {
       "id": "above-4g",
       "title": "Above 4G Decoding",
+      "category": "PCIe and GPU",
+      "relevance": "compatibility",
       "names": [
         "above 4g decoding",
         "above 4g memory/crypto currency mining",
@@ -35,6 +37,8 @@
     {
       "id": "rebar",
       "title": "Resizable BAR",
+      "category": "PCIe and GPU",
+      "relevance": "performance",
       "names": [
         "re-size bar support",
         "resize bar support",
@@ -75,6 +79,8 @@
     {
       "id": "csm",
       "title": "Compatibility Support Module (CSM)",
+      "category": "Boot and system",
+      "relevance": "compatibility",
       "names": [
         "csm support",
         "launch csm",
@@ -102,6 +108,8 @@
     {
       "id": "turbo",
       "title": "Intel Turbo Boost",
+      "category": "CPU",
+      "relevance": "performance",
       "names": [
         "turbo mode",
         "intel turbo boost technology",
@@ -114,6 +122,7 @@
       "biosVersions": "",
       "values": [
         "Enabled",
+        "Enable",
         "Auto"
       ],
       "policy": "eligible",
@@ -128,6 +137,8 @@
     {
       "id": "hyper-threading",
       "title": "Hyper-Threading",
+      "category": "CPU",
+      "relevance": "performance",
       "names": [
         "hyper-threading",
         "hyper threading",
@@ -140,6 +151,7 @@
       "biosVersions": "",
       "values": [
         "Enabled",
+        "Enable",
         "Auto"
       ],
       "policy": "eligible",
@@ -154,6 +166,8 @@
     {
       "id": "cppc",
       "title": "CPPC (processor performance control)",
+      "category": "CPU",
+      "relevance": "performance",
       "names": [
         "cppc",
         "collaborative processor performance control"
@@ -177,6 +191,8 @@
     {
       "id": "secure-boot",
       "title": "Secure Boot",
+      "category": "Security",
+      "relevance": "security",
       "names": [
         "secure boot",
         "secure boot enable",
@@ -201,6 +217,8 @@
     {
       "id": "tpm",
       "title": "TPM (security processor)",
+      "category": "Security",
+      "relevance": "security",
       "names": [
         "amd ftpm switch",
         "ftpm switch",
@@ -235,6 +253,8 @@
     {
       "id": "virtualization",
       "title": "Processor virtualization",
+      "category": "Virtualization",
+      "relevance": "security",
       "names": [
         "svm mode",
         "svm",
@@ -264,6 +284,8 @@
     {
       "id": "memory-profile",
       "title": "Memory profile (XMP or EXPO)",
+      "category": "Memory",
+      "relevance": "performance",
       "names": [
         "xmp",
         "load xmp setting",

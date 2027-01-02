@@ -13,6 +13,9 @@ public sealed class AppSettings
     public string? LastUpdateError { get; set; }
     /// <summary>Full path of the user's own SCEWIN_64.exe (never bundled).</summary>
     public string? ScewinPath { get; set; }
+    /// <summary>The chipset picked by hand, when the board's own data contradicts itself.</summary>
+    public string? BiosChipsetChoice { get; set; }
+    public DateTime LastBiosProfileCheck { get; set; }
     /// <summary>Sidebar shows icons only.</summary>
     public bool SidebarCollapsed { get; set; }
     /// <summary>Keys of the sidebar categories that are open.</summary>

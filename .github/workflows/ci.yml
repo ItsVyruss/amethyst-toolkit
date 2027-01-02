@@ -20,6 +20,8 @@ jobs:
         run: dotnet build AmethystToolkit.sln -c Release
       - name: Test
         run: dotnet test tests/Amethyst.Core.Tests -c Release --no-build
+      - name: BIOS profiles
+        run: dotnet run --project tools/ReleaseTool -c Release -- check-profiles definitions/bios/profiles bios-profile-package
       - name: Known vulnerabilities in the packages
         shell: pwsh
         run: |

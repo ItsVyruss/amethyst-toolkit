@@ -17,6 +17,9 @@ public sealed class KnownBiosSetting
 {
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
+    /// <summary>One of <see cref="BiosProfiles.Categories"/>.</summary>
+    public string Category { get; set; } = "";
+    public BiosRelevance Relevance { get; set; } = BiosRelevance.None;
     /// <summary>What boards call it, in lower case. The whole name has to match.</summary>
     public List<string> Names { get; set; } = [];
     /// <summary>"AMD", "Intel" or empty for both.</summary>
@@ -40,6 +43,26 @@ public sealed class KnownBiosSetting
     /// <summary>Ids of settings that must be right first, and of ones that must not be on.</summary>
     public List<string> Requires { get; set; } = [];
     public List<string> ConflictsWith { get; set; } = [];
+    /// <summary>Raises the risk Amethyst works out from the name. It can't lower it.</summary>
+    public BiosRisk? Risk { get; set; }
+    /// <summary>Where the setting is in one particular BIOS build. Only used when the export comes from that build.</summary>
+    public List<BiosToken> Tokens { get; set; } = [];
+    /// <summary>The board's default, where it is reliably known. SCEWIN's own "BIOS Default" goes first.</summary>
+    public string Default { get; set; } = "";
+
+    /// <summary>The profile this rule came from.</summary>
+    [JsonIgnore] public BiosProfile? Profile { get; set; }
+}
+
+/// <summary>What changing a setting is good for. Said plainly, so nothing is sold as faster that isn't.</summary>
+public enum BiosRelevance { None, Performance, Compatibility, Security, Convenience }
+
+/// <summary>A setting's place in the build of a BIOS whose setup has this checksum.</summary>
+public sealed class BiosToken
+{
+    public string HiiCrc32 { get; set; } = "";
+    public string Token { get; set; } = "";
+    public string Offset { get; set; } = "";
 }
 
 public enum BiosState { AlreadyOptimized, OptimizationAvailable, Default, UserCustomized, Unsupported, Unknown, PotentiallyConflicting }
@@ -110,7 +133,13 @@ public static class BiosKnowledge
     {
         known ??= All;
         var byName = script.Settings.GroupBy(s => NvramScript.CleanName(s.Name).ToLowerInvariant()).ToDictionary(g => g.Key, g => g.ToList());
-        List<NvramSetting> Find(KnownBiosSetting k) => k.Names.Select(n => byName.GetValueOrDefault(n)).FirstOrDefault(l => l != null) ?? [];
+        List<NvramSetting> Find(KnownBiosSetting k)
+        {
+            // The same token means something else in another BIOS, so the checksum and the name both have to fit.
+            foreach (var t in k.Tokens.Where(t => script.HiiCrc32 != null && t.HiiCrc32.Equals(script.HiiCrc32, StringComparison.OrdinalIgnoreCase)))
+                if (script.Settings.Where(s => s.Key.Equals($"{t.Token}/{t.Offset}", StringComparison.OrdinalIgnoreCase) && k.Names.Contains(NvramScript.CleanName(s.Name).ToLowerInvariant())).ToList() is { Count: > 0 } exact) return exact;
+            return k.Names.Select(n => byName.GetValueOrDefault(n)).FirstOrDefault(l => l != null) ?? [];
+        }
         bool? Good(KnownBiosSetting k)
         {
             var copies = Find(k);

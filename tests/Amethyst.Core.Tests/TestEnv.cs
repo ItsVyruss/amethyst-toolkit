@@ -15,6 +15,8 @@ internal static class NeverTheRealDataFolder
         // AMETHYST_TESTS_READONLY=1: for a PC that must not be touched at all. Tests that write to their own registry key or
         // start a program then fail with "This is a read-only preview" instead of doing it.
         if (Environment.GetEnvironmentVariable("AMETHYST_TESTS_READONLY") == "1") ReadOnlySession.Begin();
+        // No test may ever start SCEWIN. Those that need a BIOS use FakeBios.
+        Bios.Scewin.Runner = (_, _, _, _, _) => throw new InvalidOperationException("A test tried to run SCEWIN.");
     }
 }
 
@@ -35,6 +37,12 @@ public sealed class TestEnv : IDisposable
     {
         // Only this test's own key: another test run may be using its neighbours.
         if (!ReadOnlySession.Active) Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(RegKey["HKCU\\".Length..], false);
-        try { Directory.Delete(DataDir, true); } catch { }
+        try
+        {
+            // BIOS backups are read-only.
+            foreach (var f in Directory.EnumerateFiles(DataDir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(DataDir, true);
+        }
+        catch { }
     }
 }

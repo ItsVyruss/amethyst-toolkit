@@ -5,7 +5,7 @@ Scan & Optimize reads this PC once and compares it with what it should be. It ch
 ## Where the expected values come from
 
 1. **The playbook.** The one applied last, or Amethyst OS when none was. Its YAML files and the data files of its scripts are read by a small parser. No playbook code is ever run.
-2. **Documented BIOS values.** See [Auto-check](SCEWIN.md#auto-check).
+2. **Documented BIOS values.** See [BIOS Optimizer](BIOS_OPTIMIZER.md).
 3. **A few checks of Amethyst's own**: processor limits, power plan, rated memory speed, disk health, graphics driver, refresh rate, TCP basics, DNS, and Windows' own security status. Security is only ever read.
 
 ## States

@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "amethyst.platform.amd-ryzen-desktop",
+  "version": 1,
+  "title": "AMD Ryzen desktop (AM4 and AM5)",
+  "author": "Amethyst",
+  "updated": "2026-12-30",
+  "verification": "documented",
+  "match": {
+    "cpu": "AMD",
+    "platforms": [
+      "AM4",
+      "AM5"
+    ]
+  },
+  "settings": [
+    {
+      "id": "cppc-preferred-cores",
+      "title": "CPPC Preferred Cores",
+      "category": "CPU",
+      "relevance": "performance",
+      "names": [
+        "cppc preferred cores",
+        "cppc preferred core"
+      ],
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "eligible",
+      "why": "Tells Windows which cores reach the highest clocks, so it can put the heaviest work on them.",
+      "benefit": "Work that depends on one fast core runs on the best one. Only processors whose cores differ gain from it.",
+      "downside": "None known when left at the default.",
+      "confidence": "medium",
+      "source": "https://docs.kernel.org/admin-guide/pm/amd-pstate.html",
+      "requires": [
+        "cppc"
+      ]
+    },
+    {
+      "id": "core-performance-boost",
+      "title": "Core Performance Boost",
+      "category": "CPU",
+      "relevance": "performance",
+      "names": [
+        "core performance boost"
+      ],
+      "values": [
+        "Auto",
+        "Enabled"
+      ],
+      "policy": "review",
+      "why": "Lets cores run above their base clock. AMD ships it on.",
+      "benefit": "Without it the processor stays at its base clock, which is much slower in games.",
+      "downside": "More heat and power use under load, within the processor's own limits.",
+      "confidence": "high",
+      "source": "https://docs.kernel.org/admin-guide/pm/amd-pstate.html"
+    },
+    {
+      "id": "global-c-states",
+      "title": "Global C-state Control",
+      "category": "Power management",
+      "relevance": "none",
+      "names": [
+        "global c-state control"
+      ],
+      "values": [],
+      "policy": "review",
+      "why": "Lets idle cores switch parts of themselves off.",
+      "benefit": "Lower idle power and heat. Amethyst knows no documented figure that shows games gain from turning it off, so it doesn't suggest a value.",
+      "downside": "Turning it off raises idle power and can keep other cores from reaching their highest boost.",
+      "confidence": "medium",
+      "source": "https://docs.kernel.org/admin-guide/pm/cpuidle.html"
+    },
+    {
+      "id": "smt",
+      "title": "Simultaneous multithreading (SMT)",
+      "category": "CPU",
+      "relevance": "none",
+      "names": [
+        "smt control",
+        "smt mode"
+      ],
+      "values": [],
+      "policy": "review",
+      "why": "Lets each core work on two threads. Consumer boards ship with it on.",
+      "benefit": "Many programs gain from it. A few games run slightly faster without it, others slower, so only a test with your own games can tell.",
+      "downside": "Turning it off halves the number of threads.",
+      "confidence": "medium",
+      "source": "https://www.amd.com/en/blogs/2025/simultaneous-multithreading-driving-performance-a.html"
+    },
+    {
+      "id": "iommu",
+      "title": "IOMMU",
+      "category": "Virtualization",
+      "relevance": "security",
+      "names": [
+        "iommu"
+      ],
+      "values": [
+        "Enabled",
+        "Auto"
+      ],
+      "policy": "review",
+      "why": "Keeps devices from reading memory that isn't theirs. Windows' Kernel DMA Protection needs it.",
+      "benefit": "Protection, not speed.",
+      "downside": "None for most people.",
+      "confidence": "high",
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-kernel-dma-protection",
+      "security": true
+    }
+  ]
+}

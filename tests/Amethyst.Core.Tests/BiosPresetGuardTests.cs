@@ -8,13 +8,20 @@ public class BiosPresetGuardTests
     private static readonly BiosHardware Ryzen = new() { CpuVendor = "AMD", CpuName = "AMD Ryzen 7 9800X3D 8-Core Processor", BiosVendor = "American Megatrends International, LLC." };
 
     /// <summary>
-    /// Amethyst ships no BIOS presets: every one comes from the user. The only BIOS data in the app is the list of documented
-    /// values the auto-check compares with (see BiosKnowledgeTests), which holds no clock, voltage, limit or timing.
+    /// Amethyst ships no BIOS presets: every one comes from the user. The BIOS data in the app is the chipset table, the list of
+    /// documented values and the optimizer's baseline profiles, which hold no clock, voltage, limit or timing.
     /// </summary>
     [Fact]
     public void No_BIOS_preset_is_built_into_the_app()
     {
-        Assert.EndsWith("known-values.json", Assert.Single(typeof(BiosPresets).Assembly.GetManifestResourceNames(), n => n.Contains("bios", StringComparison.OrdinalIgnoreCase)));
+        string[] known = ["bios/known-values.json", "bios/chipsets.json", "bios/profiles/"];
+        Assert.All(typeof(BiosPresets).Assembly.GetManifestResourceNames().Where(n => n.Contains("bios", StringComparison.OrdinalIgnoreCase)), n => Assert.Contains(known, k => n.Replace('\\', '/').Contains(k, StringComparison.Ordinal)));
+        // The maker's own boost may be recommended on, one at a time. Nothing else that counts as overclocking has a value.
+        foreach (var s in BiosProfiles.BuiltIn.SelectMany(p => p.Settings).Where(s => s.Values.Count > 0 && s.Names.Any(BiosRisks.IsOverclock)))
+        {
+            Assert.Equal(BiosPolicy.Review, s.Policy);
+            Assert.All(s.Values, v => Assert.Contains(v, new[] { "Enabled", "Enable", "Auto" }));
+        }
         Assert.All(BiosPresets.Custom(), p => Assert.True(File.Exists(p.FilePath)));
     }
 

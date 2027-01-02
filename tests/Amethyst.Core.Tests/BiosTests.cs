@@ -317,10 +317,11 @@ public class BiosTests
     public void Bios_jobs_survive_the_trip_to_the_elevated_worker()
     {
         var change = BiosChange.For(NvramScript.Parse(Fixture()).Settings[0], "Disabled", "Preset: X")!;
-        Elevation.OperationJob job = new BiosApplyJob { Title = "t", ScewinPath = @"C:\x\SCEWIN_64.exe", ExpectedHiiCrc32 = "96554AB9", Changes = [change], Backup = true, Source = "Preset: X" };
+        Elevation.OperationJob job = new BiosApplyJob { Title = "t", ScewinPath = @"C:\x\SCEWIN_64.exe", ExpectedHiiCrc32 = "96554AB9", Changes = [change], ExpectedSettings = 7, Watch = new() { ["0B/04"] = "01" }, DryRun = true, Source = "Preset: X" };
         var json = System.Text.Json.JsonSerializer.Serialize(job, Infrastructure.Json.Options);
         var back = Assert.IsType<BiosApplyJob>(System.Text.Json.JsonSerializer.Deserialize<Elevation.OperationJob>(json, Infrastructure.Json.Options));
-        Assert.Equal(("96554AB9", true, "0A/03", "00", BiosRisk.Caution), (back.ExpectedHiiCrc32, back.Backup, back.Changes[0].Key, back.Changes[0].ToCode, back.Changes[0].Risk));
+        Assert.Equal((7, "01", true), (back.ExpectedSettings, back.Watch["0B/04"], back.DryRun));
+        Assert.Equal(("96554AB9", "03", "0A/03", "00", BiosRisk.Caution), (back.ExpectedHiiCrc32, back.Changes[0].FromCode, back.Changes[0].Key, back.Changes[0].ToCode, back.Changes[0].Risk));
         Elevation.OperationJob read = new BiosReadJob { ScewinPath = "x", ConfirmRunId = "r1" };
         Assert.Equal("r1", Assert.IsType<BiosReadJob>(System.Text.Json.JsonSerializer.Deserialize<Elevation.OperationJob>(System.Text.Json.JsonSerializer.Serialize(read, Infrastructure.Json.Options), Infrastructure.Json.Options)).ConfirmRunId);
     }

@@ -14,10 +14,13 @@ public sealed class ScewinTool
     public string? Signer { get; init; }
     public bool SignatureValid { get; init; }
     public List<string> MissingFiles { get; init; } = [];
+    /// <summary>Whether it is a 64-bit Intel/AMD program on such a Windows. Its driver can't be loaded anywhere else.</summary>
+    public bool RightArchitecture { get; init; } = true;
 
     /// <summary>Why it can't be used, or null when it can.</summary>
     public string? Problem => !File.Exists(ExePath) ? "SCEWIN_64.exe was not found at the saved location."
         : !SignatureValid ? "SCEWIN_64.exe is not signed by AMI (or its signature is invalid), so Amethyst will not run it."
+        : !RightArchitecture ? "SCEWIN_64.exe and its driver only work on 64-bit Windows for Intel and AMD processors."
         : MissingFiles.Count > 0 ? $"{string.Join(" and ", MissingFiles)} must be in the same folder as SCEWIN_64.exe."
         : null;
 
@@ -94,10 +97,26 @@ public static class Scewin
         {
             ExePath = exePath,
             SignatureValid = valid,
+            RightArchitecture = RuntimeInformation.OSArchitecture == Architecture.X64 && IsX64(exePath),
             Signer = signer,
             MissingFiles = DriverFiles.Where(f => !File.Exists(Path.Combine(folder, f))).ToList(),
         };
     }
+
+    /// <summary>The machine type in the program's header.</summary>
+    internal static bool IsX64(string path)
+    {
+        try
+        {
+            using var s = File.OpenRead(path);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(s);
+            return pe.PEHeaders.CoffHeader.Machine == System.Reflection.PortableExecutable.Machine.Amd64;
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>What runs SCEWIN. The tests put a pretend BIOS here, so they never start the real one.</summary>
+    internal static Func<string, bool, string, string, CancellationToken, Task<ScewinRun>> Runner { get; set; } = RunAsync;
 
     /// <summary>Checks the file's Authenticode signature with Windows and that the signer is AMI.</summary>
     public static (bool Valid, string? Signer) VerifySignature(string path)
@@ -242,6 +261,7 @@ internal sealed record ScewinRun(ProcessResult Result, string LogPath, bool Expo
     public List<string> Problems => Output.Split('\n').Select(l => l.Trim())
         .Where(l => l.StartsWith("WARNING", StringComparison.OrdinalIgnoreCase) || l.StartsWith("ERROR", StringComparison.OrdinalIgnoreCase)
                     || l.Contains("Unable to load", StringComparison.OrdinalIgnoreCase) || l.Contains("not compatible", StringComparison.OrdinalIgnoreCase) || l.Contains("not supported", StringComparison.OrdinalIgnoreCase)
+                    || l.Contains("unmatched question", StringComparison.OrdinalIgnoreCase) || l.Contains("does not match", StringComparison.OrdinalIgnoreCase)
                     || l.Contains("identification failed", StringComparison.OrdinalIgnoreCase))
         .Distinct().ToList();
 

@@ -20,28 +20,42 @@ public static class MemoryModules
     private static extern uint GetSystemFirmwareTable(uint provider, uint table, byte[]? buffer, uint size);
 
     /// <summary>Installed modules, and how many slots the firmware reports in total.</summary>
-    public static (List<MemoryModule> Modules, int Slots) Read()
+    public static (List<MemoryModule> Modules, int Slots) Read() => Parse(Table());
+
+    /// <summary>The whole table, without Windows' header.</summary>
+    internal static byte[] Table()
     {
         var size = GetSystemFirmwareTable(Rsmb, 0, null, 0);
         if (size == 0) throw new InvalidOperationException("The firmware offers no SMBIOS table.");
         var raw = new byte[size];
         if (GetSystemFirmwareTable(Rsmb, 0, raw, size) == 0) throw new InvalidOperationException("The SMBIOS table couldn't be read.");
-        return Parse(raw.AsSpan(Math.Min(8, raw.Length))); // RawSMBIOSData has an 8-byte header
+        return raw[Math.Min(8, raw.Length)..]; // RawSMBIOSData has an 8-byte header
+    }
+
+    /// <summary>Steps through the table. False at its end, or where it is malformed: stop rather than guess.</summary>
+    internal static bool Next(ReadOnlySpan<byte> table, ref int at, out int type, out ReadOnlySpan<byte> structure, out ReadOnlySpan<byte> strings)
+    {
+        type = 127; structure = default; strings = default;
+        if (at + 4 > table.Length) return false;
+        int length = table[at + 1];
+        if (length < 4 || at + length > table.Length) return false;
+        type = table[at];
+        structure = table.Slice(at, length);
+        // Strings follow the structure, each ending in NUL, with an extra NUL after the last.
+        var end = at + length;
+        while (end + 1 < table.Length && (table[end] != 0 || table[end + 1] != 0)) end++;
+        strings = table[(at + length)..Math.Min(end, table.Length)];
+        at = end + 2;
+        return type != 127;
     }
 
     internal static (List<MemoryModule> Modules, int Slots) Parse(ReadOnlySpan<byte> table)
     {
         var modules = new List<MemoryModule>();
         int slots = 0, at = 0;
-        while (at + 4 <= table.Length)
+        while (Next(table, ref at, out var type, out var s, out var strings))
         {
-            int type = table[at], length = table[at + 1];
-            if (length < 4 || at + length > table.Length) break; // malformed: stop rather than guess
-            var s = table.Slice(at, length);
-            // Strings follow the structure, each ending in NUL, with an extra NUL after the last.
-            var end = at + length;
-            while (end + 1 < table.Length && (table[end] != 0 || table[end + 1] != 0)) end++;
-            var strings = table[(at + length)..Math.Min(end, table.Length)];
+            var length = s.Length;
             if (type == 17 && length >= 0x15)
             {
                 slots++;
@@ -50,8 +64,6 @@ public static class MemoryModules
                         length > 0x17 ? Text(strings, s[0x17]) : "", length > 0x1A ? Text(strings, s[0x1A]) : "",
                         length >= 0x17 && BinaryPrimitives.ReadUInt16LittleEndian(s[0x15..]) is > 0 and < 0xFFFF and var std ? std : null));
             }
-            if (type == 127) break;
-            at = end + 2;
         }
         return (modules, slots);
     }
@@ -78,7 +90,7 @@ public static class MemoryModules
         0x14 => "DDR", 0x15 => "DDR2", 0x18 => "DDR3", 0x1A => "DDR4", 0x22 => "DDR5", 0x1B => "LPDDR", 0x1C => "LPDDR2", 0x1D => "LPDDR3", 0x1E => "LPDDR4", 0x23 => "LPDDR5", _ => "",
     };
 
-    private static string Text(ReadOnlySpan<byte> strings, byte index)
+    internal static string Text(ReadOnlySpan<byte> strings, byte index)
     {
         if (index == 0) return "";
         for (var i = 1; strings.Length > 0; i++)

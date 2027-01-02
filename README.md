@@ -10,7 +10,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
-- **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards. Auto-check compares your settings with a short list of documented values.
+- **BIOS Optimizer**: recognises the board, compares its BIOS settings with documented values, and changes only what you pick, with a dry run, a backup, a read-back and undo. It works through AMI's SCEWIN, which you supply (it can't be redistributed). No board-specific profile is included yet; see [BIOS Optimizer](docs/BIOS_OPTIMIZER.md).
 - **Playbooks (.apbx)**: a page of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
 - **App debloating**: Brave, through its official policies. Shields, Safe Browsing and updates are never touched.
 - **Profiles and backups**: built-in and custom sets of tweaks, and every original value kept so you can undo one change or many.
@@ -81,7 +81,9 @@ docs/               Architecture and contributor guides.
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection
 - [Playbooks (.apbx)](docs/APBX_PROFILES.md)
-- [BIOS settings (SCEWIN)](docs/SCEWIN.md): file format, apply and verify steps, your own presets
+- [BIOS Optimizer](docs/BIOS_OPTIMIZER.md): detection, recommendations, apply, undo, limits
+- [BIOS profiles](docs/BIOS_PROFILES.md): write, test, submit, review and sign profiles
+- [BIOS settings (SCEWIN)](docs/SCEWIN.md): setup, file format, your own presets
 - [Releasing](docs/RELEASING.md)
 - [Design](docs/DESIGN.md)
 - [Contributing](CONTRIBUTING.md)
