@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "amethyst.platform.amd-am5",
+  "version": 1,
+  "title": "AMD AM5 (DDR5)",
+  "author": "Amethyst",
+  "updated": "2026-12-30",
+  "verification": "documented",
+  "match": {
+    "cpu": "AMD",
+    "platforms": [
+      "AM5"
+    ]
+  },
+  "settings": [
+    {
+      "id": "memory-context-restore",
+      "title": "Memory Context Restore",
+      "category": "Memory",
+      "relevance": "convenience",
+      "names": [
+        "memory context restore"
+      ],
+      "values": [],
+      "policy": "review",
+      "why": "Reuses the result of the last memory training instead of training again at every start.",
+      "benefit": "Much shorter start-up. It makes nothing faster once Windows runs.",
+      "downside": "Some memory kits become unstable with it, above all with an EXPO profile. No board maker documents a value that fits every kit, so Amethyst doesn't suggest one.",
+      "confidence": "medium",
+      "source": "https://www.tomshardware.com/news/msi-updates-its-amd-x670-and-b650-mobos-to-cut-boot-times-in-half"
+    },
+    {
+      "id": "memory-power-down",
+      "title": "Memory power down",
+      "category": "Memory",
+      "relevance": "none",
+      "names": [
+        "power down enable"
+      ],
+      "values": [],
+      "policy": "review",
+      "why": "Lets memory sleep between accesses.",
+      "benefit": "Saves a little power. Off may lower memory latency very slightly.",
+      "downside": "Users report that Memory Context Restore is unstable with it off, so the two have to be tested together. Amethyst doesn't suggest a value.",
+      "confidence": "low",
+      "source": "https://www.techpowerup.com/forums/threads/am5-boot-times-improve-radically-with-memory-context-restore-enabled.322285"
+    }
+  ]
+}

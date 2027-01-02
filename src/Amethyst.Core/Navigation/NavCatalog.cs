@@ -127,7 +127,7 @@ public static class NavCatalog
         ], Group: "Hardware"),
         new("firmware", "BIOS", "\uE950", "Motherboard settings: check them against documented values, back them up and change them.",
         [
-            new("bios", "BIOS Settings", "Check, read, back up and change BIOS settings through AMI's SCEWIN.",
+            new("bios", "BIOS Optimizer", "Recognise the board, compare its BIOS settings with documented values, and change, back up and undo them through AMI's SCEWIN.",
                 "bios uefi scewin nvram ami firmware motherboard cpu memory auto check optimize", "BIOS"),
         ], Group: "Hardware"),
         new("monitoring", "Monitoring", "\uE9D2", "Live use of this PC, read only while the page is open.",

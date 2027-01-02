@@ -107,7 +107,8 @@ public sealed class NvramSetting
 public sealed class NvramScript
 {
     private readonly List<string> _lines;
-    private readonly string _newLine;
+    /// <summary>What each line ends with. SCEWIN mixes "\n" and "\r\n" in one file on some versions.</summary>
+    private readonly List<string> _endings;
 
     public string? HiiCrc32 { get; }
     public string? UtilityVersion { get; }
@@ -121,10 +122,10 @@ public sealed class NvramScript
     private static readonly Regex NumberValue = new(@"^(?<lead>Value\s*=\s*)<(?<v>[^>]*)>(?<tail>.*)$", RegexOptions.Compiled);
     private static readonly Regex NameNoise = new(@"\{\w+#\s*", RegexOptions.Compiled);
 
-    private NvramScript(List<string> lines, string newLine)
+    private NvramScript(List<string> lines, List<string> endings)
     {
         _lines = lines;
-        _newLine = newLine;
+        _endings = endings;
         var settings = new List<NvramSetting>();
         for (var i = 0; i < lines.Count; i++)
         {
@@ -147,9 +148,11 @@ public sealed class NvramScript
 
     public static NvramScript Parse(string text)
     {
-        var newLine = text.Contains("\r\n") ? "\r\n" : "\n";
-        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
-        var script = new NvramScript(lines, newLine);
+        var raw = text.Split('\n');
+        // The last piece has no line end of its own.
+        var endings = raw.Select((l, i) => i == raw.Length - 1 ? "" : l.EndsWith('\r') ? "\r\n" : "\n").ToList();
+        var lines = raw.Select((l, i) => i < raw.Length - 1 && l.EndsWith('\r') ? l[..^1] : l).ToList();
+        var script = new NvramScript(lines, endings);
         if (script.Settings.Count == 0) throw new InvalidDataException("This is not a SCEWIN NVRAM script: it has no \"Setup Question\" entries.");
         return script;
     }
@@ -158,7 +161,7 @@ public sealed class NvramScript
 
     public void Save(string path) => File.WriteAllText(path, ToText(), Encoding.Latin1);
 
-    public string ToText() => string.Join(_newLine, _lines);
+    public string ToText() => string.Concat(_lines.Select((l, i) => l + _endings[i]));
 
     public NvramScript Clone() => Parse(ToText());
 

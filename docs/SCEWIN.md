@@ -1,15 +1,17 @@
 # BIOS settings (SCEWIN)
 
-The **BIOS (SCEWIN)** page reads, backs up and changes motherboard BIOS settings through AMI's SCEWIN (AMISCE for Windows). It can change options the BIOS setup screen hides. Everything is on one page:
+The **BIOS Optimizer** page reads, backs up and changes motherboard BIOS settings through AMI's SCEWIN (AMISCE for Windows). It can change options the BIOS setup screen hides. This file covers SCEWIN itself and the general tools. What is recommended and why is in [BIOS Optimizer](BIOS_OPTIMIZER.md). Everything is on one page:
 
 | Tab | What it's for |
 |---|---|
 | Status (always shown) | SCEWIN's location, signer and version; your board, BIOS and CPU; when settings were last read. |
+| Optimizer | Recommendations for this board, with a dry run and Apply. |
 | All settings | Every setting SCEWIN exports: search, filter, see current and available values, change one. |
 | Review & apply | Every pending change, current → new, with its risk, before anything is written. |
 | My presets | Presets you imported or saved, each checked against your BIOS setting by setting. Amethyst includes none. |
 | Backups | Automatic and manual backups: create, import, export, review a restore, delete. |
-| Activity | Each apply: what was written, SCEWIN's warnings, the log, and the check after a restart. |
+| Activity | Each apply: what was written, SCEWIN's warnings, the log, and the check after a restart. Undo, and a report to send in. |
+| Profiles | Installed profiles, coverage of this board, import and update. |
 
 ## SCEWIN is not bundled
 
@@ -50,13 +52,13 @@ Options	=[00]Disabled	// Move "*" to the desired Option
 - **Commented-out blocks** (`// Setup Question …`) are inactive and ignored.
 - `HIICrc32` identifies the setup layout of one BIOS build. Token and offset identify a setting within it.
 
-When Amethyst changes a setting it only moves the `*` or rewrites the `<value>`. Every other byte of the file stays as SCEWIN wrote it, which is tested on a real 1,313-setting export.
+When Amethyst changes a setting it only moves the `*` or rewrites the `<value>`. Every other byte stays as SCEWIN wrote it, mixed line endings included.
 
 ## Applying changes
 
-1. **Fresh read.** The settings are read again. If `HIICrc32` differs from the read you reviewed (for example after a BIOS update), it stops without writing anything.
-2. **Backup.** The fresh read is saved under Backups, unless you turned that off.
-3. **Write.** The import script is the fresh read with only your selected changes applied, and SCEWIN imports it.
+1. **Fresh read.** The settings are read again. If `HIICrc32` differs from the read you reviewed (for example after a BIOS update), it stops without writing anything. It also stops if a chosen setting changed since, or the export is incomplete.
+2. **Backup.** The fresh read is saved under Backups, read-only and with its checksum. This can't be turned off.
+3. **Write.** The import script is the fresh read with only your selected changes applied, and SCEWIN imports it. The file is checked first: nothing else in it may differ.
 4. **Read back.** The settings are read once more. Each change is reported as:
    - **Written:** the read-back shows the new value stored in NVRAM.
    - **Not written:** still the old value. SCEWIN's warnings explain why, for example `Cannot update protected variable AMD_PBS_SETUP`.
@@ -77,19 +79,13 @@ Labels come from the setting's name (see `BiosRisks`):
 
 Some boards protect the BIOS variables SCEWIN writes. ASRock and ASUS boards, for example, need "Password protection of Runtime Variables" turned off under the UEFI variable protection settings. When that happens, SCEWIN prints a warning and the read-back shows **Not written**; Amethyst doesn't work around it.
 
-## Auto-check
+## Recommendations
 
-Auto-check compares the settings of the last read with `definitions/bios/known-values.json`: ten settings whose right value is documented by Intel, NVIDIA, AMD, Microsoft, Oracle or the Linux kernel, each with its source, benefit, risk and confidence. It has no opinion on anything else, and says only whether those settings are at the board's default.
-
-- It only proposes an option the firmware itself lists, and only where the processor, graphics card and start-up mode fit.
-- Ticked for you: settings at their default whose documented value differs. A setting somebody changed is shown as "User customized" and never ticked.
-- Secure Boot, TPM, CSM, virtualization and memory profiles are reviewed and agreed to one at a time. Voltages, timings, clocks and power limits are not on the list.
-- Everything goes through Review & apply, with its backup, confirmation and read-back. "Save as a list" writes the changes with instructions for making them by hand. That file changes nothing.
-- PC Checker uses the last read. If Windows has restarted since, those results count as unable to verify until you read the BIOS again.
+See [BIOS Optimizer](BIOS_OPTIMIZER.md). "Save as a list" writes the selected changes with instructions for making them by hand, and changes nothing. PC Checker compares the last read with the general rules only. If Windows has restarted since, those results count as unable to verify until you read the BIOS again.
 
 ## Presets
 
-Amethyst ships no BIOS presets and never suggests BIOS values: what suits one board can stop another from starting. You bring your own, by importing a file or saving your own changes.
+Amethyst ships no BIOS presets: what suits one board can stop another from starting. (Profiles are different: they hold documented values and no overclocking.) You bring your own, by importing a file or saving your own changes.
 
 A preset is a list of setting names and values:
 
@@ -161,6 +157,7 @@ Everything lives under `bios/` in the data folder, so app updates never touch it
 | `backups/*.txt`, `*.json` | Backups and their details (board, BIOS version, layout, count, note) |
 | `runs/*.json` | Apply records, including the check after a restart |
 | `presets/*.json` | Your presets |
+| `profiles/` | The signed profile package, and profiles you imported |
 | `logs/*.log` | SCEWIN's output for every run |
 | `scewin/` | Your own copy of SCEWIN, if you put one there |
 

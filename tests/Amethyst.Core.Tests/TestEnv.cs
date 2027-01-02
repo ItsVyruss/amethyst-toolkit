@@ -9,7 +9,12 @@ namespace Amethyst.Core.Tests;
 internal static class NeverTheRealDataFolder
 {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Set() => AppPaths.OverrideDataRoot(Path.Combine(Path.GetTempPath(), "amethyst-tests", "shared-" + Environment.ProcessId));
+    internal static void Set()
+    {
+        AppPaths.OverrideDataRoot(Path.Combine(Path.GetTempPath(), "amethyst-tests", "shared-" + Environment.ProcessId));
+        // No test may ever start SCEWIN. Those that need a BIOS use FakeBios.
+        Bios.Scewin.Runner = (_, _, _, _, _) => throw new InvalidOperationException("A test tried to run SCEWIN.");
+    }
 }
 
 /// <summary>Points the data folder at a temp directory and gives each test a private HKCU key.</summary>
@@ -29,6 +34,12 @@ public sealed class TestEnv : IDisposable
     {
         // Only this test's own key: another test run may be using its neighbours.
         Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(RegKey["HKCU\\".Length..], false);
-        try { Directory.Delete(DataDir, true); } catch { }
+        try
+        {
+            // BIOS backups are read-only.
+            foreach (var f in Directory.EnumerateFiles(DataDir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(DataDir, true);
+        }
+        catch { }
     }
 }

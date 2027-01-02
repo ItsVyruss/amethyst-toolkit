@@ -85,7 +85,7 @@ No tweak id, page key, profile id or file format changed, so settings, backups, 
 |---|---|
 | Windows Optimization | Tweaks › All tweaks, and each category |
 | Network Optimization | Tweaks › Network |
-| GPU and Drivers, BIOS Settings | Tweaks › Hardware |
+| GPU and Drivers, BIOS Optimizer | Tweaks › Hardware |
 | Services | Tweaks › Services |
 | Startup Apps | Tweaks › System |
 | Power Plans | Tweaks › Power |
@@ -168,6 +168,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 ## Starting other programs
 
 - A program given by name only is resolved by `SystemPaths`: Windows' folders first, then absolute `PATH` entries. The app's own folder and the current folder are never searched, and Windows DLLs load from System32 only. A file planted next to a portable copy is therefore not run or loaded.
+- A BIOS write is a transaction: fresh read, comparison with the preview, backup, checked import, read-back. See [BIOS Optimizer](BIOS_OPTIMIZER.md).
 - SCEWIN and driver setups are held open against changes from before their signature is checked until they have finished. SCEWIN runs from a copy in a folder only administrators can write in.
 
 ## Data

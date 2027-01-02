@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "notes": "Desktop chipsets and the socket they belong to. pci: the device ids of Intel's LPC/eSPI controller (vendor 8086), which name the chipset exactly. Taken from the public PCI ID list (pci-ids.ucw.cz). AMD's ids are shared between chipsets, so AMD boards are told apart by the board's own model name.",
+  "chipsets": [
+    { "name": "X370", "platform": "AM4" }, { "name": "B350", "platform": "AM4" }, { "name": "A320", "platform": "AM4" },
+    { "name": "X470", "platform": "AM4" }, { "name": "B450", "platform": "AM4" },
+    { "name": "X570", "platform": "AM4" }, { "name": "B550", "platform": "AM4" }, { "name": "A520", "platform": "AM4" },
+    { "name": "X670E", "platform": "AM5" }, { "name": "X670", "platform": "AM5" }, { "name": "B650E", "platform": "AM5" }, { "name": "B650", "platform": "AM5" }, { "name": "A620", "platform": "AM5" },
+    { "name": "X870E", "platform": "AM5" }, { "name": "X870", "platform": "AM5" }, { "name": "B850", "platform": "AM5" }, { "name": "B840", "platform": "AM5" },
+    { "name": "TRX50", "platform": "sTR5" }, { "name": "WRX90", "platform": "sTR5" },
+    { "name": "Z490", "platform": "LGA1200", "pci": ["0685"] }, { "name": "H470", "platform": "LGA1200", "pci": ["0684"] }, { "name": "Q470", "platform": "LGA1200", "pci": ["0687"] }, { "name": "W480", "platform": "LGA1200", "pci": ["0697"] },
+    { "name": "B460", "platform": "LGA1200", "pci": ["A3C8"] }, { "name": "H410", "platform": "LGA1200", "pci": ["A3DA"] },
+    { "name": "Z590", "platform": "LGA1200", "pci": ["4385"] }, { "name": "H570", "platform": "LGA1200", "pci": ["4386"] }, { "name": "B560", "platform": "LGA1200", "pci": ["4387"] }, { "name": "H510", "platform": "LGA1200", "pci": ["4388"] }, { "name": "Q570", "platform": "LGA1200", "pci": ["4384"] }, { "name": "W580", "platform": "LGA1200", "pci": ["438F"] },
+    { "name": "Z690", "platform": "LGA1700", "pci": ["7A84"] }, { "name": "H670", "platform": "LGA1700", "pci": ["7A85"] }, { "name": "B660", "platform": "LGA1700", "pci": ["7A86"] }, { "name": "H610", "platform": "LGA1700", "pci": ["7A87"] }, { "name": "Q670", "platform": "LGA1700", "pci": ["7A83"] }, { "name": "W680", "platform": "LGA1700", "pci": ["7A88"] },
+    { "name": "Z790", "platform": "LGA1700", "pci": ["7A04"] }, { "name": "H770", "platform": "LGA1700", "pci": ["7A05"] }, { "name": "B760", "platform": "LGA1700", "pci": ["7A06"] },
+    { "name": "W790", "platform": "LGA4677", "pci": ["7A8A"] },
+    { "name": "Z890", "platform": "LGA1851", "pci": ["7F04"] }, { "name": "B860", "platform": "LGA1851", "pci": ["7F06"] }, { "name": "H810", "platform": "LGA1851", "pci": ["7F07"] }, { "name": "Q870", "platform": "LGA1851", "pci": ["7F03"] }, { "name": "W880", "platform": "LGA1851", "pci": ["7F08"] }
+  ]
+}

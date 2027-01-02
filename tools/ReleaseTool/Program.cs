@@ -6,6 +6,8 @@
 //   verify <file> <sig> <public-key-b64> Check a signature the same way the app does.
 //   check-playbook <apbx> <digest> <out>  Check a downloaded .apbx against GitHub's "sha256:..." digest, open it with
 //                                        the app's own reader, require the official Amethyst playbook, then copy it to <out>.
+//   check-profiles <file-or-folder>...    Check BIOS profiles the way the app does before it uses one.
+//   pack-profiles <folder> <out.json>    Build the BIOS profile package from <folder>/package.json and <folder>/profiles/*.json. Sign it with "sign".
 using System.Security.Cryptography;
 using System.Text;
 
@@ -16,12 +18,14 @@ return args.FirstOrDefault() switch
     "sign" when args.Length == 4 => Sign(args[1], args[2], args[3]),
     "verify" when args.Length == 4 => Verify(args[1], args[2], args[3]),
     "check-playbook" when args.Length == 4 => CheckPlaybook(args[1], args[2], args[3]),
+    "check-profiles" when args.Length >= 2 => CheckProfiles(args[1..]),
+    "pack-profiles" when args.Length == 3 => PackProfiles(args[1], args[2]),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: ReleaseTool keygen <key.pem> | checksums <out> <files...> | sign <file> <key.pem|-> <out.sig> | verify <file> <sig> <pubkey-b64> | check-playbook <apbx> <digest> <out>");
+    Console.Error.WriteLine("usage: ReleaseTool keygen <key.pem> | checksums <out> <files...> | sign <file> <key.pem|-> <out.sig> | verify <file> <sig> <pubkey-b64> | check-playbook <apbx> <digest> <out> | check-profiles <file|folder>... | pack-profiles <folder> <out.json>");
     return 2;
 }
 
@@ -70,6 +74,47 @@ static int Verify(string file, string sigPath, string publicKey)
     var ok = ecdsa.VerifyData(File.ReadAllBytes(file), Convert.FromBase64String(File.ReadAllText(sigPath).Trim()), HashAlgorithmName.SHA256);
     Console.WriteLine(ok ? "Signature OK" : "Signature INVALID");
     return ok ? 0 : 1;
+}
+
+static int CheckProfiles(string[] paths)
+{
+    var failed = 0;
+    var ids = new Dictionary<string, string>();
+    foreach (var f in paths.SelectMany(p => Directory.Exists(p) ? Directory.EnumerateFiles(p, "*.json", SearchOption.AllDirectories).Where(f => Path.GetFileName(f) is not ("package.json" or Amethyst.Core.Bios.BiosProfileStore.PackageName)).Order(StringComparer.Ordinal).AsEnumerable() : new[] { p }))
+    {
+        try
+        {
+            var p = Amethyst.Core.Bios.BiosProfiles.Parse(File.ReadAllBytes(f));
+            if (!ids.TryAdd(p.Id, f)) throw new InvalidDataException($"The id {p.Id} is also used by {ids[p.Id]}.");
+            Console.WriteLine($"OK      {f}: {p.Id} version {p.Version}, {p.Settings.Count} settings, {p.Verification}");
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            failed++;
+            Console.Error.WriteLine($"FAILED  {f}\n        {ex.Message.Replace("\n", "\n        ")}");
+        }
+    }
+    Console.WriteLine($"{ids.Count} valid, {failed} failed");
+    return failed == 0 ? 0 : 1;
+}
+
+static int PackProfiles(string folder, string outPath)
+{
+    try
+    {
+        var json = Amethyst.Core.Infrastructure.Json.Options;
+        var package = System.Text.Json.JsonSerializer.Deserialize<Amethyst.Core.Bios.BiosProfilePackage>(File.ReadAllText(Path.Combine(folder, "package.json")), json) ?? throw new InvalidDataException("package.json is empty.");
+        if (package.Profiles.Count > 0) throw new InvalidDataException("package.json holds the sequence, withdrawals and changes. Profiles are separate files.");
+        var profiles = Path.Combine(folder, "profiles");
+        if (Directory.Exists(profiles)) package.Profiles = Directory.EnumerateFiles(profiles, "*.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal).Select(f => Amethyst.Core.Bios.BiosProfiles.Parse(File.ReadAllBytes(f))).ToList();
+        if (File.Exists(outPath) && Amethyst.Core.Bios.BiosProfileStore.Check(File.ReadAllBytes(outPath)).Sequence >= package.Sequence) throw new InvalidDataException("Raise the sequence in package.json: installed copies only accept a higher one.");
+        var data = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(package, json);
+        Amethyst.Core.Bios.BiosProfileStore.Check(data);
+        File.WriteAllBytes(outPath, data);
+        Console.WriteLine($"Package {package.Sequence}: {package.Profiles.Count} profiles, {package.Revoked.Count} withdrawn -> {outPath}. Sign it before publishing.");
+        return 0;
+    }
+    catch (Exception ex) when (ex is InvalidDataException or IOException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex.Message); return 1; }
 }
 
 static int CheckPlaybook(string apbx, string digest, string outPath)

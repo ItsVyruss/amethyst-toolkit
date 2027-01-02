@@ -15,6 +15,12 @@ public static class AppInfo
     /// </summary>
     public const string ReleaseSigningPublicKey = "";
 
+    /// <summary>
+    /// Base64 SubjectPublicKeyInfo of the ECDSA P-256 key that signs BIOS profile packages. While it is empty no package is
+    /// downloaded or accepted, and only the profiles built into the app are used. See docs/BIOS_PROFILES.md.
+    /// </summary>
+    public const string BiosProfileSigningPublicKey = "";
+
     public static string Version
     {
         get

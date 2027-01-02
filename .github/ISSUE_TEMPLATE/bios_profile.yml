@@ -1,0 +1,38 @@
+name: BIOS profile or compatibility report
+description: Submit a BIOS profile for a board, or report how one worked.
+labels: [bios-profile]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this?
+      options: [New profile, Change to a profile, Compatibility report, A profile is wrong or unsafe]
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Compatibility report
+      description: In Amethyst, BIOS Optimizer > Activity > Report. It holds the board, BIOS version, processor and results, and no serial numbers. Don't attach a full BIOS export, which can contain them.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile
+      description: The profile's JSON, for a new or changed one. See docs/BIOS_PROFILES.md.
+      render: json
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: For each value, a link to documentation that supports it, and how you tested it.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: I tried this on the board and BIOS version named in the report, and it still held after a restart. (Not needed when reporting a problem.)
+        - label: It sets no voltages, clocks, memory timings or power limits, and turns off no security feature.
+          required: true

@@ -74,6 +74,8 @@ internal static class Program
                         case "scan": w.Navigate(special[1]); _ = ScanRunner.StartAsync(); for (var n = 0; ScanRunner.Running && n < 120; n++) Pump(250); break;
                         case "scanning": w.Navigate(special[1]); Pump(1500); _ = ScanRunner.StartAsync(); Pump(150); break;
                         case "entry": w.Navigate("verify"); Pump(4000); Descendants(w).OfType<Amethyst.App.Pages.VerifyPage>().FirstOrDefault()?.ShowEntry(special[1].Replace('+', ' ') is var e && e.Contains(':') ? e : "t:" + e); break;
+                        // A tab of the BIOS page, by its label. Use it with UISNAP_BIOS.
+                        case "bios" when special.Length > 1: w.Navigate("bios"); Pump(1500); foreach (var b in Descendants(w).OfType<System.Windows.Controls.RadioButton>().Where(b => b.GroupName == "biosTabs" && Equals(b.Content, special[1].Replace('+', ' ')))) b.IsChecked = true; break;
                         case "narrow": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); w.Navigate(special[1]); break;
                         default: w.Navigate(key); break;
                     } });
@@ -101,10 +103,12 @@ internal static class Program
         var n = 0;
         string Q(string name, string now, string? def, params string[] options) => $"Setup Question\t= {name}\r\nHelp String\t= Sample\r\nToken\t={++n:X}\t// Do NOT change this line\r\nOffset\t={n:X}\r\nWidth\t=01\r\n"
             + (def == null ? "" : $"BIOS Default\t=[{Array.IndexOf(options, def):00}]{def}\r\n") + "Options\t=" + string.Join("\r\n         ", options.Select((o, i) => $"{(o == now ? "*" : "")}[{i:00}]{o}" + (i == 0 ? "\t// Move \"*\" to the desired Option" : ""))) + "\r\n\r\n";
-        var text = "HIICrc32= 1\r\n\r\n" + Q("Above 4G Decoding", "Disabled", "Disabled", "Disabled", "Enabled") + Q("Re-Size BAR Support", "Disabled", "Disabled", "Disabled", "Enabled", "Auto") + Q("CPPC", "Disabled", "Auto", "Disabled", "Enabled", "Auto")
+        var text = "HIICrc32= 1\r\n\r\n" + Q("Above 4G Decoding", "Disabled", "Disabled", "Disabled", "Enabled") + Q("Re-Size BAR Support", "Disabled", "Disabled", "Disabled", "Enabled", "Auto") + Q("CPPC", "Disabled", "Disabled", "Disabled", "Enabled", "Auto") + Q("CPPC Preferred Cores", "Disabled", "Auto", "Disabled", "Enabled", "Auto") + Q("IOMMU", "Disabled", "Auto", "Disabled", "Enabled", "Auto") + Q("Global C-state Control", "Auto", "Auto", "Disabled", "Enabled", "Auto") + Q("Memory Context Restore", "Auto", "Auto", "Disabled", "Enabled", "Auto")
                    + Q("Secure Boot", "Disabled", "Disabled", "Disabled", "Enabled") + Q("Core Performance Boost", "Auto", "Auto", "Disabled", "Auto") + Q("Sample setting", "Enabled", "Disabled", "Disabled", "Enabled") + Q("Another one", "Enabled", null, "Disabled", "Enabled");
         File.WriteAllText(Amethyst.Core.Bios.BiosStore.CurrentPath, text);
         Json.Save(Path.Combine(Amethyst.Core.Bios.BiosStore.Root, "current.json"), new Amethyst.Core.Bios.BiosSnapshotInfo { Id = "current", Created = DateTime.Now, Kind = "read", HiiCrc32 = "1" });
+        var change = Amethyst.Core.Bios.BiosChange.For(Amethyst.Core.Bios.NvramScript.Parse(text).Settings[3], "Enabled", "Sample")!;
+        Json.Save(Path.Combine(Amethyst.Core.Bios.BiosStore.RunsDir, "sample.json"), new Amethyst.Core.Bios.BiosApplyRecord { Id = "sample", Started = DateTime.Now.AddHours(-1), Finished = DateTime.Now.AddHours(-1), Source = "Sample", BackupId = "sample", HiiCrc32 = "1", Changes = [new() { Change = change, Status = Amethyst.Core.Bios.BiosChangeStatus.Written, Detail = "Sample" }] });
     }
 
     /// <summary>Made-up backups, history and snapshots in the throwaway folder, so those pages have something to show.</summary>

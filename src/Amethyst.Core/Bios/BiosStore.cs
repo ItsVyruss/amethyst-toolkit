@@ -14,6 +14,8 @@ public sealed class BiosSnapshotInfo
     public string Note { get; set; } = "";
     /// <summary>"manual", "auto" (made before applying), or "imported".</summary>
     public string Kind { get; set; } = "manual";
+    /// <summary>Of the file, to notice when it was changed later. Empty for backups an older Amethyst made.</summary>
+    public string Sha256 { get; set; } = "";
 }
 
 public enum BiosChangeStatus
@@ -51,6 +53,8 @@ public sealed class BiosApplyRecord
     public List<BiosChangeResult> Changes { get; set; } = [];
     /// <summary>SCEWIN's own warnings and errors during the import.</summary>
     public List<string> Problems { get; set; } = [];
+    /// <summary>Settings that changed although nobody asked for it.</summary>
+    public List<string> SideEffects { get; set; } = [];
     public bool ScewinSaidNotModified { get; set; }
     public string? ImportLog { get; set; }
     public string? Error { get; set; }
@@ -126,14 +130,25 @@ public static class BiosStore
         File.Copy(scriptPath, BackupPath(id));
         var info = Describe(script, id, note, kind);
         if (kind == "imported") { info.Board = ""; info.BiosVersion = ""; }
+        info.Sha256 = BiosTransaction.Hash(BackupPath(id));
         Json.Save(Path.Combine(BackupsDir, id + ".json"), info);
+        File.SetAttributes(BackupPath(id), File.GetAttributes(BackupPath(id)) | FileAttributes.ReadOnly);
         return info;
+    }
+
+    /// <summary>Throws when a backup isn't what was saved.</summary>
+    public static void CheckBackup(string id)
+    {
+        var info = Json.LoadStored<BiosSnapshotInfo>(Path.Combine(BackupsDir, id + ".json"));
+        if (info is { Sha256.Length: > 0 } && !info.Sha256.Equals(BiosTransaction.Hash(BackupPath(id)), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("This backup was changed after it was saved, so it isn't used.");
     }
 
     public static BiosSnapshotInfo ImportBackup(string path) => AddBackup(path, "Imported from " + Path.GetFileName(path), "imported");
 
     public static void DeleteBackup(string id)
     {
+        if (File.Exists(BackupPath(id))) File.SetAttributes(BackupPath(id), FileAttributes.Normal);
         File.Delete(BackupPath(id));
         File.Delete(Path.Combine(BackupsDir, id + ".json"));
     }
