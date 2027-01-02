@@ -135,6 +135,9 @@ public static class JobRunner
                     result.Data = runId;
                     break;
                 }
+                case Benchmark.FrameCaptureJob fc:
+                    result.Results.Add(await Benchmark.PresentMonCapture.RunJobAsync(fc));
+                    break;
                 case CommandJob c:
                     result.Results.Add(await SystemCommands.RunAsync(c.Kind, c.Args, ct));
                     break;

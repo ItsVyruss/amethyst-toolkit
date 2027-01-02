@@ -19,6 +19,14 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("Unhandled", ev.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("Unobserved task", ev.Exception); ev.SetObserved(); };
 
+        // One benchmark test in a process of its own, no window.
+        if (args is [Amethyst.Core.Benchmark.BenchProcess.Argument])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(await Task.Factory.StartNew(Amethyst.Core.Benchmark.BenchProcess.WorkerMain, TaskCreationOptions.LongRunning));
+            return;
+        }
+
         // Elevated worker: run one job and exit, no window.
         if (args.Length is 2 or 4 && args[0] == "--worker")
         {

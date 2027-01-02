@@ -23,6 +23,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
 | `Power/`, `Startup/`, `SystemInfo/` | Power plans (powercfg), startup apps (same mechanism as Task Manager), hardware summary, connected devices and drivers, virtualization and optional Windows features (all read-only except plans and startup) |
+| `Benchmark/` | Benchmark Lab: workloads, each run in a process of its own (`BenchProcess`), sensors, sessions, statistics and exports. See [Benchmark Lab](BENCHMARK_LAB.md). |
 | `Checkup/` | PC Checker: reads the PC (`SystemReader`), compares it with a playbook (`PlaybookVerifier`) and with checks of its own (`SystemChecks`), scores it, repairs single playbook entries with a backup, and builds the Master Profile. See [PC Checker](PC_CHECKER.md). |
 | `Navigation/` | `NavCatalog`: the sidebar's areas, pages, titles, icons, descriptions, search keywords and related-page links. See [Navigation](#navigation). |
 | `Services/` | Service list, the allow list of services that may be changed, start-type changes through the service control manager, saved originals |

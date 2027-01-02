@@ -40,7 +40,7 @@ Green, amber and red are for status and risk text only.
 - One filled violet button per view, for the action the page is about.
 - Motion is limited to short fades and the sidebar, and is off when Windows' animation effects are off.
 - Every state is written in words ("Applied", "Partly applied"), never shown by colour alone.
-- One score, in PC Checker, always with the counts behind it. It is a share of settings that are in place, not a speed. What couldn't be read is never counted as passed or failed, and 100% needs everything read. Everywhere else, show the value that was read or measured, or say it wasn't.
+- Scores appear in two places. Benchmark Lab has one for processor and rendering tests, always with the measured rates next to it and only for comparing a PC with itself. PC Checker has one, always with the counts behind it. It is a share of settings that are in place, not a speed. What couldn't be read is never counted as passed or failed, and 100% needs everything read. Everywhere else, show the value that was read or measured, or say it wasn't.
 - No control that does nothing. Hide or disable it, and say why.
 - Copy is short and plain: what it does, what you lose.
 

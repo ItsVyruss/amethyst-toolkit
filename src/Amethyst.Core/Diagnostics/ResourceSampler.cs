@@ -74,10 +74,10 @@ public sealed class ResourceSampler : IDisposable
         return sums.Count == 0 ? null : Math.Clamp(sums.Values.Max(), 0, 100);
     }
 
-    private static double? Value(IntPtr counter) =>
+    internal static double? Value(IntPtr counter) =>
         counter != IntPtr.Zero && PdhGetFormattedCounterValue(counter, Double | NoCap, IntPtr.Zero, out var v) == 0 && v.Status <= 1 ? v.Value : null;
 
-    private static List<(string Name, double Value)> Values(IntPtr counter)
+    internal static List<(string Name, double Value)> Values(IntPtr counter)
     {
         var list = new List<(string, double)>();
         if (counter == IntPtr.Zero) return list;
@@ -121,10 +121,10 @@ public sealed class ResourceSampler : IDisposable
 
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode)] private static extern uint PdhOpenQueryW(string? source, IntPtr user, out IntPtr query);
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode)] private static extern uint PdhAddEnglishCounterW(IntPtr query, string path, IntPtr user, out IntPtr counter);
-    [DllImport("pdh.dll")] private static extern uint PdhCollectQueryData(IntPtr query);
-    [DllImport("pdh.dll")] private static extern uint PdhCloseQuery(IntPtr query);
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)] internal static extern uint PdhOpenQueryW(string? source, IntPtr user, out IntPtr query);
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)] internal static extern uint PdhAddEnglishCounterW(IntPtr query, string path, IntPtr user, out IntPtr counter);
+    [DllImport("pdh.dll")] internal static extern uint PdhCollectQueryData(IntPtr query);
+    [DllImport("pdh.dll")] internal static extern uint PdhCloseQuery(IntPtr query);
     [DllImport("pdh.dll")] private static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, IntPtr type, out CounterValue value);
     [DllImport("pdh.dll", CharSet = CharSet.Unicode)] private static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint size, out uint count, IntPtr buffer);
 }

@@ -90,6 +90,14 @@ public static class Snapshots
         return s;
     }
 
+    /// <summary>Tweaks, service start types, startup apps and the power plan by readable name, without measuring anything.</summary>
+    public static Dictionary<string, string> ReadSettings()
+    {
+        var s = new SystemSnapshot();
+        ReadConfig(s);
+        return s.Config;
+    }
+
     private static void ReadConfig(SystemSnapshot s)
     {
         void Safe(string what, Action read)
