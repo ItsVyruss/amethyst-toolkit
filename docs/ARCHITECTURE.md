@@ -58,7 +58,7 @@ Categories fold, and which ones are open is remembered (`AppSettings.OpenGroups`
 | | Network Optimizer | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
 | | Windows Features | Status · Tools |
 | Hardware | Hardware Intelligence | Overview · CPU · GPU · Memory · Motherboard · Storage · Network · System · Devices |
-| | Component and Device Tools | Component tools · Device settings |
+| | Hardware Tools | Component tools · Device settings |
 | | CPU and Power | Power plans · Tools |
 | | GPU Driver Manager | Driver Center · Driver Builder · Driver debloat |
 | | Storage Health, BIOS Optimizer | One page each |

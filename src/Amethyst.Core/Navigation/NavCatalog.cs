@@ -147,7 +147,7 @@ public static class NavCatalog
             new("sysinfo", "System Information", "Hardware and Windows details.", "system overview hardware specs cpu gpu memory ram motherboard windows version build", "System"),
             new("devices", "Devices and Drivers", "Connected devices with their driver version, date and maker, and any problem Windows reports.", "hardware driver usb bluetooth audio printer hid device manager", "Devices"),
         ], HardwareGroup),
-        new("components", "Component and Device Tools", "\uE772", "Settings and Windows tools for the processor, graphics, memory, drives and connected devices.",
+        new("components", "Hardware Tools", "\uE772", "Settings and Windows tools for the processor, graphics, memory, drives and connected devices.",
         [
             Category("performance", "CPU, GPU, Memory and Storage Tools", "Component tools"),
             Category("devices", "Device Settings", "Device settings"),
