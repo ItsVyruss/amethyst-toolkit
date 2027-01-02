@@ -208,6 +208,7 @@ public partial class MainWindow : Window
         ["verify"] = () => new VerifyPage(this),
         ["master"] = () => new MasterPage(this),
         ["nvidia"] = () => new NvidiaPage(this),
+        ["gsync"] = () => new GsyncPage(this),
         ["gpudebloat"] = () => new GpuDebloaterPage(this),
         ["bios"] = () => new ScewinPage(this),
         ["playbooks"] = () => new PlaybooksPage(this),
@@ -225,7 +226,7 @@ public partial class MainWindow : Window
         // App modules: one page per app definition, after the built-in pages of their area.
         var apps = catalog.ByGroup("app").Select(c => new NavPage(c.Id, c.Title, c.Description, "app debloat " + (c.App?.Name ?? ""), c.App?.Name)).ToList();
         foreach (var area in NavCatalog.AllAreas)
-            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = apps.Count > 0 ? apps : area.Pages } : area);
+            _areas.Add(area.Key == NavCatalog.Apps ? area with { Pages = apps.Count > 0 ? apps : area.Pages } : area with { Pages = area.Pages.Where(Available).ToList() });
         foreach (var c in catalog.ByGroup("app")) { var category = c; factories.Add(c.Id, () => AppList(category)); }
         foreach (var c in Taxonomy.Categories) { var category = c; factories.Add(NavCatalog.CategoryPage(c.Path), () => CategoryList(category)); }
 
@@ -239,9 +240,20 @@ public partial class MainWindow : Window
         // Page headers link to related pages in other areas.
         PageContext.Navigate = Navigate;
         foreach (var page in _areas.SelectMany(a => a.Pages))
-            PageContext.Register(page.Title, NavCatalog.Related.GetValueOrDefault(page.Key, [])
+            PageContext.Register(page.Title, NavCatalog.Related.GetValueOrDefault(page.Key, []).Where(_pages.ContainsKey)
                 .Select(k => (k, NavCatalog.Find(k)!.Title)).ToList());
     }
+
+    /// <summary>
+    /// Whether this PC has the hardware a page is for. Reads the display adapters directly: the full hardware summary is
+    /// too slow to wait for before the window opens.
+    /// </summary>
+    private static bool Available(NavPage page) => page.Requires switch
+    {
+        null => true,
+        "nvidia" => Amethyst.Core.Gpu.GpuDetection.Adapters().Any(a => a.Vendor == Amethyst.Core.Gpu.GpuVendor.Nvidia),
+        var other => HardwareFacts.Has(other),
+    };
 
     /// <summary>The tweak categories, under Tweaks in the sidebar.</summary>
     private readonly StackPanel _categories = new() { Margin = new Thickness(0, 1, 0, 4) };

@@ -14,6 +14,8 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(ActionJob), "action")]
 [JsonDerivedType(typeof(NvidiaApplyJob), "nvidiaApply")]
 [JsonDerivedType(typeof(NvidiaRollbackJob), "nvidiaRollback")]
+[JsonDerivedType(typeof(Vrr.VrrApplyJob), "vrrApply")]
+[JsonDerivedType(typeof(Vrr.VrrRestoreJob), "vrrRestore")]
 [JsonDerivedType(typeof(PlaybookApplyJob), "playbookApply")]
 [JsonDerivedType(typeof(PlaybookRollbackJob), "playbookRollback")]
 [JsonDerivedType(typeof(CommandJob), "command")]

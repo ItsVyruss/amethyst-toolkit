@@ -89,6 +89,56 @@ internal static unsafe class Nvapi
         _initialized = true;
     }
 
+    /// <summary>
+    /// Lets go of the driver. After the display driver has restarted, the old connection no longer answers; the next
+    /// call opens a new one.
+    /// </summary>
+    public static void Unload()
+    {
+        if (!_initialized) return;
+        _initialized = false;
+        try { ((delegate* unmanaged[Cdecl]<int>)Fn(0xD22BDD7E, "NvAPI_Unload"))(); }
+        catch (EntryPointNotFoundException) { }
+    }
+
+    /// <summary>Every graphics card the driver runs, with where it sits on the PCI bus. Details that fail are left out.</summary>
+    public static List<(string? Name, uint Bus, uint Device)> EnumGpus()
+    {
+        Initialize();
+        const int maxGpus = 64, shortString = 64;
+        var handles = stackalloc IntPtr[maxGpus];
+        uint count = 0;
+        Check("EnumPhysicalGPUs", ((delegate* unmanaged[Cdecl]<IntPtr*, uint*, int>)Fn(0xE5AC921F, "EnumPhysicalGPUs"))(handles, &count));
+        var list = new List<(string?, uint, uint)>();
+        var name = stackalloc byte[shortString + 1];
+        for (var i = 0; i < Math.Min(count, maxGpus); i++)
+        {
+            uint bus = 0, device = 0;
+            if (((delegate* unmanaged[Cdecl]<IntPtr, uint*, int>)Fn(0x1BE0B8E5, "GPU_GetBusId"))(handles[i], &bus) != OK
+                || ((delegate* unmanaged[Cdecl]<IntPtr, uint*, int>)Fn(0x2A0A350F, "GPU_GetBusSlotId"))(handles[i], &device) != OK) continue;
+            new Span<byte>(name, shortString + 1).Clear();
+            var named = ((delegate* unmanaged[Cdecl]<IntPtr, byte*, int>)Fn(0xCEEE8E9F, "GPU_GetFullName"))(handles[i], name) == OK;
+            list.Add((named ? Marshal.PtrToStringAnsi((IntPtr)name) : null, bus, device));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// NvAPI_Disp_GetVRRInfo for a Windows display name such as \\.\DISPLAY1: bit 0 active, 1 possible, 2 requested,
+    /// 3 indicator shown, 4 display in VRR mode. Null when the display isn't on this driver or the call isn't supported.
+    /// </summary>
+    public static uint? VrrFlags(string displayName)
+    {
+        Initialize();
+        uint id;
+        fixed (byte* n = Encoding.ASCII.GetBytes(displayName + "\0"))
+            if (((delegate* unmanaged[Cdecl]<byte*, uint*, int>)Fn(0xAE457190, "DISP_GetDisplayIdByDisplayName"))(n, &id) != OK) return null;
+        var info = stackalloc uint[6]; // version, flags, reserved[4]
+        new Span<uint>(info, 6).Clear();
+        info[0] = 24 | (1u << 16);
+        return ((delegate* unmanaged[Cdecl]<uint, uint*, int>)Fn(0xDF8FDA57, "Disp_GetVRRInfo"))(id, info) == OK ? info[1] : null;
+    }
+
     public static string Describe(int status) => status switch
     {
         -1 => "generic error",

@@ -27,7 +27,7 @@ public sealed class BackupsPage : UserControl
     {
         _main = main;
         var (root, body, actions) = Layout.Page("Backups",
-            "The values Windows had before Amethyst first changed them. Rolling back writes these exact values, then removes the backup. Network, NVIDIA and BIOS backups are on their own pages.");
+            "The values Windows had before Amethyst first changed them. Rolling back writes these exact values, then removes the backup. Network, NVIDIA, G-SYNC and BIOS backups are on their own pages.");
         _body = body;
         actions.Children.Add(Layout.Button("Import", "Secondary", (_, _) => Import(), "Add backups from a file. Nothing changes until you roll something back.", "\uE8B5"));
         actions.Children.Add(Layout.Button("Export", "Secondary", (_, _) => Export(), "Save a copy of every backup to a file", "\uEDE1"));

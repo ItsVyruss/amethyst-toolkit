@@ -316,7 +316,7 @@ public sealed class AboutPage : UserControl
 
         var notices = new Button { Content = "Third-party notices", Style = (Style)FindResource("Link"), Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
         notices.Click += (_, _) => Dialog.Show(main, "Third-party software",
-            "Amethyst Toolkit uses SharpCompress (MIT), YamlDotNet (MIT) and Microsoft .NET libraries (MIT). NVIDIA driver settings are written through NVIDIA's NVAPI, the same interface NVIDIA Profile Inspector (MIT) uses. .apbx support follows the published AME Wizard playbook format.");
+            "Amethyst Toolkit uses SharpCompress (MIT), YamlDotNet (MIT) and Microsoft .NET libraries (MIT). NVIDIA driver settings are written through NVIDIA's NVAPI, the same interface NVIDIA Profile Inspector (MIT) uses. What the G-SYNC and VRR driver settings do comes from Orbmu2k's published analysis (github.com/Orbmu2k/NvidiaGsyncTweaks); none of its code is included. .apbx support follows the published AME Wizard playbook format.");
         body.Children.Add(notices);
         body.Children.Add(Layout.Muted("Amethyst Toolkit is not affiliated with Microsoft, NVIDIA, AMD, Brave Software or Ameliorated LLC.", 12));
     }

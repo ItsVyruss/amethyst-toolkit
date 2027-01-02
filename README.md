@@ -9,6 +9,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Windows settings**: privacy, Explorer, taskbar, input, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired. None of them is sold as a speed boost: tuning Windows for performance is what playbooks are for.
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
+- **G-SYNC & VRR**: the NVIDIA driver's hidden variable refresh settings, such as when frames are doubled (LFC), flicker smoothing and refresh limits. Each change is previewed, checked against your driver, backed up and reversible. Based on the analysis by [Orbmu2k](https://github.com/Orbmu2k/NvidiaGsyncTweaks). See [G-SYNC and VRR](docs/GSYNC.md).
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards. Auto-check compares your settings with a short list of documented values.
 - **Playbooks (.apbx)**: a section of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
@@ -80,6 +81,7 @@ docs/               Architecture and contributor guides.
 - [Adding tweaks](docs/ADDING_TWEAKS.md)
 - [Adding app modules](docs/ADDING_APP_MODULES.md)
 - [NVIDIA profiles](docs/NVIDIA_PROFILES.md): maintaining the bundled collection
+- [G-SYNC and VRR](docs/GSYNC.md): what each setting does, the safety checks, and how to recover
 - [Playbooks (.apbx)](docs/APBX_PROFILES.md)
 - [BIOS settings (SCEWIN)](docs/SCEWIN.md): file format, apply and verify steps, your own presets
 - [Releasing](docs/RELEASING.md)

@@ -111,6 +111,7 @@ public static class SearchSources
             new("Documentation", "Amethyst Toolkit overview", "What the app does and how to use it (GitHub)", Url, root + "README.md", "readme help"),
             new("Documentation", "Playbooks (.apbx)", "How Amethyst reads, applies and rolls back playbooks (GitHub)", Url, root + "docs/APBX_PROFILES.md", "apbx ame playbook help"),
             new("Documentation", "NVIDIA profiles", "How .nip profiles are applied and backed up (GitHub)", Url, root + "docs/NVIDIA_PROFILES.md", "nip inspector gpu help"),
+            new("Documentation", "G-SYNC and VRR settings", "What each driver setting does, how it is checked and how to recover (GitHub)", Url, root + "docs/GSYNC.md", "gsync vrr lfc flicker nvidia help"),
             new("Documentation", "Network pages", "How the network pages read, change, measure and undo settings (GitHub)", Url, root + "docs/NETWORK.md", "network dns tcp adapter wifi ethernet latency help"),
             new("Documentation", "BIOS settings with SCEWIN", "Reading, backing up and changing BIOS settings (GitHub)", Url, root + "docs/SCEWIN.md", "bios nvram ami help"),
             new("Documentation", "Adding tweaks", "How tweak definition files are written (GitHub)", Url, root + "docs/ADDING_TWEAKS.md", "definitions json help"),

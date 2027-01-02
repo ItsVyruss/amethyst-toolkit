@@ -4,7 +4,8 @@ namespace Amethyst.Core.Navigation;
 /// One page. <see cref="Tab"/> is its short label in the area's tab strip (the title when null) and
 /// <see cref="Keywords"/> are extra words global search matches (synonyms, old names).
 /// </summary>
-public sealed record NavPage(string Key, string Title, string Description, string Keywords = "", string? Tab = null)
+/// <param name="Requires">Hardware the page is for, as in <see cref="Library.HardwareFacts"/>. Without it the page isn't shown.</param>
+public sealed record NavPage(string Key, string Title, string Description, string Keywords = "", string? Tab = null, string? Requires = null)
 {
     public string TabLabel => Tab ?? Title;
 }
@@ -118,10 +119,12 @@ public static class NavCatalog
             new("profiles", "Profiles", "Built-in and saved sets of Windows tweaks. Each is previewed before it is applied.",
                 "preset gaming productivity low background default custom import export"),
         ], Group: "Optimize"),
-        new("graphics", "Graphics", "\uE7F4", "NVIDIA driver profiles, and what the graphics driver installs besides itself.",
+        new("graphics", "Graphics", "\uE7F4", "NVIDIA driver profiles and variable refresh, and what the graphics driver installs besides itself.",
         [
             new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip): apply, compare, back up and restore.",
                 "nvidia profile inspector nip gpu graphics driver settings"),
+            new("gsync", "G-SYNC & VRR", "NVIDIA's hidden variable refresh settings: frame doubling (LFC), smoothing, flicker, tearing and the cursor, with a preview and backups.",
+                "gsync g-sync vrr variable refresh rate lfc low framerate compensation frame doubling oled flicker adaptive sync freesync stutter tearing hz monitor display nvidia", Requires: "nvidia"),
             new("gpudebloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
                 "gpu graphics driver drivers nvidia amd clean install debloat telemetry", "GPU driver debloat"),
         ], Group: "Hardware"),
@@ -173,7 +176,7 @@ public static class NavCatalog
         ["history"] = ["netrecovery", "playbooks"],
         ["applied"] = ["backups", "profiles"],
         ["profiles"] = ["master", "backups", "compare"],
-        ["backups"] = ["netrecovery", "nvidia"],
+        ["backups"] = ["netrecovery", "nvidia", "gsync"],
         ["services"] = ["backups", "processes"],
         ["compare"] = ["profiles", "monitor"],
         ["monitor"] = ["compare", "netlatency"],
@@ -189,6 +192,7 @@ public static class NavCatalog
         ["netwifi"] = ["netstability"],
         ["netrecovery"] = ["history", "netdiag"],
         ["gpudebloat"] = ["devices"],
+        ["gsync"] = ["backups", "sysinfo"],
         ["bios"] = ["checker", "sysinfo"],
         ["checker"] = ["master", "backups"],
         ["verify"] = ["playbooks", "history"],

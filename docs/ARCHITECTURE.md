@@ -19,6 +19,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Tweaks/` | Definition models, catalog loading and validation, the tweak engine (evaluate, apply, undo, verify) and the backup store |
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
+| `Vrr/` | G-SYNC and VRR driver settings: the list of settings, the frame doubling rule, finding the card's driver key, driver checks, apply, restore and driver restart. See [GSYNC.md](GSYNC.md). |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
@@ -31,7 +32,7 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 
 ## Navigation
 
-The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the area it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
+The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists each page's key, title, icon, description and search keywords, the area it sits in, and up to three related pages. `MainWindow` binds each key to the page it opens, and fails at startup if a key has no page. A page with `Requires` is left out on PCs without that hardware. App modules are added at run time, one page per definition in the `app` group. Tests in `NavigationTests.cs` check that:
 
 - keys, titles and icons are unique
 - every related link points to an existing page
@@ -44,7 +45,7 @@ There are eight primary sections. The tweak categories are nested under Tweaks i
 | Dashboard | Dashboard |
 | Tweaks | Overview · All tweaks · Pending · Applied · Favorites |
 | Tweaks › System | Settings · Startup Apps |
-| Tweaks › Hardware (`performance`) | Settings · NVIDIA Profiles · GPU driver debloat · BIOS |
+| Tweaks › Hardware (`performance`) | Settings · NVIDIA Profiles · G-SYNC & VRR (NVIDIA cards only) · GPU driver debloat · BIOS |
 | Tweaks › Gaming, Cleanup, Privacy, Devices, Repair | The category's list |
 | Tweaks › Network | Settings · Profiles · DNS · TCP/IP · Adapter · Ethernet · Wi-Fi · Advanced · Recovery |
 | Tweaks › Services | Settings · All services |
@@ -178,7 +179,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `gsync/` (driver setting backups, last seen driver), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 
