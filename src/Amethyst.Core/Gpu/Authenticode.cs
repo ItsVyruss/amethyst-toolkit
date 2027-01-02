@@ -14,6 +14,17 @@ public static class Authenticode
     public static Result Verify(string file, string expectedOrganisation)
     {
         if (!File.Exists(file)) return new Result(false, null, "The file is missing.");
+        var any = VerifyAny(file);
+        if (!any.Valid) return any;
+        if (!string.Equals(any.Signer, expectedOrganisation, StringComparison.OrdinalIgnoreCase))
+            return new Result(false, any.Signer, $"It's signed by \"{any.Signer ?? "someone without a name"}\", not {expectedOrganisation}. It was not used.");
+        return any;
+    }
+
+    /// <summary>Checks the signature without expecting a particular signer. Also reads driver catalogs (.cat).</summary>
+    public static Result VerifyAny(string file)
+    {
+        if (!File.Exists(file)) return new Result(false, null, "The file is missing.");
         var status = WinVerifyTrust(file);
         if (status != 0) return new Result(false, null, $"Windows says the signature isn't valid (0x{status:X8}). The file may be damaged or changed; it was not used.");
         string? subject;
@@ -26,9 +37,7 @@ public static class Authenticode
         }
         catch (Exception ex) { return new Result(false, null, "The signer couldn't be read: " + ex.Message); }
         var org = Organisation(subject);
-        if (!string.Equals(org, expectedOrganisation, StringComparison.OrdinalIgnoreCase))
-            return new Result(false, org, $"It's signed by \"{org ?? subject}\", not {expectedOrganisation}. It was not used.");
-        return new Result(true, org, $"Signed by {org}.");
+        return new Result(true, org ?? subject, $"Signed by {org ?? subject}.");
     }
 
     public static string ExpectedSigner(GpuVendor v) => v == GpuVendor.Nvidia ? "NVIDIA Corporation" : "Advanced Micro Devices, Inc.";

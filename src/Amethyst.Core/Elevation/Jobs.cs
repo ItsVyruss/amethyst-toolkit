@@ -24,6 +24,8 @@ namespace Amethyst.Core.Elevation;
 [JsonDerivedType(typeof(GpuDebloatJob), "gpuDebloat")]
 [JsonDerivedType(typeof(GpuRestoreJob), "gpuRestore")]
 [JsonDerivedType(typeof(GpuDriverInstallJob), "gpuInstall")]
+[JsonDerivedType(typeof(DriverBackupJob), "driverBackup")]
+[JsonDerivedType(typeof(DriverRollbackJob), "driverRollback")]
 [JsonDerivedType(typeof(NetworkApplyJob), "networkApply")]
 [JsonDerivedType(typeof(NetworkCommandJob), "networkCommand")]
 [JsonDerivedType(typeof(ServiceJob), "service")]
@@ -139,8 +141,23 @@ public sealed class GpuDriverInstallJob : OperationJob
     public string Version { get; set; } = "";
     public bool Clean { get; set; }
     public bool AllowDowngrade { get; set; }
+    /// <summary>Back up the current display driver first. If that fails, nothing is installed.</summary>
+    public bool Backup { get; set; }
+    /// <summary>Show NVIDIA's own setup windows instead of installing silently.</summary>
+    public bool ShowSetup { get; set; }
     /// <summary>Background components to turn off after the driver is installed.</summary>
     public List<string> DisableAfter { get; set; } = [];
+}
+
+public sealed class DriverBackupJob : OperationJob
+{
+    public Gpu.GpuVendor Vendor { get; set; }
+}
+
+/// <summary>Installs a backed-up display driver again. Only the backup's id is sent.</summary>
+public sealed class DriverRollbackJob : OperationJob
+{
+    public string BackupId { get; set; } = "";
 }
 
 /// <summary>

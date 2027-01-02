@@ -4,7 +4,8 @@ namespace Amethyst.Core.Navigation;
 /// One page. <see cref="Tab"/> is its short label in the area's tab strip (the title when null) and
 /// <see cref="Keywords"/> are extra words global search matches (synonyms, old names).
 /// </summary>
-public sealed record NavPage(string Key, string Title, string Description, string Keywords = "", string? Tab = null)
+/// <param name="Requires">Hardware the page is for, as in <see cref="Library.HardwareFacts"/>. Without it the page isn't shown.</param>
+public sealed record NavPage(string Key, string Title, string Description, string Keywords = "", string? Tab = null, string? Requires = null)
 {
     public string TabLabel => Tab ?? Title;
 }
@@ -134,10 +135,20 @@ public static class NavCatalog
         ], Optimization),
 
         // ---- Hardware
-        new("hardware", "Hardware Intelligence", "\uE977", "What is in this PC, its drivers, and the tools for each part.",
+        new("hardware", "Hardware Intelligence", "\uE977", "What is in this PC and how it is running: every component, with its driver.",
         [
+            new("hw-overview", "Hardware Overview", "Every component in this PC. Open a row for the details.", "hardware specs pc components parts information", "Overview"),
+            new("hw-cpu", "Processor", "Model, architecture, cores, speeds and cache.", "cpu processor cores threads cache clock hardware", "CPU"),
+            new("hw-gpu", "Graphics Cards and Screens", "Graphics cards with their memory and features, and the screens connected to them.", "gpu graphics card vram monitor display refresh rate hdr vrr g-sync freesync hardware", "GPU"),
+            new("hw-memory", "Memory Modules", "Installed memory, its speed, and each module.", "ram memory ddr5 ddr4 module slot speed xmp expo hardware", "Memory"),
+            new("hw-board", "Motherboard", "Motherboard, chipset and BIOS version.", "motherboard mainboard chipset bios version hardware", "Motherboard"),
+            new("hw-storage", "Storage Drives", "Each drive with its interface, firmware and the health it reports.", "ssd hdd nvme drive disk firmware health hardware", "Storage"),
+            new("hw-network", "Network Hardware", "Wired and wireless adapters with their driver versions.", "network adapter ethernet wifi nic driver version hardware", "Network"),
             new("sysinfo", "System Information", "Hardware and Windows details.", "system overview hardware specs cpu gpu memory ram motherboard windows version build", "System"),
-            new("devices", "Devices and Drivers", "Connected devices with their driver version, date and maker, and any problem Windows reports.", "hardware driver usb bluetooth audio printer hid device manager", "Drivers"),
+            new("devices", "Devices and Drivers", "Connected devices with their driver version, date and maker, and any problem Windows reports.", "hardware driver usb bluetooth audio printer hid device manager", "Devices"),
+        ], HardwareGroup),
+        new("components", "Component and Device Tools", "\uE772", "Settings and Windows tools for the processor, graphics, memory, drives and connected devices.",
+        [
             Category("performance", "CPU, GPU, Memory and Storage Tools", "Component tools"),
             Category("devices", "Device Settings", "Device settings"),
         ], HardwareGroup),
@@ -146,9 +157,13 @@ public static class NavCatalog
             new("power", "Power Plans", "Power plans and processor limits.", "high performance balanced power saver cpu processor state", "Power plans"),
             Category("power", "Power Settings", "Tools"),
         ], HardwareGroup),
-        Single(HardwareGroup, "gpudriver", "\uE7F4",
-            new("gpudebloat", "GPU Driver Manager", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
-                "gpu graphics driver drivers nvidia amd clean install debloat telemetry builder gpu driver debloat")),
+        new("gpudriver", "GPU Driver Manager", "\uE7F4", "Install, build, roll back and trim the graphics driver.",
+        [
+            new("drivercenter", "Driver Center", "The installed graphics driver, NVIDIA's releases for this PC, installing one and rolling back.", "nvidia driver update install clean rollback backup 617.14 game ready studio geforce gpu", "Driver Center"),
+            new("driverbuilder", "NVIDIA Driver Builder", "Make a driver package with only the parts you choose, from NVIDIA's own installer.", "nvidia driver builder custom debloat minimal nvcleanstall package physx telemetry nvidia app geforce experience"),
+            new("gpudebloat", "GPU Driver Debloat", "Remove optional NVIDIA and AMD driver software, or install a fresh driver without it.",
+                "gpu graphics driver drivers nvidia amd clean install debloat telemetry gpu driver manager", "Driver debloat"),
+        ], HardwareGroup),
         Single(HardwareGroup, "diskhealth", "\uEDA2",
             new("diskhealth", "Storage Health", "What each disk reports about its health, wear and temperature.", "disk ssd hdd nvme smart health wear temperature drive failing")),
         Single(HardwareGroup, "firmware", "\uE950",
@@ -157,18 +172,35 @@ public static class NavCatalog
 
         // ---- Gaming
         Single(Gaming, "gaming", "\uE7FC", Category("gaming", "Gaming Optimizer")),
-        Single(Gaming, "nvidia", "\uE9E9",
+        new("nvidia", "NVIDIA", "\uE9E9", "NVIDIA driver profiles for games, and the driver's variable refresh settings.",
+        [
             new("nvidia", "NVIDIA Profiles", "NVIDIA driver profiles (.nip) for games: apply, compare, back up and restore.",
-                "nvidia profile inspector nip gpu graphics driver settings game profiles")),
+                "nvidia profile inspector nip gpu graphics driver settings game profiles"),
+            new("gsync", "G-SYNC & VRR", "NVIDIA's hidden variable refresh settings: frame doubling (LFC), smoothing, flicker, tearing and the cursor, with a preview and backups.",
+                "gsync g-sync vrr variable refresh rate lfc low framerate compensation frame doubling oled flicker adaptive sync freesync stutter tearing hz monitor display nvidia", Requires: "nvidia"),
+        ], Gaming),
 
         // ---- Performance
+        new("benchmark", "Benchmark Lab", "\uEC4A", "Measures this PC with real workloads, and shows whether a change made it faster or slower.",
+        [
+            new("bench", "Benchmark Lab", "Measures this PC with real workloads, and shows whether a change made it faster or slower.",
+                "benchmark test score performance speed measure quick full stability profile run", "Overview"),
+            new("benchcpu", "Processor Benchmark", "Single and multi-thread speed, compression, memory-bound work and behaviour under sustained load.", "benchmark cpu single thread multi core score integer floating point compression sustained throttling", "CPU"),
+            new("benchgpu", "Graphics Benchmark", "Rendering, compute, video memory, frame pacing and behaviour under sustained load.", "benchmark gpu graphics directx render compute vram bandwidth sustained throttling", "GPU"),
+            new("benchmemory", "Memory Benchmark", "Read, write and copy bandwidth, and latency from the caches out to memory.", "benchmark ram memory bandwidth latency cache xmp expo", "Memory"),
+            new("benchstorage", "Storage Benchmark", "Sequential and random speed of a drive, measured on a temporary file.", "benchmark ssd nvme hdd disk drive sequential random iops queue depth write speed", "Storage"),
+            new("benchgaming", "Gaming Benchmark", "Average FPS, 1% and 0.1% lows and stutters of a real game, recorded or from a file.", "benchmark game fps frame time 1% low stutter presentmon capframex capture", "Gaming"),
+            new("benchsystem", "Responsiveness Benchmark", "Starting programs, small files, timers, thread wake-ups and core-to-core latency.", "benchmark latency responsiveness timer jitter dpc core to core scheduling", "Responsiveness"),
+            new("benchcompare", "Benchmark Comparisons", "The same tests before and after a change, with a verdict only when the numbers support one.", "benchmark compare before after difference optimization improved statistics", "Comparisons"),
+            new("benchhistory", "Benchmark History", "Every saved session, trends over time, and exports.", "benchmark history sessions results export csv json report trend", "History"),
+        ], Performance),
         new("monitoring", "Performance Monitor", "\uE9D2", "Live use of this PC, read only while the page is open.",
         [
             new("monitor", "Resource Monitor", "Processor, GPU, memory, video memory, disk and network use while this page is open.", "live cpu gpu ram vram disk network usage graph history performance monitoring", "Resources"),
             new("processes", "Processes", "What is running, with its processor and memory use.", "task manager running programs background cpu ram memory"),
         ], Performance),
         Single(Performance, "compare", "\uE9F3",
-            new("compare", "Before and After", "Measure this PC before and after a change and compare the two.", "benchmark lab configuration comparison snapshot compare report performance measure export")),
+            new("compare", "Before and After", "Measure this PC before and after a change and compare the two.", "configuration comparison snapshot compare report performance measure export")),
         new("diagnostics", "Network Diagnostics", "\uE9D9", "Measurements that run only when you ask.",
         [
             new("netdiag", "Network Diagnostics", "Interfaces, drivers, addresses and DNS at a glance; tests that find whether a problem is the adapter, router, DNS or ISP.",
@@ -210,13 +242,25 @@ public static class NavCatalog
     public static IReadOnlyDictionary<string, string[]> Related { get; } = new Dictionary<string, string[]>
     {
         ["sysinfo"] = ["diskhealth", "features"],
-        ["devices"] = ["gpudebloat"],
+        ["hw-overview"] = ["monitor"],
+        ["hw-storage"] = ["diskhealth", "storage"],
+        ["hw-network"] = ["netadapter", "netdiag"],
+        ["hw-board"] = ["bios"],
+        ["hw-gpu"] = ["drivercenter", "gsync"],
+        ["drivercenter"] = ["nvidia", "devices"],
+        ["bench"] = ["compare", "monitor"],
+        ["benchcompare"] = ["profiles", "compare"],
+        ["benchstorage"] = ["storage"],
+        ["benchgaming"] = ["nvidia"],
+        ["benchsystem"] = ["netlatency"],
+        ["gsync"] = ["backups", "sysinfo"],
+        ["devices"] = ["drivercenter"],
         ["history"] = ["backups", "netrecovery", "playbooks"],
         ["applied"] = ["backups", "profiles"],
         ["profiles"] = ["master", "backups", "compare"],
-        ["backups"] = ["history", "netrecovery", "nvidia"],
+        ["backups"] = ["history", "nvidia", "gsync"],
         ["services"] = ["backups", "processes"],
-        ["compare"] = ["profiles", "monitor"],
+        ["compare"] = ["benchcompare", "profiles", "monitor"],
         ["monitor"] = ["compare", "netlatency"],
         ["processes"] = ["startup", "services"],
         ["startup"] = ["tasks", "services"],

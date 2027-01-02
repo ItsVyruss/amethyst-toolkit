@@ -26,7 +26,7 @@ public static class GpuDetection
                     _ => null,
                 };
                 list.Add(new GpuAdapter(vendor, name.Trim(), windows, string.IsNullOrWhiteSpace(vendorVersion) ? null : vendorVersion.Trim(), device,
-                    key.GetValue("DriverDate") as string));
+                    key.GetValue("DriverDate") as string) { InfFile = key.GetValue("InfPath") as string });
             });
         }
         catch (Exception ex) { Log.Warn("GPU detection: " + ex.Message); }

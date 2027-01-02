@@ -126,16 +126,32 @@ public static class DriverPackages
     /// Unpacks a vendor self-extracting installer into a fresh folder under the data folder. The 7-Zip archive is
     /// found after the setup stub by its signature, checked by its header CRC, and read in place (no copy).
     /// </summary>
-    public static string Extract(string installer, GpuVendor vendor, string version, IProgress<double>? progress = null, CancellationToken ct = default)
+    public static string Extract(string installer, GpuVendor vendor, string version, IProgress<double>? progress = null, CancellationToken ct = default, string? destination = null)
     {
-        var dest = Path.Combine(PackagesFolder, $"{(vendor == GpuVendor.Nvidia ? "nvidia" : "amd")}-{string.Concat(version.Where(c => char.IsLetterOrDigit(c) || c == '.'))}");
+        var dest = destination ?? Path.Combine(PackagesFolder, $"{(vendor == GpuVendor.Nvidia ? "nvidia" : "amd")}-{string.Concat(version.Where(c => char.IsLetterOrDigit(c) || c == '.'))}");
         if (Directory.Exists(dest)) Directory.Delete(dest, true);
         Directory.CreateDirectory(dest);
+        try { Unpack(installer, dest, progress, ct); }
+        catch
+        {
+            // Half a package is worse than none: a later step could take it for a whole one.
+            try { Directory.Delete(dest, true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Removing {dest}: {ex.Message}"); }
+            throw;
+        }
+        progress?.Report(1);
+        return dest;
+    }
+
+    private static void Unpack(string installer, string dest, IProgress<double>? progress, CancellationToken ct)
+    {
         var root = Path.GetFullPath(dest) + Path.DirectorySeparatorChar;
         using var file = new FileStream(installer, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
         var offset = FindSevenZip(file) ?? throw new NotSupportedException("This installer isn't a 7-Zip self-extracting package, so its parts can't be removed before installing.");
         using var slice = new OffsetStream(file, offset);
         using var archive = SevenZipArchive.OpenArchive(slice, new SharpCompress.Readers.ReaderOptions { LeaveStreamOpen = true });
+        var free = new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace;
+        if (archive.TotalUncompressedSize is > 0 and var needed && needed > free - (512L << 20))
+            throw new IOException($"Unpacking needs {Tweaks.Maintenance.FormatBytes(needed)}, and {Tweaks.Maintenance.FormatBytes(free)} is free on drive {root[..1]}.");
         using var reader = archive.ExtractAllEntries();
         while (reader.MoveToNextEntry())
         {
@@ -150,8 +166,6 @@ public static class DriverPackages
                 input.CopyTo(output);
             progress?.Report((double)slice.Position / slice.Length);
         }
-        progress?.Report(1);
-        return dest;
     }
 
     private static readonly byte[] Signature = [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C];
@@ -359,15 +373,18 @@ public static class DriverPackages
     {
         if (!File.Exists(path)) return;
         var lines = File.ReadAllLines(path);
-        var kept = lines.Where(l => !(l.Contains("${{EulaHtmlFile}}") || l.Contains("${{FunctionalConsentFile}}") || l.Contains("${{PrivacyPolicyFile}}"))).ToArray();
+        // Only the file list. The same names appear in text settings that setup still reads, which have to stay.
+        var kept = lines.Where(l => !ConsentFile.IsMatch(l)).ToArray();
         if (kept.Length != lines.Length) File.WriteAllLines(path, kept);
     }
+
+    private static readonly System.Text.RegularExpressions.Regex ConsentFile = new(@"<file\b[^>]*\bname\s*=\s*""\$\{\{(EulaHtmlFile|FunctionalConsentFile|PrivacyPolicyFile)\}\}""");
 
     /// <summary>
     /// Reads XML by the file's actual encoding (byte-order mark or UTF-8). Task files often declare UTF-16 whatever
     /// they're saved as, which XDocument.Load refuses.
     /// </summary>
-    private static XDocument LoadXml(string path) => XDocument.Parse(File.ReadAllText(path));
+    internal static XDocument LoadXml(string path) => XDocument.Parse(File.ReadAllText(path));
 
     private static void DisableTaskXml(string path)
     {
@@ -380,7 +397,7 @@ public static class DriverPackages
         doc.Save(path);
     }
 
-    private static void DeleteDirectory(string path)
+    internal static void DeleteDirectory(string path)
     {
         if (!Directory.Exists(path)) return;
         foreach (var f in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);

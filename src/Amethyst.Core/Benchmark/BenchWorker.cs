@@ -43,6 +43,7 @@ public sealed class BenchProcess : IBenchExecutor
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
         };
         using var job = new KillWithApp();
+        ReadOnlySession.Guard("start programs");
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("The test process couldn't be started.");
         job.Add(p);
         BenchResult? result = null;

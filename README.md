@@ -10,6 +10,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
 - **G-SYNC & VRR**: the NVIDIA driver's hidden variable refresh settings, such as when frames are doubled (LFC), flicker smoothing and refresh limits. Each change is previewed, checked against your driver, backed up and reversible. Based on the analysis by [Orbmu2k](https://github.com/Orbmu2k/NvidiaGsyncTweaks). See [G-SYNC and VRR](docs/GSYNC.md).
+- **Hardware and drivers**: every component in the PC, NVIDIA's compatible driver releases with install, backup and rollback, and NVIDIA Driver Builder, which makes a package with only the parts you choose from NVIDIA's own installer. See [Hardware and Drivers](docs/DRIVERS.md).
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS Optimizer**: recognises the board, compares its BIOS settings with documented values, and changes only what you pick, with a dry run, a backup, a read-back and undo. It works through AMI's SCEWIN, which you supply (it can't be redistributed). No board-specific profile is included yet; see [BIOS Optimizer](docs/BIOS_OPTIMIZER.md).
 - **Playbooks (.apbx)**: a page of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
@@ -77,6 +78,7 @@ docs/               Architecture and contributor guides.
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
 - [Benchmark Lab](docs/BENCHMARK_LAB.md): what each test does, how changes are judged, and what still needs checking on real hardware
 - [PC Checker](docs/PC_CHECKER.md): what is checked and how, the score, and what can't be verified
+- [Hardware and Drivers](docs/DRIVERS.md): what is read and from where, NVIDIA Driver Builder, limits, and what still needs testing on real hardware
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
 - [Placebo audit](docs/PLACEBO_AUDIT.md): what was removed or kept across the app, and why
 - [Tweak audit](docs/TWEAK_AUDIT.md): the evidence behind each tweak, and what was retired

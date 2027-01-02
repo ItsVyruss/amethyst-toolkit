@@ -72,6 +72,15 @@ public static class NvidiaCatalog
             Services = ["NVDisplay.ContainerLocalSystem"],
         },
 
+        new()
+        {
+            Id = "nv.msvc", Vendor = V, Kind = ComponentKind.Software, Category = ComponentCategory.Essential,
+            Name = "Microsoft Visual C++ runtime",
+            Description = "Microsoft's runtime libraries, installed if the PC doesn't have them.",
+            KeptReason = "NVIDIA's own tools are built with it and don't start without it.",
+            PackageFolders = ["MSVCRT", "MSVCRuntime"],
+        },
+
         // ---------- Optional software ----------
         new()
         {
@@ -142,6 +151,24 @@ public static class NvidiaCatalog
         },
         new()
         {
+            Id = "nv.ansel", Vendor = V, Kind = ComponentKind.Software, Category = ComponentCategory.Optional,
+            Name = "NVIDIA Ansel",
+            Description = "In-game photo mode and filters for the games that support it.",
+            Consequence = "Ansel photo mode and filters stop working. Other screenshots are unaffected.",
+            Method = RemovalMethod.Uninstall, Preset = PresetLevel.Minimal, Restart = RestartNeed.MayNeedRestart,
+            PackageIds = ["Ansel"], DisplayName = R(@"^NVIDIA Ansel"), PackageFolders = ["NvCamera", "Ansel"],
+        },
+        new()
+        {
+            Id = "nv.shield", Vendor = V, Kind = ComponentKind.Software, Category = ComponentCategory.Optional,
+            Name = "NVIDIA SHIELD controller driver",
+            Description = "Driver for NVIDIA's discontinued SHIELD wireless controller.",
+            Consequence = "A SHIELD controller stops working with this PC.",
+            Method = RemovalMethod.Uninstall, Preset = PresetLevel.Minimal, Restart = RestartNeed.MayNeedRestart,
+            PackageIds = ["ShieldWirelessController"], DisplayName = R(@"^NVIDIA SHIELD Wireless Controller"), PackageFolders = ["ShieldWirelessController"],
+        },
+        new()
+        {
             Id = "nv.hdaudio", Vendor = V, Kind = ComponentKind.Software, Category = ComponentCategory.Optional,
             Name = "NVIDIA HD Audio Driver",
             Description = "Sends sound over HDMI and DisplayPort to monitors and TVs with speakers.",
@@ -156,7 +183,7 @@ public static class NvidiaCatalog
             Description = "Driver for the VirtualLink USB-C port on some RTX 20-series cards.",
             Consequence = "Devices plugged into the graphics card's USB-C port stop working.",
             Method = RemovalMethod.Uninstall, Restart = RestartNeed.Restart,
-            PackageIds = ["USBC"], DisplayName = R(@"^NVIDIA USBC"), PackageFolders = ["USBC"],
+            PackageIds = ["USBC"], DisplayName = R(@"^NVIDIA USBC"), PackageFolders = ["USBC", "PPC"],
         },
         new()
         {

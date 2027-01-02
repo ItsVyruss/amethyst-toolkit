@@ -1,6 +1,7 @@
 // Renders Amethyst's pages to PNG for design review and layout checks.
 //   UiSnap <outDir> [WxH] [page,page,...]     "page*" also opens that page's first row
 //   Also "search:words", "item:id", "tag:Tag", "path:category/subcategory", "filters:page" "narrow:page" (collapsed sidebar),
+//   Set UISNAP_DRIVER to show NVIDIA Driver Builder with a made-up package.
 //   "flyout:Category" (that sidebar's menu) and "groups:open" or "groups:closed" (every category unfolded or folded).
 // The window sits off-screen, never takes focus and isn't in the taskbar. Pages only read this PC; nothing is applied.
 // Settings, backups and history go to a throwaway data folder, and the launch-time network checks are off.
@@ -42,6 +43,8 @@ internal static class Program
 
         if (Environment.GetEnvironmentVariable("UISNAP_BIOS") != null) SampleBios();
 
+        if (Environment.GetEnvironmentVariable("UISNAP_DRIVER") != null) SampleDriver();
+
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         // UISNAP_THEME=black renders the Black theme.
@@ -78,6 +81,9 @@ internal static class Program
                         case "entry": w.Navigate("verify"); Pump(4000); Descendants(w).OfType<Amethyst.App.Pages.VerifyPage>().FirstOrDefault()?.ShowEntry(special[1].Replace('+', ' ') is var e && e.Contains(':') ? e : "t:" + e); break;
                         // A tab of the BIOS page, by its label. Use it with UISNAP_BIOS.
                         case "bios" when special.Length > 1: w.Navigate("bios"); Pump(1500); foreach (var b in Descendants(w).OfType<System.Windows.Controls.RadioButton>().Where(b => b.GroupName == "biosTabs" && Equals(b.Content, special[1].Replace('+', ' ')))) b.IsChecked = true; break;
+                        // Presses a button by name and waits. Only for buttons that read, such as "press:drivercenter:Check for drivers".
+                        case "press": var (on, what) = (special[1].Split(':')[0], special[1].Split(':')[1]); w.Navigate(on); Pump(2500); Descendants(w).OfType<System.Windows.Controls.Primitives.ButtonBase>().First(b => System.Windows.Automation.AutomationProperties.GetName(b) == what).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); if (what.Contains("drivers")) for (var n = 0; n < 160 && Amethyst.App.Pages.DriverCheck.Running; n++) Pump(250); Pump(800); break;
+                        case "bottom": w.Navigate(special[1]); Pump(2500); foreach (var v in Descendants(w).OfType<System.Windows.Controls.ScrollViewer>()) v.ScrollToEnd(); break;
                         case "narrow": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); w.Navigate(special[1]); break;
                         // The collapsed sidebar's menu for one category, as an image of its own: a popup isn't part of the window.
                         case "flyout": AppSettings.Current.SidebarCollapsed = false; w.ToggleSidebar(); Pump(300); foreach (var b in Descendants((DependencyObject)w.FindName("NavRail")).OfType<System.Windows.Controls.RadioButton>().Where(b => (string)b.Content == special[1])) b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); break;
@@ -100,6 +106,21 @@ internal static class Program
             try { Directory.Delete(data, true); } catch (IOException) { }
         }
         return failed;
+    }
+
+    /// <summary>A made-up driver package with a build of it, to show NVIDIA Driver Builder with something in it. No NVIDIA file is used.</summary>
+    private static void SampleDriver()
+    {
+        var source = new Amethyst.Core.Gpu.DriverSource { Id = "617.14-5a3b1e00", FileName = "sample-package.exe", Origin = "Sample", Sha256 = new string('0', 64), Signer = "Sample", Version = "617.14", Prepared = DateTime.Now };
+        void Put(string path, string text, int kb = 1) { var f = Path.Combine(source.Folder, path); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, text + new string(' ', kb * 1024)); }
+        void Nvi(string folder, string name, string needs = "", int kb = 400) => Put($"{folder}\\{folder}.nvi", $"<nvi name=\"{name}\" version=\"1.0\"><dependencies>{(needs.Length > 0 ? $"<package type=\"requires\" package=\"{needs}\"/>" : "")}</dependencies></nvi>", kb);
+        Put("setup.exe", ""); Put("NVI2\\NVI2.dll", "", 900); Put("Display.Driver\\NV_DISP.CAT", ""); Put("Display.Driver\\NVCPL\\panel.appx", "", 300);
+        Put("Display.Driver\\nv_dispi.inf", "[Version]\nDriverVer = 09/17/2026, 32.0.16.1714\n[D.NTamd64.10.0...17134]\n%A% = S, PCI\\VEN_10DE&DEV_2C05\n");
+        Put("setup.cfg", "<setup version=\"617.14\"><filter name=\"isDCHPackage\"/><install><sub-package name=\"Display.Driver\" disposition=\"critical\"/></install></setup>");
+        Nvi("Display.Driver", "Display.Driver", kb: 9000); Nvi("PhysX", "Display.PhysX"); Nvi("HDAudio", "HDAudio.Driver"); Nvi("PPC", "USBC"); Nvi("NvApp", "Display.NvApp", kb: 3000); Nvi("ShadowPlay", "ShadowPlay", "Display.NvApp"); Nvi("FrameViewSDK", "FrameViewSdk"); Nvi("NvTelemetry", "NvTelemetry"); Nvi("NvSample", "NvSample");
+        Json.Save(source.Folder + ".json", source);
+        var package = Amethyst.Core.Gpu.NvidiaPackage.Analyse(source.Folder);
+        new Amethyst.Core.Gpu.NvidiaBuilder((_, _) => new(true, "Sample", "")).Build(source, Amethyst.Core.Gpu.BuildPlan.FromPreset(package, Amethyst.Core.Gpu.BuildPreset.Minimal, new()), "sample");
     }
 
     /// <summary>A made-up firmware export, to show the BIOS pages with something in them. No BIOS is read.</summary>

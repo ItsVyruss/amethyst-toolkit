@@ -20,6 +20,8 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
 | `Vrr/` | G-SYNC and VRR driver settings: the list of settings, the frame doubling rule, finding the card's driver key, driver checks, apply, restore and driver restart. See [GSYNC.md](GSYNC.md). |
+| `Hardware/` | The Hardware pages: SMBIOS, EDID, DXGI and NVAPI readers, and the builders that turn them into labelled facts. See [Hardware and Drivers](DRIVERS.md). |
+| `Gpu/` | GPU software scan and debloat, driver releases, NVIDIA Driver Builder, installing, driver backups. Everything that changes a driver goes through `IDriverSystem`, so tests use a made-up Windows. |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
@@ -191,7 +193,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `gsync/` (driver setting backups, last seen driver), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `gsync/` (driver setting backups, last seen driver), `gpu/` (driver downloads, unpacked packages, Driver Builder sources and builds, driver backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 

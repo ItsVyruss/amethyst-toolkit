@@ -12,6 +12,8 @@ public sealed record GpuAdapter(GpuVendor Vendor, string Name, string WindowsDri
     /// <summary>The version people know: 566.36 for NVIDIA, 24.12.1 for AMD; Windows' own number otherwise.</summary>
     public string DisplayVersion => VendorDriverVersion ?? WindowsDriverVersion;
     public bool Supported => Vendor is GpuVendor.Nvidia or GpuVendor.Amd;
+    /// <summary>The name Windows gave the driver's INF file when it was added, such as "oem36.inf".</summary>
+    public string? InfFile { get; init; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

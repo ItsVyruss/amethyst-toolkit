@@ -9,6 +9,7 @@ using Amethyst.App.Search;
 using Amethyst.Core;
 using Amethyst.Core.Benchmark;
 using Amethyst.Core.Diagnostics;
+using Amethyst.Core.HardwareInfo;
 using Amethyst.Core.Infrastructure;
 using Amethyst.Core.Library;
 using Amethyst.Core.Navigation;
@@ -168,6 +169,8 @@ public partial class MainWindow : Window
         return new(this, new ListSpec(app.Title, app.Description, entries, root.Children.Select(RailNode.From).ToList()) { Root = root.Path, AllLabel = "All settings", App = app });
     }
 
+    private HardwarePage Hardware(string key, string? section) => NavCatalog.Find(key) is { } p ? new(this, p.Title, p.Description, section) : throw new InvalidOperationException(key);
+
     /// <summary>What each built-in page key opens. Where a page sits, its title, icon and description come from
     /// <see cref="NavCatalog"/>.</summary>
     private Dictionary<string, Func<UserControl>> PageFactories() => new()
@@ -223,6 +226,15 @@ public partial class MainWindow : Window
         ["nvidia"] = () => new NvidiaPage(this),
         ["gsync"] = () => new GsyncPage(this),
         ["gpudebloat"] = () => new GpuDebloaterPage(this),
+        ["hw-overview"] = () => Hardware("hw-overview", null),
+        ["hw-cpu"] = () => Hardware("hw-cpu", HardwareInventory.Cpu),
+        ["hw-gpu"] = () => Hardware("hw-gpu", HardwareInventory.Gpu),
+        ["hw-memory"] = () => Hardware("hw-memory", HardwareInventory.Memory),
+        ["hw-board"] = () => Hardware("hw-board", HardwareInventory.Board),
+        ["hw-storage"] = () => Hardware("hw-storage", HardwareInventory.Storage),
+        ["hw-network"] = () => Hardware("hw-network", HardwareInventory.Network),
+        ["drivercenter"] = () => new DriverCenterPage(this),
+        ["driverbuilder"] = () => new DriverBuilderPage(this),
         ["bios"] = () => new ScewinPage(this),
         ["playbooks"] = () => new PlaybooksPage(this),
         ["settings"] = () => new SettingsPage(this),

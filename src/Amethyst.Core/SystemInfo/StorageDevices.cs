@@ -13,7 +13,11 @@ public sealed record NvmeHealth(int CriticalWarning, int? TemperatureC, int Spar
 
 /// <param name="Kind">"NVMe SSD", "SSD", "Hard drive", "USB drive" or "Drive".</param>
 /// <param name="Letters">Drive letters on this disk, e.g. "C: D:".</param>
-public sealed record StorageDevice(int Number, string Model, string Kind, string Bus, long Bytes, string Letters, DiskHealth Health, string HealthDetail, NvmeHealth? Nvme);
+public sealed record StorageDevice(int Number, string Model, string Kind, string Bus, long Bytes, string Letters, DiskHealth Health, string HealthDetail, NvmeHealth? Nvme)
+{
+    /// <summary>The drive's firmware version. Empty when it doesn't say.</summary>
+    public string Firmware { get; init; } = "";
+}
 
 /// <summary>
 /// Physical disks and what they report about their own health. Opened with no access rights at all, which is enough for
@@ -69,7 +73,7 @@ public static class StorageDevices
         var nvme = bus == 17 ? Nvme(h) : null;
         bool? failing = Ask(h, PredictFailure, null, 516) is { Length: >= 4 } p ? BinaryPrimitives.ReadInt32LittleEndian(p) != 0 : null;
         var (health, detail) = Judge(nvme, failing);
-        return new(number, model.Length > 0 ? model : $"Disk {number}", Kind(bus, spins), Bus(bus), bytes, string.Join(" ", letters[number].Order()), health, detail, nvme);
+        return new(number, model.Length > 0 ? model : $"Disk {number}", Kind(bus, spins), Bus(bus), bytes, string.Join(" ", letters[number].Order()), health, detail, nvme) { Firmware = Text(d, 20) };
     }
 
     private static NvmeHealth? Nvme(SafeFileHandle h)
