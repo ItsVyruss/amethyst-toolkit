@@ -119,6 +119,20 @@ public static class JobRunner
                     result.Data = r.Data;
                     break;
                 }
+                case DriverBackupJob db:
+                {
+                    using var gate = Gpu.GpuDebloater.Acquire();
+                    progress?.Report(new JobProgress(0, 0, "Backing up the display driver (this can take a few minutes)…"));
+                    result.Results.Add((await Gpu.DriverBackups.CreateAsync(Gpu.WindowsDriverSystem.Instance, db.Vendor, "Made by hand", ct)).Result);
+                    break;
+                }
+                case DriverRollbackJob rb:
+                {
+                    using var gate = Gpu.GpuDebloater.Acquire();
+                    progress?.Report(new JobProgress(0, 0, "Putting the display driver back (the screen may flicker)…"));
+                    result.Results.Add(await Gpu.DriverBackups.RestoreAsync(Gpu.WindowsDriverSystem.Instance, rb.BackupId, ct));
+                    break;
+                }
                 case NetworkApplyJob na:
                 {
                     var run = await Network.NetworkApplier.ApplyAsync(Network.WindowsNetworkSystem.Instance, na.Kind, na.Title, na.Changes, progress, ct);

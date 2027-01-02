@@ -12,6 +12,16 @@ namespace Amethyst.Core.Gpu;
 public sealed record DriverRelease(GpuVendor Vendor, string Version, string Name, DateTime? Released, string? SizeText, string Url, string? DetailsUrl, bool Whql)
 {
     public string FileName => Path.GetFileName(new Uri(Url).AbsolutePath);
+    /// <summary>NVIDIA's driver branch, such as "R615". Null when the vendor doesn't give one.</summary>
+    public string? Branch { get; init; }
+    /// <summary>NVIDIA's Studio edition of a version, as opposed to Game Ready.</summary>
+    public bool Studio { get; init; }
+    /// <summary>The vendor's release notes as plain text.</summary>
+    public string Notes { get; init; } = "";
+    public string? NotesUrl { get; init; }
+    /// <summary>Product series the vendor says it supports.</summary>
+    public IReadOnlyList<string> Series { get; init; } = [];
+    public string Edition => Studio ? "Studio" : Name.Contains("Security", StringComparison.OrdinalIgnoreCase) ? "Security update" : Name.Contains("Game Ready", StringComparison.OrdinalIgnoreCase) ? "Game Ready" : Name;
 }
 
 public sealed class DriverSourceException(string message) : Exception(message);
@@ -28,6 +38,7 @@ public static class DriverSources
     public const string NvidiaDriversPage = "https://www.nvidia.com/en-us/drivers/";
     public const string AmdDriversPage = "https://www.amd.com/en/support/download/drivers.html";
     private const string NvidiaProducts = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3";
+    private const string NvidiaSeries = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2";
     private const string NvidiaLookup = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php";
 
     internal static readonly HttpClient Http = CreateClient();
@@ -35,7 +46,7 @@ public static class DriverSources
     private static HttpClient CreateClient()
     {
         var handler = new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = true, MaxAutomaticRedirections = 5 };
-        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
         // Both sites refuse requests without a browser-like user agent.
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AmethystToolkit/{AppInfo.Version}");
         http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
@@ -85,16 +96,23 @@ public static class DriverSources
 
     // ---------- NVIDIA ----------
 
-    public static async Task<List<DriverRelease>> FindNvidiaAsync(string gpuName, CancellationToken ct)
+    public static Task<List<DriverRelease>> FindNvidiaAsync(string gpuName, CancellationToken ct) => FindNvidiaAsync(gpuName, studio: false, ct);
+
+    public static async Task<List<DriverRelease>> FindNvidiaAsync(string gpuName, bool studio, CancellationToken ct, int results = 25)
     {
+        if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64) throw new DriverSourceException("NVIDIA's drivers here are for 64-bit Windows on Intel and AMD processors.");
         var products = await ReadAsync(NvidiaProducts, "NVIDIA's product list couldn't be read", ct);
-        var product = Understand(() => FindNvidiaProduct(products, gpuName), "NVIDIA's product list")
+        // Older cards share one name between desktops and laptops, which have different packages.
+        HashSet<int> notebooks = [];
+        try { notebooks = NotebookSeries(await Http.GetStringAsync(NvidiaSeries, ct)); }
+        catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException || ex is OperationCanceledException && !ct.IsCancellationRequested) { Log.Warn("NVIDIA's series list: " + ex.Message); }
+        var product = Understand(() => FindNvidiaProduct(products, gpuName, notebooks, Power.PowerService.HasBattery), "NVIDIA's product list")
             ?? throw new DriverSourceException($"NVIDIA's driver lookup doesn't list \"{gpuName}\". Pick your driver on nvidia.com instead.");
         var os = WindowsVersion.Build >= 22000 ? 135 : 57; // NVIDIA's ids for Windows 11 and Windows 10 64-bit
-        var url = $"{NvidiaLookup}?func=DriverManualLookup&psid={product.SeriesId}&pfid={product.ProductId}&osID={os}&languageCode=1033&beta=0&isWHQL=0&dch=1&upCRD=0&qnf=0&sort1=0&numberOfResults=10";
+        var url = $"{NvidiaLookup}?func=DriverManualLookup&psid={product.SeriesId}&pfid={product.ProductId}&osID={os}&languageCode=1033&beta=0&isWHQL=0&dch=1&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=0&numberOfResults={results}";
         var json = await ReadAsync(url, "NVIDIA's driver lookup didn't answer", ct);
         var list = Understand(() => ParseNvidiaDrivers(json), "NVIDIA's driver lookup");
-        if (list.Count == 0) throw new DriverSourceException($"NVIDIA lists no Windows {(os == 135 ? "11" : "10")} driver for {product.Name}.");
+        if (list.Count == 0 && !studio) throw new DriverSourceException($"NVIDIA lists no Windows {(os == 135 ? "11" : "10")} driver for {product.Name}.");
         return list;
     }
 
@@ -104,16 +122,50 @@ public static class DriverSources
     /// Finds the GPU in NVIDIA's product list (lookupValueSearch TypeID=3): Name, Value = product id, ParentID =
     /// series id. Names are compared without the "NVIDIA " prefix, which the list uses for some products only.
     /// </summary>
-    public static NvidiaProduct? FindNvidiaProduct(string xml, string gpuName)
+    public static NvidiaProduct? FindNvidiaProduct(string xml, string gpuName, IReadOnlySet<int>? notebookSeries = null, bool laptop = false)
     {
         var want = NormaliseNvidia(gpuName);
         var all = XDocument.Parse(xml).Descendants("LookupValue")
             .Select(e => new NvidiaProduct((string?)e.Element("Name") ?? "", int.TryParse((string?)e.Element("Value"), out var v) ? v : 0, int.TryParse((string?)e.Attribute("ParentID"), out var p) ? p : 0))
-            .Where(p => p.ProductId > 0 && p.SeriesId > 0).ToList();
+            .Where(p => p.ProductId > 0 && p.SeriesId > 0)
+            .OrderBy(p => notebookSeries != null && notebookSeries.Contains(p.SeriesId) != laptop).ToList(); // the PC's own kind first
         return all.FirstOrDefault(p => NormaliseNvidia(p.Name) == want)
             // "Laptop GPU" in the list, plain name (or "Max-Q") in some driver keys
             ?? all.FirstOrDefault(p => NormaliseNvidia(p.Name) == want + " laptop gpu")
             ?? all.FirstOrDefault(p => NormaliseNvidia(p.Name) == want.Replace(" with max-q design", "").Replace(" max-q", "") + " laptop gpu");
+    }
+
+    /// <summary>Ids of the product series that are for laptops ("GeForce 10 Series (Notebooks)").</summary>
+    public static HashSet<int> NotebookSeries(string xml) => XDocument.Parse(xml).Descendants("LookupValue")
+        .Where(e => ((string?)e.Element("Name") ?? "").Contains("Notebook", StringComparison.OrdinalIgnoreCase)).Select(e => int.TryParse((string?)e.Element("Value"), out var v) ? v : 0).Where(v => v > 0).ToHashSet();
+
+    /// <summary>
+    /// Asks the download server about a file without downloading it: that it is there, and how long it is. A release in a list
+    /// is only called available after this.
+    /// </summary>
+    public static async Task<(bool Available, long? Bytes, string Message)> CheckAvailableAsync(DriverRelease release, CancellationToken ct = default)
+    {
+        var uri = new Uri(release.Url);
+        if (!IsOfficialDownload(release.Vendor, uri)) return (false, null, $"{uri.Host} isn't an official download host.");
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Head, uri);
+            if (release.Vendor == GpuVendor.Amd) request.Headers.Referrer = new Uri("https://www.amd.com/");
+            using var response = await Http.SendAsync(request, ct);
+            if (response.RequestMessage?.RequestUri is not { } final || !IsOfficialDownload(release.Vendor, final)) return (false, null, "The download address leads away from the vendor's site.");
+            if (!response.IsSuccessStatusCode) return (false, null, $"The vendor's server answered {(int)response.StatusCode}: the file isn't there any more.");
+            return (true, response.Content.Headers.ContentLength, $"Confirmed on {final.Host}.");
+        }
+        catch (HttpRequestException ex) { return (false, null, "The download server couldn't be reached: " + ex.Message); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return (false, null, "The download server didn't answer in time."); }
+    }
+
+    /// <summary>Release notes come as escaped HTML. Shown as plain text; nothing in them is run or followed.</summary>
+    public static string PlainNotes(string html)
+    {
+        var s = Regex.Replace(Uri.UnescapeDataString(html), @"<\s*(br|/p|/li|/ul|/div)[^>]*>", "\n", RegexOptions.IgnoreCase);
+        s = WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(s, @"<\s*li[^>]*>", "• ", RegexOptions.IgnoreCase), "<[^>]+>", ""));
+        return Regex.Replace(Regex.Replace(s, @"[ \t\r]+", " "), @"(\s*\n\s*)+", "\n").Trim();
     }
 
     private static string NormaliseNvidia(string s)
@@ -136,7 +188,13 @@ public static class DriverSources
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !IsOfficialDownload(GpuVendor.Nvidia, uri)) continue;
             DateTime? released = DateTime.TryParseExact(S("ReleaseDateTime"), "ddd MMM dd, yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : null;
             list.Add(new DriverRelease(GpuVendor.Nvidia, S("Version"), Uri.UnescapeDataString(S("Name")), released, S("DownloadURLFileSize"), url,
-                S("DetailsURL") is { Length: > 0 } details ? details : null, S("IsWHQL") == "1"));
+                S("DetailsURL") is { Length: > 0 } details ? details : null, S("IsWHQL") == "1" || url.Contains("-whql", StringComparison.OrdinalIgnoreCase))
+            {
+                Branch = S("Release") is { Length: > 0 } b && b.All(char.IsAsciiDigit) ? "R" + b : null, Studio = S("Name").Contains("Studio", StringComparison.OrdinalIgnoreCase), Notes = PlainNotes(S("ReleaseNotes")),
+                NotesUrl = Regex.Match(Uri.UnescapeDataString(S("OtherNotes")), @"https://[a-z.]*nvidia\.com/[^""' >]+release-notes\.pdf", RegexOptions.IgnoreCase) is { Success: true } n ? n.Value : null,
+                Series = d.TryGetProperty("series", out var series) && series.ValueKind == JsonValueKind.Array
+                    ? series.EnumerateArray().Select(x => x.TryGetProperty("seriesname", out var v) && v.ValueKind == JsonValueKind.String ? Uri.UnescapeDataString(v.GetString()!) : "").Where(x => x.Length > 0).ToList() : [],
+            });
         }
         return list;
     }

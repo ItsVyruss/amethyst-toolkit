@@ -12,7 +12,11 @@ using Amethyst.Core.Tweaks;
 
 namespace Amethyst.Core.Checkup;
 
-public sealed record DisplayMode(string Name, int Width, int Height, int Hz, int MaxHz);
+public sealed record DisplayMode(string Name, int Width, int Height, int Hz, int MaxHz)
+{
+    /// <summary>Windows' own name for it, such as "\\.\DISPLAY1".</summary>
+    public string Device { get; init; } = "";
+}
 
 /// <summary>The checks a playbook has no entry for: hardware, driver, network, Windows' own protections and your preferences.</summary>
 public static class SystemChecks
@@ -204,7 +208,7 @@ public static class SystemChecks
             var max = hz;
             for (var n = 0; EnumDisplaySettingsW(d.DeviceName, n, ref m); n++)
                 if (m.dmPelsWidth == w && m.dmPelsHeight == h) max = Math.Max(max, m.dmDisplayFrequency);
-            list.Add(new($"screen {list.Count + 1}", w, h, hz, max));
+            list.Add(new($"screen {list.Count + 1}", w, h, hz, max) { Device = d.DeviceName });
         }
         return list;
     }

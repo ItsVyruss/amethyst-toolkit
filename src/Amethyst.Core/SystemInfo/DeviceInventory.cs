@@ -48,7 +48,7 @@ public static class DeviceInventory
     }
 
     /// <summary>Drivers store their date as month-day-year whatever the language of Windows.</summary>
-    internal static DateTime? ParseDate(string? s) => DateTime.TryParseExact(s, "M-d-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+    public static DateTime? ParseDate(string? s) => DateTime.TryParseExact(s, "M-d-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 
     internal static DeviceKind KindOf(string cls, string instanceId) => cls.ToLowerInvariant() switch
     {

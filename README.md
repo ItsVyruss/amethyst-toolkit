@@ -9,6 +9,7 @@ Open it, make the changes you want, close it. Nothing keeps running in the backg
 - **Windows settings**: privacy, Explorer, taskbar, input, Windows Update and maintenance. Every tweak shows how it works, what to expect, its source, its risk, its current state and how to undo it. Each one was [audited](docs/TWEAK_AUDIT.md); the ones that did nothing were retired. None of them is sold as a speed boost: tuning Windows for performance is what playbooks are for.
 - **Network**: DNS and adapter settings, putting TCP/IP back to Windows' defaults, previewed profiles, and diagnostics for latency, stability and routes. See [Network](docs/NETWORK.md).
 - **NVIDIA profiles**: applies Profile Inspector `.nip` files through the driver's own API, with a backup first and one-click rollback. Includes a curated collection, and a GPU driver debloater.
+- **Hardware and drivers**: every component in the PC, NVIDIA's compatible driver releases with install, backup and rollback, and NVIDIA Driver Builder, which makes a package with only the parts you choose from NVIDIA's own installer. See [Hardware and Drivers](docs/DRIVERS.md).
 - **Services and startup**: what each service does, what needs it and what breaks without it. Services Windows depends on are locked.
 - **BIOS settings (SCEWIN)**: reads, backs up and changes BIOS settings through AMI's SCEWIN, which you supply (it can't be redistributed). Every change is previewed with its risk and read back afterwards. Auto-check compares your settings with a short list of documented values.
 - **Playbooks (.apbx)**: a section of its own, separate from the tweaks. Imports AME Wizard playbooks, shows what they will do, and lets you update, reapply or roll back.
@@ -74,6 +75,7 @@ docs/               Architecture and contributor guides.
 
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, the sidebar layout, and what is deliberately not supported
 - [PC Checker](docs/PC_CHECKER.md): what is checked and how, the score, and what can't be verified
+- [Hardware and Drivers](docs/DRIVERS.md): what is read and from where, NVIDIA Driver Builder, limits, and what still needs testing on real hardware
 - [Network](docs/NETWORK.md): the Network pages, how settings are changed and undone
 - [Placebo audit](docs/PLACEBO_AUDIT.md): what was removed or kept across the app, and why
 - [Tweak audit](docs/TWEAK_AUDIT.md): the evidence behind each tweak, and what was retired

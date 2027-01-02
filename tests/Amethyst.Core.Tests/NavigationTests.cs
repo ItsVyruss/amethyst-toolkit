@@ -14,7 +14,7 @@ public class NavigationTests
         // Related links are matched to a page by its title, and search shows titles, so two pages can't share one.
         Assert.Equal(Pages.Count, Pages.Select(p => p.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var areas = NavCatalog.AllAreas.ToList();
-        Assert.Equal(["Dashboard", "PC Checker", "Master Profile", "Tweaks", "Playbooks", "Profiles", "Graphics", "BIOS", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
+        Assert.Equal(["Dashboard", "PC Checker", "Master Profile", "Tweaks", "Playbooks", "Profiles", "Hardware and Drivers", "Graphics", "BIOS", "Monitoring", "Diagnostics", "Backups and History", "Settings"], NavCatalog.Primary.Select(a => a.Title));
         // Each caption is written once, above sections that sit together.
         var groups = NavCatalog.Primary.Select(a => a.Group).Where(g => g.Length > 0).ToList();
         Assert.Equal(["Optimize", "Hardware", "Tools", "Manage"], groups.Where((g, i) => i == 0 || groups[i - 1] != g));
@@ -39,7 +39,7 @@ public class NavigationTests
             Assert.True(a.Description.Length > 10, a.Key);
             Assert.Equal(a.Pages.Count, a.Pages.Select(p => p.TabLabel).Distinct().Count());
         });
-        Assert.InRange(NavCatalog.Primary.Count(), 8, 12);
+        Assert.InRange(NavCatalog.Primary.Count(), 8, 13);
         // Whatever a check sends you to has to exist.
         Assert.All("power master storage gpudebloat nvidia nettcp netdns netethernet services startup features installed bios checker verify".Split(' '), k => Assert.NotNull(NavCatalog.Find(k)));
     }

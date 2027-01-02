@@ -297,6 +297,43 @@ internal static unsafe class Nvapi
         return $"{version / 100}.{version % 100:00}";
     }
 
+    /// <summary>The driver's branch, such as "r615_00". Null when it doesn't say.</summary>
+    public static string? GetDriverBranch()
+    {
+        Initialize();
+        uint version;
+        var branch = new byte[64];
+        fixed (byte* b = branch)
+            Check("SYS_GetDriverAndBranchVersion", ((delegate* unmanaged[Cdecl]<uint*, byte*, int>)Fn(0x2926AAAD, "SYS_GetDriverAndBranchVersion"))(&version, b));
+        var text = Encoding.ASCII.GetString(branch).Split('\0')[0].Trim();
+        return text.Length > 0 ? text : null;
+    }
+
+    /// <summary>Every NVIDIA GPU with its PCI device number, chip family (NV_GPU_ARCHITECTURE_ID in nvapi.h) and video BIOS. Read-only.</summary>
+    public static List<(int Device, uint Architecture, string? VideoBios)> GetGpus()
+    {
+        Initialize();
+        var handles = stackalloc IntPtr[64];
+        uint count = 0;
+        Check("EnumPhysicalGPUs", ((delegate* unmanaged[Cdecl]<IntPtr*, uint*, int>)Fn(0xE5AC921F, "EnumPhysicalGPUs"))(handles, &count));
+        var list = new List<(int, uint, string?)>();
+        var bios = new byte[64];
+        var arch = stackalloc uint[4]; // NV_GPU_ARCH_INFO_V2: version, architecture, implementation, revision
+        for (var i = 0; i < count && i < 64; i++)
+        {
+            uint device, subsystem, revision, external;
+            if (((delegate* unmanaged[Cdecl]<IntPtr, uint*, uint*, uint*, uint*, int>)Fn(0x2DDFB66E, "GPU_GetPCIIdentifiers"))(handles[i], &device, &subsystem, &revision, &external) != OK) continue;
+            arch[0] = 16 | (2u << 16);
+            var known = ((delegate* unmanaged[Cdecl]<IntPtr, uint*, int>)Fn(0xD8265D24, "GPU_GetArchInfo"))(handles[i], arch) == OK;
+            string? text = null;
+            Array.Clear(bios);
+            fixed (byte* b = bios)
+                if (((delegate* unmanaged[Cdecl]<IntPtr, byte*, int>)Fn(0xA561FD7D, "GPU_GetVbiosVersionString"))(handles[i], b) == OK) text = Encoding.ASCII.GetString(bios).Split('\0')[0].Trim();
+            list.Add(((int)(device >> 16), known ? arch[1] : 0, string.IsNullOrEmpty(text) ? null : text));
+        }
+        return list;
+    }
+
     public static byte[] NewSetting()
     {
         var buf = new byte[SettingSize];

@@ -19,6 +19,8 @@ Tweak and app definitions live in `definitions/` as JSON and are embedded in Cor
 | `Tweaks/` | Definition models, catalog loading and validation, the tweak engine (evaluate, apply, undo, verify) and the backup store |
 | `Elevation/` | Admin jobs, the elevated worker, System Restore points, a few system commands (Explorer restart, startup toggles) |
 | `Nvidia/` | NVAPI driver-settings (DRS) interop, the `.nip` reader/writer, applying and rolling back, the bundled and imported library |
+| `Hardware/` | The Hardware pages: SMBIOS, EDID, DXGI and NVAPI readers, and the builders that turn them into labelled facts. See [Hardware and Drivers](DRIVERS.md). |
+| `Gpu/` | GPU software scan and debloat, driver releases, NVIDIA Driver Builder, installing, driver backups. Everything that changes a driver goes through `IDriverSystem`, so tests use a made-up Windows. |
 | `Playbooks/` | `.apbx` archive reader, `playbook.conf` and YAML parser, executor with rollback, library and versions, GitHub update checks |
 | `Updates/` | GitHub Releases client, app self-update (checksums, optional signature, portable zip) |
 | `Network/` | Network pages: adapter/TCP/DNS snapshot, setting knowledge and profiles, validated apply with verify, run history and rollback, latency/DNS/MTU measurements and diagnostics classification. See [NETWORK.md](NETWORK.md). |
@@ -37,7 +39,7 @@ The sidebar is built from `Amethyst.Core/Navigation/NavCatalog.cs`. It lists eac
 - every related link points to an existing page
 - app modules don't collide with built-in pages
 
-There are eight primary sections. The tweak categories are nested under Tweaks in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
+The tweak categories are nested under Tweaks in the sidebar and can be hidden. A section or category with more than one page shows its pages as tabs.
 
 | Section | Pages, in order |
 |---|---|
@@ -178,7 +180,7 @@ See [APBX_PROFILES.md](APBX_PROFILES.md). In short: Amethyst reads the archive, 
 | Portable (`portable.txt` next to the exe) | `.\Data` |
 | Either, with `AMETHYST_DATA_DIR` set | that folder |
 
-It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
+It contains `settings.json`, `library.json` (favorites, collections, recently used, recent searches, when each profile was last applied), `history.json` (recent operations), `backups/`, `network/` (baseline, change runs, Custom profile), `nvidia/` (imported and unpacked bundled profiles, NVIDIA backups), `gpu/` (driver downloads, unpacked packages, Driver Builder sources and builds, driver backups), `playbooks/` (original archives, extracted copies, run records), and `logs/`.
 
 ## Deliberately not supported
 

@@ -6,7 +6,15 @@ namespace Amethyst.Core.SystemInfo;
 
 /// <summary>One installed memory module. <see cref="SpeedMts"/> is what it runs at now, null when the firmware doesn't say.</summary>
 /// <param name="StandardMts">The fastest standard speed the module reports, without an XMP or EXPO profile. Null when it isn't given.</param>
-public sealed record MemoryModule(string Slot, long Bytes, string Type, int? SpeedMts, string Maker, string Part, int? StandardMts = null);
+public sealed record MemoryModule(string Slot, long Bytes, string Type, int? SpeedMts, string Maker, string Part, int? StandardMts = null)
+{
+    /// <summary>Sides of chips the memory controller addresses separately.</summary>
+    public int? Ranks { get; init; }
+    public int? Millivolts { get; init; }
+    public string FormFactor { get; init; } = "";
+    /// <summary>It has extra bits for error correction on the bus. DDR5's on-die correction isn't this.</summary>
+    public bool? Ecc { get; init; }
+}
 
 /// <summary>
 /// The memory slots, from the firmware's SMBIOS table (type 17), which Windows hands to any program without
@@ -48,7 +56,13 @@ public static class MemoryModules
                 if (SizeOf(s) is > 0 and var bytes)
                     modules.Add(new(Slot(Text(strings, s[0x10]), Text(strings, s[0x11])), bytes, TypeName(s[0x12]), Speed(s),
                         length > 0x17 ? Text(strings, s[0x17]) : "", length > 0x1A ? Text(strings, s[0x1A]) : "",
-                        length >= 0x17 && BinaryPrimitives.ReadUInt16LittleEndian(s[0x15..]) is > 0 and < 0xFFFF and var std ? std : null));
+                        length >= 0x17 && BinaryPrimitives.ReadUInt16LittleEndian(s[0x15..]) is > 0 and < 0xFFFF and var std ? std : null)
+                    {
+                        Ranks = length > 0x1B && (s[0x1B] & 15) is > 0 and var ranks ? ranks : null,
+                        Millivolts = length >= 0x28 && BinaryPrimitives.ReadUInt16LittleEndian(s[0x26..]) is > 0 and < 0xFFFF and var mv ? mv : null,
+                        FormFactor = s[0x0E] switch { 0x09 => "DIMM", 0x0D => "SO-DIMM", 0x10 => "CAMM", 0x0B => "Soldered (row of chips)", _ => "" },
+                        Ecc = BinaryPrimitives.ReadUInt16LittleEndian(s[0x08..]) is var total && BinaryPrimitives.ReadUInt16LittleEndian(s[0x0A..]) is var data && total is > 0 and < 0xFFFF && data is > 0 and < 0xFFFF ? total > data : null,
+                    });
             }
             if (type == 127) break;
             at = end + 2;
